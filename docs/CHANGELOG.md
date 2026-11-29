@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-11-29 — Edit status and delete a duplicate deal (branch `feat/edit-status-duplicate`, needs `sales-os-api` deploy)
+
+Mo: Omar and Marie (commercial managers) get two buttons on the deal header. **Edit status** sets any stage directly — won and lost included, and back from them — with a required reason (`override_sales_stage`: no transition map, but the same stage history, dates and audit as any move). **Delete as duplicate** archives the deal against the original picked by name (`archive_duplicate_opportunity`: stage archived, `exclusion_reason = duplicate_opportunity`, `extra_data.duplicate_of`, open follow-ups cancelled, reversible) and opens the original. The old "Mark duplicate" asked for the other deal's id. On a project page, each deal's name reads as a link to the deal.
+
 ## 2026-11-23 — Correct a won deal's stage (branch `fix/correct-won-stage`, needs `sales-os-api` deploy)
 
 Marie: a deal at Signed (won) offered no way to change its stage — won was terminal, so a deal imported or moved there by mistake was stuck. Won can now go back to contract signed, contract received, verbal award or submitted with a required reason (**Correct stage** on the deal page). A commercial manager applies it directly; anyone else (BD, sales ops, sales) sends a `WON_CORRECTION` approval request. The legacy stage follows, history is kept.

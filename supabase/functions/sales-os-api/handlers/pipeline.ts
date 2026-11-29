@@ -436,6 +436,73 @@ async function advance_sales_stage(
   return json({ ok: true, ...res });
 }
 
+// Mo, 2026-11-29: a commercial manager (Omar, Marie) sets a deal's stage
+// directly — any stage, including won, lost or back from them — to correct the
+// record. Not the step-by-step path: no transition map, but a reason is
+// required and the move is logged like any other (stage history + audit).
+const ALL_SALES_STAGES = new Set([
+  "qualified", "rfq_received", "pricing", "jih", "jih_bafo", "under_negotiation", "verbally_awarded",
+  "contract_received", "contract_signed", "won", "lost", "on_hold",
+]);
+
+async function override_sales_stage(
+  payload: Record<string, unknown>,
+  ctx: SalesOsContext,
+): Promise<Response> {
+  const { caller, audit: auditLog } = ctx;
+  if (!canChangeCommercialStage(caller.roles)) return err("Only a commercial manager can set a stage directly", 403);
+  const opportunityId = String(payload.opportunityId ?? "");
+  const toStage = String(payload.toStage ?? "");
+  const reason = String(payload.reason ?? "").trim();
+  if (!opportunityId || !ALL_SALES_STAGES.has(toStage)) return err("opportunityId and a valid stage are required");
+  if (!reason) return err("A reason is required", 400);
+  const svc = ctx.svc;
+  const { data: opp, error: oErr } = await svc.from("opportunities").select("id, sales_stage, owner_id").eq("id", opportunityId).single();
+  if (oErr || !opp) return err("Opportunity not found", 404);
+  const from = opp.sales_stage ?? "jih";
+  if (from === toStage) return err("The deal is already at that stage", 409);
+  const review = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
+  const res = await applySalesStage(svc, opp, from, toStage, {
+    loss_reason: "Stage correction",
+    loss_notes: reason,
+    hold_reason: "internal_decision",
+    hold_review_date: review,
+  }, `Stage correction: ${reason}`, null, caller.userId);
+  // Leaving won or lost for an open stage puts the legacy stage back in step
+  // (applySalesStage already does this from won/lost; an open-to-open move keeps it).
+  await auditLog(svc, caller.userId, "sales_stage.overridden", "opportunity", opportunityId, { from, to: toStage, reason }, caller.roles);
+  return json({ ok: true, ...res });
+}
+
+// Mo, 2026-11-29: a duplicate deal is archived against the deal it repeats —
+// picked by name, not typed as an id. Reversible (stage archived, history kept).
+async function archive_duplicate_opportunity(
+  payload: Record<string, unknown>,
+  ctx: SalesOsContext,
+): Promise<Response> {
+  const { caller, audit: auditLog } = ctx;
+  if (!canChangeCommercialStage(caller.roles)) return err("Only a commercial manager can remove a duplicate deal", 403);
+  const opportunityId = String(payload.opportunityId ?? "");
+  const originalId = String(payload.originalId ?? "");
+  if (!opportunityId || !originalId || opportunityId === originalId) return err("Pick the original deal this one repeats");
+  const svc = ctx.svc;
+  const { data: rows } = await svc.from("opportunities").select("id, stage, extra_data").in("id", [opportunityId, originalId]);
+  const dup = (rows ?? []).find((r) => r.id === opportunityId);
+  const orig = (rows ?? []).find((r) => r.id === originalId);
+  if (!dup || !orig) return err("Opportunity not found", 404);
+  if (orig.stage === "archived") return err("The original deal is archived; pick a live one", 409);
+  const { error } = await svc.from("opportunities").update({
+    stage: "archived",
+    exclusion_reason: "duplicate_opportunity",
+    extra_data: { ...((dup.extra_data ?? {}) as Record<string, unknown>), duplicate_of: originalId, archived_reason: String(payload.reason ?? "Duplicate") },
+  }).eq("id", opportunityId);
+  if (error) return err(error.message, 400);
+  // Reminders stop on the copy; its history stays on record.
+  await svc.from("follow_ups").update({ status: "cancelled" }).eq("opportunity_id", opportunityId).in("status", ["scheduled", "due", "overdue"]);
+  await auditLog(svc, caller.userId, "opportunity.archived_duplicate", "opportunity", opportunityId, { duplicate_of: originalId, reason: payload.reason ?? null }, caller.roles);
+  return json({ ok: true });
+}
+
 // Set win confidence. SURE_WIN requires evidence + manager approval.
 
 async function set_win_confidence(
@@ -565,6 +632,8 @@ export const pipelineModule: HandlerModule = {
     update_opportunity_stage,
     convert_rfq_to_jih,
     advance_sales_stage,
+    override_sales_stage,
+    archive_duplicate_opportunity,
     set_win_confidence,
     advance_tender_stage,
   },

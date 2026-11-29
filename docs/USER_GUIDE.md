@@ -1896,3 +1896,12 @@ the reason. A sales manager's correction applies at once; anyone else's goes to 
 (Approvals → "Correct a won deal's stage"), because it changes signed sales.
 <!-- last reviewed 2026-11-23 · correct a won deal's stage (branch fix/correct-won-stage) -->
 
+### Edit status and remove a duplicate deal (2026-11-29)
+
+Sales managers (Omar, Marie) see two more buttons on a deal:
+- **Edit status:** choose any stage — including won, lost, or back from them — and write the reason.
+  It applies at once and is logged in the deal's history.
+- **Delete as duplicate:** pick the original deal by name. This copy is archived (not erased), its
+  reminders stop, and you land on the original. It can be restored from the archive.
+<!-- last reviewed 2026-11-29 · edit status, delete as duplicate (branch feat/edit-status-duplicate) -->
+

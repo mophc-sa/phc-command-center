@@ -367,7 +367,7 @@ function ProjectDetail() {
                   return (
                     <li key={o.id} className="py-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <Link to="/opportunities/$id" params={{ id: o.id }} className="truncate text-sm text-foreground hover:underline">{o.project_name}</Link>
+                        <Link to="/opportunities/$id" params={{ id: o.id }} className="truncate text-sm font-semibold text-primary underline-offset-2 hover:underline">{o.project_name} →</Link>
                         <div className="flex items-center gap-2">
                           <StatusPill tone="muted">{humanize(o.stage)}</StatusPill>
                           <span className="num text-xs text-muted-foreground" data-tabular="true">{formatCurrency(o.estimated_value_max, lang, o.currency)}</span>
