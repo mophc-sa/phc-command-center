@@ -66,6 +66,16 @@ export function nextSalesStages(from: SalesStage | null, holdFrom?: SalesStage |
   return from === "on_hold" && holdFrom && next.includes(holdFrom) ? [holdFrom, ...next.filter((s) => s !== holdFrom)] : next;
 }
 
+/** Mo, 2026-11-29: a commercial manager sets any stage directly, with a reason. */
+export async function overrideSalesStage(input: { opportunityId: Uuid; toStage: SalesStage; reason: string }) {
+  return await callBackend("override_sales_stage", input);
+}
+
+/** Mo, 2026-11-29: archive a duplicate deal against the one it repeats. */
+export async function archiveDuplicateOpportunity(input: { opportunityId: Uuid; originalId: Uuid; reason?: string }) {
+  return await callBackend("archive_duplicate_opportunity", input);
+}
+
 // All sensitive transitions run through the backend layer (requirement checks,
 // approval gating, transition history + audit are enforced server-side).
 export async function advanceSalesStage(input: {

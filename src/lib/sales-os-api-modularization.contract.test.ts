@@ -27,6 +27,8 @@ const expectedByModule = {
     "update_opportunity_stage",
     "convert_rfq_to_jih",
     "advance_sales_stage",
+    "override_sales_stage",
+    "archive_duplicate_opportunity",
     "set_win_confidence",
     "advance_tender_stage",
   ],

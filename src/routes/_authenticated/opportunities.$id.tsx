@@ -1,7 +1,7 @@
 import { riyadhDay, addDays } from "@/lib/riyadh-day";
 import { isAssignableTeamMember } from "@/lib/team-members";
 import { opportunityClassification } from "@/lib/opportunity-classification";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -54,7 +54,7 @@ import { ContractTermsCard } from "@/components/phc/contracts/ContractTermsCard"
 import { getLatestAgentOutput, reviewAgentOutput, type AiAgentOutputRow } from "@/lib/ai-review-actions";
 import { runAiAgent } from "@/lib/ai-orchestrator-actions";
 import { useAuth } from "@/hooks/useSupabaseAuth";
-import { setHumanWinProbability, advanceSalesStage, nextSalesStages, type SalesStage } from "@/lib/workflow-actions";
+import { setHumanWinProbability, advanceSalesStage, nextSalesStages, overrideSalesStage, archiveDuplicateOpportunity, type SalesStage } from "@/lib/workflow-actions";
 import { fieldsForStage } from "@/components/phc/pipeline/RfqJihPanel";
 import { LOST_REASONS, ON_HOLD_REASONS, label as presetLabel } from "@/lib/entry-presets";
 import { Banner, DetailsBlock, HandoverReadiness, PackagePanel, StageChevrons, SummaryCards } from "@/components/phc/deal/DealParts";
@@ -63,7 +63,7 @@ import { DealRiskPanel } from "@/components/phc/deal/DealRiskPanel";
 import { PricingHistory } from "@/components/phc/deal/PricingHistory";
 import { DealStageDialogs } from "@/components/phc/deal/DealStageDialogs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { canApproveCommercialAction, canAssignOwner, canAssignUnownedOpportunity, canCreateSalesRecords, canEditOpportunityInputs, canEditTotalValue, canManageSalesPipeline, canReviewAiOutput, canUseDiscussion, canReadTechnicalNotes, canReadCommercialNotes } from "@/lib/roles";
+import { canApproveCommercialAction, canAssignOwner, canAssignUnownedOpportunity, canCreateSalesRecords, canEditOpportunityInputs, canEditTotalValue, canManageSalesPipeline, canReviewAiOutput, canUseDiscussion, canReadTechnicalNotes, canReadCommercialNotes, canChangeCommercialStage } from "@/lib/roles";
 import { personLabel } from "@/lib/person-label";
 import type { OpportunityScoreTier } from "@/lib/opportunity-scoring";
 import {
@@ -270,6 +270,15 @@ function OpportunityDetail() {
   const [roleFor, setRoleFor] = useState<Record<string, unknown> | null>(null);
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [figuresOpen, setFiguresOpen] = useState(false);
+  const [editStatusOpen, setEditStatusOpen] = useState(false);
+  const [duplicateOpen, setDuplicateOpen] = useState(false);
+  const navigate = useNavigate();
+  const dupCandidatesQ = useQuery({
+    queryKey: ["dup-candidates"],
+    enabled: duplicateOpen,
+    queryFn: async () => (await supabase.from("opportunities").select("id, project_name, client, project_code")
+      .neq("stage", "archived").order("project_name").limit(1000)).data ?? [],
+  });
   const [submissionOpen, setSubmissionOpen] = useState(false);
   const { user, roles } = useAuth();
   const lastApproverQ = useQuery({
@@ -743,6 +752,17 @@ function OpportunityDetail() {
                 ) : null}
               </>
             )}
+            {/* Mo, 2026-11-29: Omar and Marie set any stage directly, and remove a duplicate. */}
+            {canChangeCommercialStage(roles) ? (
+              <>
+                <button type="button" onClick={() => setEditStatusOpen(true)} className="inline-flex min-h-10 min-w-[11.5rem] justify-center items-center gap-1.5 rounded-md border border-primary/60 px-3 text-sm font-medium text-foreground hover:bg-primary/10">
+                  {lang === "ar" ? "تعديل الوضع" : "Edit status"}
+                </button>
+                <button type="button" onClick={() => setDuplicateOpen(true)} className="inline-flex min-h-10 min-w-[11.5rem] justify-center items-center gap-1.5 rounded-md border border-destructive/50 px-3 text-sm font-medium text-destructive-on-tint hover:bg-destructive/10">
+                  {lang === "ar" ? "حذف كمكرر" : "Delete as duplicate"}
+                </button>
+              </>
+            ) : null}
             <RecordLifecycleMenu entityType="opportunities" entityId={o.id} roles={roles} onDone={invalidate} />
           </div>
         </div>
@@ -782,6 +802,56 @@ function OpportunityDetail() {
       ) : null}
 
       <DealTabBar value={tab} onChange={setTab} lang={lang} />
+
+      <ActionDialog
+        recordId={editStatusOpen ? o.id : undefined}
+        open={editStatusOpen}
+        onOpenChange={setEditStatusOpen}
+        title={lang === "ar" ? "تعديل وضع الفرصة" : "Edit the deal's status"}
+        description={lang === "ar" ? "اختر أي مرحلة مباشرة، بما فيها مكسوبة أو مفقودة. يُسجَّل التعديل مع السبب." : "Set any stage directly, won and lost included. The change is logged with its reason."}
+        submitLabel={lang === "ar" ? "حفظ الوضع" : "Save status"}
+        fields={[
+          { key: "to", type: "select", label: lang === "ar" ? "الوضع الجديد" : "New status", required: true,
+            options: (["qualified", "rfq_received", "pricing", "jih", "jih_bafo", "under_negotiation", "verbally_awarded", "contract_received", "contract_signed", "won", "lost", "on_hold"] as SalesStage[])
+              .filter((x) => x !== o.sales_stage).map((x) => ({ value: x, label: t(`sstage_${x}` as never) })) },
+          { key: "reason", type: "textarea", label: lang === "ar" ? "السبب" : "Reason", required: true },
+        ]}
+        onSubmit={async (v) => {
+          try {
+            await overrideSalesStage({ opportunityId: o.id, toStage: v.to as SalesStage, reason: v.reason });
+            toast.success(t("crm_saved"));
+            invalidate();
+          } catch (e) {
+            toast.error(t("toast_error") + (e instanceof Error ? `: ${e.message}` : ""));
+            throw e;
+          }
+        }}
+      />
+      <ActionDialog
+        recordId={duplicateOpen ? o.id : undefined}
+        open={duplicateOpen}
+        onOpenChange={setDuplicateOpen}
+        title={lang === "ar" ? "حذف الفرصة كمكررة" : "Delete this deal as a duplicate"}
+        description={lang === "ar" ? "تُؤرشف هذه الفرصة وتُربط بالأصلية. تتوقف تذكيراتها ويبقى سجلها، ويمكن استرجاعها." : "This deal is archived and linked to the original. Its reminders stop, its history stays, and it can be restored."}
+        submitLabel={lang === "ar" ? "حذف كمكرر" : "Delete as duplicate"}
+        destructive
+        fields={[
+          { key: "original", type: "select", label: lang === "ar" ? "الفرصة الأصلية" : "The original deal", required: true,
+            options: (dupCandidatesQ.data ?? []).filter((x: any) => x.id !== o.id)
+              .map((x: any) => ({ value: x.id, label: [x.project_name, x.client, x.project_code].filter(Boolean).join(" — ") })) },
+          { key: "reason", type: "textarea", label: lang === "ar" ? "ملاحظة (اختياري)" : "Note (optional)" },
+        ]}
+        onSubmit={async (v) => {
+          try {
+            await archiveDuplicateOpportunity({ opportunityId: o.id, originalId: v.original, reason: v.reason || undefined });
+            toast.success(lang === "ar" ? "حُذفت الفرصة المكررة" : "Duplicate removed");
+            navigate({ to: "/opportunities/$id", params: { id: v.original } });
+          } catch (e) {
+            toast.error(t("toast_error") + (e instanceof Error ? `: ${e.message}` : ""));
+            throw e;
+          }
+        }}
+      />
 
       <DealStageDialogs
         o={o} lang={lang} t={t}
