@@ -1905,3 +1905,13 @@ Sales managers (Omar, Marie) see two more buttons on a deal:
   reminders stop, and you land on the original. It can be restored from the archive.
 <!-- last reviewed 2026-11-29 · edit status, delete as duplicate (branch feat/edit-status-duplicate) -->
 
+### Tenders we already quote: follow them as deals (2026-12-01)
+
+- **New Intake:** choose **Tender — contractors bidding** when we quote a contractor who is bidding. On
+  approval it becomes a deal (Tender track) with the full page. **Tender — government / owner,
+  pre-award** stays on the Tender Monitor.
+- **A tender already on the monitor:** open it and press **Follow up as a deal (full page)**. Pick the
+  contractor we quoted — one deal per contractor, so the same tender quoted to two contractors is two
+  deals — and where it stands (e.g. BAFO). The deal opens; from then on clicking the tender opens it.
+<!-- last reviewed 2026-12-01 · contractor tenders as deals (branch feat/tender-to-deal) -->
+
