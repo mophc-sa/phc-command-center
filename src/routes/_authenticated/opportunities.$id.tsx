@@ -45,7 +45,7 @@ import {
   OPPORTUNITY_MILESTONES,
   type OpportunityMilestone,
 } from "@/lib/opportunity-actions";
-import { ArrowLeft, ArrowRight, ChevronDown, ExternalLink, FileText, PauseCircle, RefreshCw, X as XIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ExternalLink, FileText, PauseCircle, Pencil, RefreshCw, X as XIcon } from "lucide-react";
 import { CommunicationActions } from "@/components/phc/CommunicationActions";
 import { RecordLifecycleMenu } from "@/components/phc/RecordLifecycleMenu";
 import { BafoPanel } from "@/components/phc/BafoPanel";
@@ -63,7 +63,7 @@ import { DealRiskPanel } from "@/components/phc/deal/DealRiskPanel";
 import { PricingHistory } from "@/components/phc/deal/PricingHistory";
 import { DealStageDialogs } from "@/components/phc/deal/DealStageDialogs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { canApproveCommercialAction, canAssignOwner, canAssignUnownedOpportunity, canCreateSalesRecords, canEditOpportunityInputs, canEditTotalValue, canManageSalesPipeline, canReviewAiOutput, canUseDiscussion, canReadTechnicalNotes, canReadCommercialNotes, canChangeCommercialStage } from "@/lib/roles";
+import { canApproveCommercialAction, canAssignOwner, canAssignUnownedOpportunity, canCreateSalesRecords, canEditOpportunityInputs, canEditTotalValue, canManageSalesPipeline, canReviewAiOutput, canUseDiscussion, canReadTechnicalNotes, canReadCommercialNotes, canChangeCommercialStage, canEditRfqNumber } from "@/lib/roles";
 import { personLabel } from "@/lib/person-label";
 import type { OpportunityScoreTier } from "@/lib/opportunity-scoring";
 import {
@@ -271,6 +271,7 @@ function OpportunityDetail() {
   const [addContactOpen, setAddContactOpen] = useState(false);
   const [figuresOpen, setFiguresOpen] = useState(false);
   const [editStatusOpen, setEditStatusOpen] = useState(false);
+  const [codeOpen, setCodeOpen] = useState(false);
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const navigate = useNavigate();
   const dupCandidatesQ = useQuery({
@@ -708,7 +709,16 @@ function OpportunityDetail() {
         <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             {/* Review 81/82: the code first and a little wider, the name on its own line, one block. */}
-            {dealCode ? <div className="text-lg font-bold tracking-wide text-muted-foreground tabular-nums">{dealCode}</div> : null}
+            <div className="flex items-center gap-2">
+              {dealCode ? <div className="text-lg font-bold tracking-wide text-muted-foreground tabular-nums">{dealCode}</div> : null}
+              {/* Mo, 2026-12-01: managers correct the code (sales manager, system admin — as the database allows). */}
+              {canEditRfqNumber(roles) ? (
+                <button type="button" onClick={() => setCodeOpen(true)} aria-label={lang === "ar" ? "تعديل الكود" : "Edit code"}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-xs text-muted-foreground hover:text-foreground">
+                  <Pencil className="h-3.5 w-3.5" aria-hidden="true" />{lang === "ar" ? "تعديل الكود" : "Edit code"}
+                </button>
+              ) : null}
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[28px] font-bold leading-tight tracking-[-0.02em] text-foreground md:text-[32px]">
                 {o.project ? <Link to="/projects/$id" params={{ id: o.project.id }} className="hover:underline">{o.project_name}</Link> : o.project_name}
@@ -803,6 +813,30 @@ function OpportunityDetail() {
 
       <DealTabBar value={tab} onChange={setTab} lang={lang} />
 
+      <ActionDialog
+        recordId={codeOpen ? o.id : undefined}
+        open={codeOpen}
+        onOpenChange={setCodeOpen}
+        title={lang === "ar" ? "تعديل كود المشروع" : "Edit the project code"}
+        description={lang === "ar" ? "بلا مسافات أو شرطات، مثل OM260796. يتغير كود طلب التسعير والفرصة معًا." : "No spaces or dashes, e.g. OM260796. The RFQ and the deal take it together."}
+        submitLabel={lang === "ar" ? "حفظ الكود" : "Save code"}
+        fields={[{ key: "code", type: "text", label: lang === "ar" ? "الكود" : "Code", required: true, defaultValue: dealCode ?? "" }]}
+        onSubmit={async (v) => {
+          const code = v.code.toUpperCase().replace(/\s+/g, "");
+          if (!/^[A-Z0-9][A-Z0-9./-]{2,39}$/.test(code)) { toast.error(lang === "ar" ? "الكود غير صالح" : "That code is not valid"); throw new Error("bad code"); }
+          // The deal follows its RFQ's number (sync_deal_code_from_rfq); a deal without an RFQ holds its own.
+          const { error } = rfqQ.data?.id
+            ? await supabase.from("rfqs").update({ rfq_number: code }).eq("id", rfqQ.data.id)
+            : await supabase.from("opportunities").update({ project_code: code }).eq("id", o.id);
+          if (error) {
+            toast.error(error.code === "23505" ? (lang === "ar" ? "هذا الكود مستخدم لفرصة أخرى" : "That code is already used by another deal") : error.message);
+            throw error;
+          }
+          toast.success(t("crm_saved"));
+          invalidate();
+          qc.invalidateQueries({ queryKey: ["opp-rfq", id] });
+        }}
+      />
       <ActionDialog
         recordId={editStatusOpen ? o.id : undefined}
         open={editStatusOpen}
