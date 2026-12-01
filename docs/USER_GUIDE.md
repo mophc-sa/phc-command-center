@@ -1930,3 +1930,11 @@ Sales managers see **Edit code** next to the code on a deal: type the new code (
 the RFQ and the deal change together. A code already used by another deal is refused.
 <!-- last reviewed 2026-12-01 · codes without dashes, edit code (branch feat/codes-no-dash) -->
 
+### Duplicate accounts and tenders (2026-12-01)
+
+- **Duplicate account:** open the copy and press **Merge into another account**. Choose the account to
+  keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
+- **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
+  which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
+<!-- last reviewed 2026-12-01 · merge accounts, tender opens deal (branch feat/merge-accounts-tender-page) -->
+

@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-01 — Merge duplicate accounts; clicking a tender opens its deal (branch `feat/merge-accounts-tender-page`, migration `20261201130000`)
+
+Marie: **Merge into another account** (account page, sales managers and system admin) picks the account to keep by name, with its deal and contact counts, and runs `merge_company(_from, _into)`: every foreign key pointing at companies (19 columns, found from the catalogue, not a hard-coded list) moves to the kept account, the duplicate is archived, and `audit_log` holds its before-image and the counts moved. The id-typed **Mark duplicate** is hidden for accounts and deals (each has a by-name tool now). Tender Monitor: clicking a tender with a deal opens the deal page; with none it starts **Follow up as a deal** and lands on the new deal's page; an info icon on the card opens the summary.
+
 ## 2026-12-01 — Contractor tenders are deals; a tender can be followed as a deal (branch `feat/tender-to-deal`)
 
 Marie: tenders we already quote (BAFO, revisions) landed on the Tender Monitor, whose page is a summary — no notes, pricing history or stages. **Approve for pricing** now turns "Tender — contractors bidding" into a deal on the Tender track (`convertInboxToRfq`, RFQ classification `tender`); only "Tender — government / owner, pre-award" goes to the Tender Monitor. A tender already on the monitor has **Follow up as a deal (full page)** in its details: pick the contractor quoted (one per deal), where it stands (BAFO by default, for managers; RFQ received otherwise), an optional contact and the due date; the deal is created on the Tender track, linked both ways (`source_tender_id`, `converted_opportunity_id`), and opened. Clicking a linked tender's name opens its deal. `createRfqWithOpportunity` no longer creates an empty contact when neither a name nor a number is given.

@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/useSupabaseAuth";
 import { updateCompany, changeAccountOwner, createContact, updateContact, createOpportunityForCompany, type CompanyType } from "@/lib/crm-actions";
 import { contactFieldError } from "@/lib/contact-validation";
 import { composePhone } from "@/lib/phone-entry";
-import { canAssignOwner, canCreateSalesRecords, canManageSalesPipeline } from "@/lib/roles";
+import { canAssignOwner, canChangeCommercialStage, canCreateSalesRecords, canManageSalesPipeline } from "@/lib/roles";
 import { ClientRemindersPanel } from "@/components/phc/ClientRemindersPanel";
 import { CommunicationActions } from "@/components/phc/CommunicationActions";
 import { CommunicationTimeline } from "@/components/phc/CommunicationTimeline";
@@ -49,6 +49,14 @@ function AccountDetail() {
   // Review 81/82 item 4: the sales manager edits or removes a contact's basic details.
   const [editContact, setEditContact] = useState<any | null>(null);
   const isManager = canAssignOwner(roles);
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const mergeTargetsQ = useQuery({
+    queryKey: ["merge-targets"],
+    enabled: mergeOpen,
+    queryFn: async () => (await supabase.from("companies")
+      .select("id, name, created_at, opportunities:opportunities!opportunities_company_id_fkey(count), contacts(count)")
+      .is("archived_at", null).order("name").limit(2000)).data ?? [],
+  });
   const canCreateOpp = canManageSalesPipeline(roles);
 
   const { data: company, isLoading } = useQuery({
@@ -139,6 +147,13 @@ function AccountDetail() {
                 />
               );
             })()}
+            {/* Mo / Marie, 2026-12-01: merge this duplicate into the account to keep. */}
+            {canChangeCommercialStage(roles) || roles?.includes("system_admin") ? (
+              <button type="button" onClick={() => setMergeOpen(true)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-destructive/50 px-3 text-sm font-medium text-destructive-on-tint hover:bg-destructive/10">
+                {lang === "ar" ? "دمج في حساب آخر" : "Merge into another account"}
+              </button>
+            ) : null}
             <RecordLifecycleMenu
               entityType="companies"
               entityId={c.id}
@@ -148,6 +163,32 @@ function AccountDetail() {
             />
           </div>
         }
+      />
+
+      <ActionDialog
+        recordId={mergeOpen ? id : undefined}
+        open={mergeOpen}
+        onOpenChange={setMergeOpen}
+        title={lang === "ar" ? "دمج هذا الحساب المكرر" : "Merge this duplicate account"}
+        description={lang === "ar"
+          ? "تنتقل كل فرص هذا الحساب وجهات اتصاله وطلباته ومناقصاته ومراسلاته إلى الحساب الذي تختاره، ثم يُؤرشف هذا الحساب."
+          : "All of this account's deals, contacts, RFQs, tenders and correspondence move to the account you pick, then this one is archived."}
+        submitLabel={lang === "ar" ? "دمج" : "Merge"}
+        destructive
+        fields={[{
+          key: "into", type: "select", required: true,
+          label: lang === "ar" ? "الحساب الذي يبقى" : "The account to keep",
+          options: (mergeTargetsQ.data ?? []).filter((x: any) => x.id !== id).map((x: any) => ({
+            value: x.id,
+            label: `${x.name} — ${x.opportunities?.[0]?.count ?? 0} ${lang === "ar" ? "فرص" : "deals"}, ${x.contacts?.[0]?.count ?? 0} ${lang === "ar" ? "جهات" : "contacts"} · ${String(x.created_at).slice(0, 10)}`,
+          })),
+        }]}
+        onSubmit={async (v) => {
+          const { error } = await supabase.rpc("merge_company" as never, { _from: id, _into: v.into } as never);
+          if (error) { toast.error(error.message); throw error; }
+          toast.success(lang === "ar" ? "تم الدمج" : "Merged");
+          navigate({ to: "/accounts/$id", params: { id: v.into } });
+        }}
       />
 
       {/* Image 11: type and location under the name, the linked project beside it. */}
