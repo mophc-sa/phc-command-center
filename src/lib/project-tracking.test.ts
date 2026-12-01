@@ -16,17 +16,12 @@ import {
 } from "./project-tracking";
 
 describe("update kinds", () => {
-  test("match the database CHECK list exactly", () => {
-    const sql = readFileSync("supabase/migrations/20261022100000_project_tracking.sql", "utf8");
-    const list = sql.slice(sql.indexOf("kind IN ("), sql.indexOf(")),", sql.indexOf("kind IN (")));
-    for (const k of UPDATE_KINDS) expect(list).toContain(`'${k}'`);
-    expect(list.match(/'[a-z_]+'/g)?.length).toBe(UPDATE_KINDS.length);
-  });
-
-  test("the latest CHECK adds only the kinds the system writes (meeting summary, 20261028100000)", () => {
-    const sql = readFileSync("supabase/migrations/20261028100000_meetings_phase1.sql", "utf8");
-    const at = sql.indexOf("opportunity_updates_kind_check CHECK (kind IN (");
-    const list = sql.slice(at, sql.indexOf("));", at));
+  // The latest CHECK (20261201120000, "Received new files for re-pricing") is
+  // the people-facing kinds plus the ones only the system writes.
+  test("the latest CHECK is the kinds people pick plus the ones the system writes", () => {
+    const sql = readFileSync("supabase/migrations/20261201120000_update_kind_repricing.sql", "utf8");
+    const at = sql.indexOf("opportunity_updates_kind_check CHECK (kind = ANY (ARRAY[");
+    const list = sql.slice(at, sql.indexOf("]::text[]", at));
     const all = [...UPDATE_KINDS, ...Object.keys(SYSTEM_UPDATE_KIND_LABEL)];
     for (const k of all) expect(list).toContain(`'${k}'`);
     expect(list.match(/'[a-z_]+'/g)?.length).toBe(all.length);

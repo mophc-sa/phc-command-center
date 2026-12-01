@@ -63,6 +63,8 @@ export const siteStageOptions = (lang: "en" | "ar") => [
  */
 export const UPDATE_KINDS = [
   "offer_sent",
+  // Mo, 2026-12-01: new drawings / BOQ arrived and the price is being reworked.
+  "repricing_files_received",
   "revised_offer_sent",
   "po_received",
   "contract_signed",
@@ -78,6 +80,7 @@ export type UpdateKind = (typeof UPDATE_KINDS)[number];
 
 export const UPDATE_KIND_LABEL: Record<UpdateKind, { en: string; ar: string }> = {
   offer_sent: { en: "Offer sent", ar: "تم إرسال العرض" },
+  repricing_files_received: { en: "Received new files for re-pricing", ar: "استلام ملفات جديدة لإعادة التسعير" },
   revised_offer_sent: { en: "Revised offer sent", ar: "تم إرسال عرض معدّل" },
   po_received: { en: "PO received", ar: "تم استلام أمر الشراء" },
   contract_signed: { en: "Contract signed", ar: "تم توقيع العقد" },
