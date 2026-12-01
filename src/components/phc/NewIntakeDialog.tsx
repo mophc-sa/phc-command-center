@@ -27,7 +27,6 @@ import { listTeamMembers } from "@/lib/opportunity-actions";
 import {
   createInboxItemAndRoute,
   INBOX_SOURCE_TYPES,
-  INBOX_CLIENT_TYPES,
   INTAKE_REQUEST_TYPES,
   INBOX_RFQ_FROM,
   INBOX_SCOPES,
@@ -80,10 +79,8 @@ export function newIntakeFields(
     { key: "contactTitle", type: "text", label: t("ibx_contact_title") },
     { key: "phone", type: "phone", label: t("label_phone"), required: true },
     { key: "email", type: "text", label: t("email") },
-    { key: "clientType", type: "select", label: t("ibx_client_type"), options: [{ value: "", label: "—" }, ...INBOX_CLIENT_TYPES.map((c) => ({ value: c, label: t(`ibx_client_type_${c}`) }))] },
     // Every "other" carries somewhere to say what it was. Required, because an
     // unexplained "other" is the same dead end as the closed list it replaced.
-    { key: "clientTypeOther", type: "text", label: t("ibx_client_type_specify"), required: true, showWhen: { field: "clientType", equals: "other" } },
     // The routing decision. With a project name alongside it, this is what
     // sends the item down the RFQ track or the tender track — no separate
     // classify step. Leave it blank and the item waits in the inbox instead.
@@ -102,9 +99,10 @@ export function newIntakeFields(
     { key: "clientOwner", type: "text", label: t("ibx_client_owner") },
     { key: "mainContractor", type: "text", label: t("label_contractor") },
     { key: "consultant", type: "text", label: t("ibx_consultant") },
-    { key: "ownerEntity", type: "text", label: t("ibx_owner_entity") },
     { key: "clientRfqReference", type: "text", label: t("ibx_client_rfq_ref") },
-    { key: "internalRfqReference", type: "text", label: t("ibx_internal_rfq_ref") },
+    // Mo, 2026-12-01: the project code goes here (e.g. AB25089) and becomes the
+    // project / RFQ / deal code; a partial value keeps the generated one.
+    { key: "internalRfqReference", type: "text", label: t("ibx_internal_rfq_ref"), placeholder: "AB25089" },
     { key: "scopeType", type: "select", label: t("ibx_scope_type"), options: [{ value: "", label: "—" }, ...INBOX_SCOPES.map((s) => ({ value: s, label: t(`ibx_scope_${s}`) }))] },
     { key: "scopeTypeOther", type: "text", label: t("ibx_scope_specify"), required: true, showWhen: { field: "scopeType", equals: "other" } },
     { key: "locationCity", type: "select", label: t("ibx_location_city"), options: [{ value: "", label: "—" }, ...INBOX_LOCATIONS.map((l) => ({ value: l, label: t(`ibx_location_${l}`) }))] },
@@ -184,7 +182,6 @@ export function NewIntakeDialog({
           contactTitle: row.contact_title ?? "",
           phone: row.phone ?? "",
           email: row.email ?? "",
-          clientType: row.client_type ?? "",
           mainContractor: row.main_contractor ?? "",
           consultant: row.consultant ?? "",
         });
@@ -216,8 +213,8 @@ export function NewIntakeDialog({
       progressive
       sections={[
         { title: t("ibx_new_item"), keys: ["sourceType", "requestType", "projectName", "companyName", "contactName", "contactTitle", "phone", "assignedOwnerId"] },
-        { title: t("intake_section_contact"), keys: ["dateReceived", "clientType", "clientTypeOther", "email", "rfqFrom", "rfqFromOther", "clientRfqReference", "internalRfqReference"] },
-        { title: t("intake_section_project"), keys: ["clientOwner", "mainContractor", "consultant", "ownerEntity", "scopeType", "scopeTypeOther", "locationCity", "locationOther", "projectStage", "completionPct", "deadline"] },
+        { title: t("intake_section_contact"), keys: ["dateReceived", "email", "rfqFrom", "rfqFromOther", "clientRfqReference", "internalRfqReference"] },
+        { title: t("intake_section_project"), keys: ["clientOwner", "mainContractor", "consultant", "scopeType", "scopeTypeOther", "locationCity", "locationOther", "projectStage", "completionPct", "deadline"] },
         { title: t("intake_section_followup"), keys: ["followUpDate", "nextAction", "saabPortal", "hasBoq", "hasDrawings", "hasSpecs", "notes", "evidenceUrl"] },
       ]}
       fields={newIntakeFields((k) => t(k as never), teamMembers, known, lang)}
@@ -239,8 +236,6 @@ export function NewIntakeDialog({
             contactTitle: v.contactTitle || undefined,
             phone: v.phone || undefined,
             email: v.email || undefined,
-            clientType: v.clientType ? (v.clientType as never) : undefined,
-            clientTypeOther: v.clientTypeOther || undefined,
             rfqFromOther: v.rfqFromOther || undefined,
             scopeTypeOther: v.scopeTypeOther || undefined,
             locationOther: v.locationOther || undefined,
@@ -250,7 +245,6 @@ export function NewIntakeDialog({
             completionPct: v.completionPct?.trim() ? Number(v.completionPct) : undefined,
             projectStage: v.projectStage ? (v.projectStage as never) : undefined,
             requestType: v.requestType ? (v.requestType as never) : undefined,
-            ownerEntity: v.ownerEntity || undefined,
             clientRfqReference: v.clientRfqReference || undefined,
             internalRfqReference: v.internalRfqReference || undefined,
             hasBoq: v.hasBoq === "true",

@@ -1874,7 +1874,7 @@ export const strings = {
   ibx_rtype_short_unknown: { en: "—", ar: "—" },
   ibx_owner_entity: { en: "Owner / government entity", ar: "المالك / الجهة الحكومية" },
   ibx_client_rfq_ref: { en: "Client RFQ reference", ar: "مرجع طلب العميل" },
-  ibx_internal_rfq_ref: { en: "Internal RFQ reference", ar: "المرجع الداخلي" },
+  ibx_internal_rfq_ref: { en: "Project code (internal RFQ reference)", ar: "كود المشروع (المرجع الداخلي)" },
   ibx_has_boq: { en: "BOQ received", ar: "وصل جدول الكميات" },
   ibx_has_drawings: { en: "Drawings received", ar: "وصلت المخططات" },
   ibx_has_specs: { en: "Specifications received", ar: "وصلت المواصفات" },
