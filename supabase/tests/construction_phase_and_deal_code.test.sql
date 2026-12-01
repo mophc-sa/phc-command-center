@@ -36,7 +36,7 @@ select set_config('request.jwt.claims','{"sub":"7c000000-0000-0000-0000-00000000
 insert into public.opportunities (id, project_name, owner_id, created_by) values
   ('7c200000-0000-0000-0000-000000000001', 'cp-no-rfq', '7c000000-0000-0000-0000-000000000001', '7c000000-0000-0000-0000-000000000001');
 select matches((select project_code from public.opportunities where id = '7c200000-0000-0000-0000-000000000001'),
-  '^ZK-[0-9]{2}-[0-9]{4,}$', 'A deal created with an owner gets the owner''s code');
+  '^ZK[0-9]{2}[0-9]{4,}$', 'A deal created with an owner gets the owner''s code (no dashes, 2026-12-01)');
 
 insert into public.opportunities (id, project_name, created_by) values
   ('7c200000-0000-0000-0000-000000000002', 'cp-unowned', '7c000000-0000-0000-0000-000000000001');
@@ -57,7 +57,7 @@ select isnt((select project_code from public.opportunities where id = '7c200000-
 select set_config('request.jwt.claims','{"sub":"7c000000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}',true);
 update public.opportunities set owner_id = '7c000000-0000-0000-0000-000000000002' where id = '7c200000-0000-0000-0000-000000000002';
 select matches((select project_code from public.opportunities where id = '7c200000-0000-0000-0000-000000000002'),
-  '^ZL-[0-9]{2}-[0-9]{4,}$', 'Assigning an owner gives the deal that owner''s code');
+  '^ZL[0-9]{2}[0-9]{4,}$', 'Assigning an owner gives the deal that owner''s code');
 
 -- A code is the deal's identity: reassigning does not renumber it.
 create temp table cp_before as select project_code from public.opportunities where id = '7c200000-0000-0000-0000-000000000001';

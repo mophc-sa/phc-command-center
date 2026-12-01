@@ -3,6 +3,16 @@
 ## 2026-12-01 — Contractor tenders are deals; a tender can be followed as a deal (branch `feat/tender-to-deal`)
 
 Marie: tenders we already quote (BAFO, revisions) landed on the Tender Monitor, whose page is a summary — no notes, pricing history or stages. **Approve for pricing** now turns "Tender — contractors bidding" into a deal on the Tender track (`convertInboxToRfq`, RFQ classification `tender`); only "Tender — government / owner, pre-award" goes to the Tender Monitor. A tender already on the monitor has **Follow up as a deal (full page)** in its details: pick the contractor quoted (one per deal), where it stands (BAFO by default, for managers; RFQ received otherwise), an optional contact and the due date; the deal is created on the Tender track, linked both ways (`source_tender_id`, `converted_opportunity_id`), and opened. Clicking a linked tender's name opens its deal. `createRfqWithOpportunity` no longer creates an empty contact when neither a name nor a number is given.
+## 2026-12-01 — Project update: "Received new files for re-pricing" (branch `feat/update-kind-repricing`, migration `20261201120000`)
+
+Mo: Post update offers **Received new files for re-pricing** between Offer sent and Revised offer sent (`repricing_files_received`; the CHECK and `UPDATE_KINDS` move together).
+## 2026-12-01 — Project codes without dashes, and an Edit code button (branch `feat/codes-no-dash`, migration `20261201110000`)
+
+Mo: codes are one word — `OM260796`, not `OM-26-0796` — so they search and type cleanly. The intake, RFQ and deal generators write `<rep><YY><NNNN>`; existing generated codes lose their dashes (10 intakes, 9 RFQs, 809 deals; a code already taken keeps its old form). An RFQ converted from an intake now inherits the intake's code whatever its shape — it required the dashed form, so a typed code (`AB25089`) never reached the RFQ or the deal. Email capture reads both forms and matches the undashed one. Deal header: **Edit code** for sales managers and system admins (the roles `can_edit_rfq_number` allows); it changes the RFQ number, which the deal follows, or the deal's own code when it has no RFQ. Includes #431 (typed code becomes the code; Client type and Owner entity removed from New Intake).
+
+## 2026-12-01 — New Intake: two fewer fields; the typed project code is the code (branch `feat/intake-code-from-reference`, migration `20261201100000`)
+
+Mo: **Client type** (repeated RFQ From) and **Owner / government entity** (repeated Client / Owner) are gone from New Intake. **Project code (internal RFQ reference)**: a full code typed there (two or three letters and five digits, optional suffix, e.g. `AB25089`, `OM26091-A`) becomes the intake's project number — and through it the RFQ number and the deal's code. A code already in use gets `-2`, `-3`…; a partial value ("FA") or a blank keeps the generated `<rep>-YY-NNNN`. pgTAP: `intake_code_from_reference.test.sql`.
 
 ## 2026-11-29 — Edit status and delete a duplicate deal (branch `feat/edit-status-duplicate`, needs `sales-os-api` deploy)
 

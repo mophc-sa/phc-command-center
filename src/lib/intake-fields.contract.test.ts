@@ -65,8 +65,8 @@ describe("the lists match the business", () => {
 
 describe("every 'other' has somewhere to say what it was", () => {
   it("pairs each list with a required free-text field, shown only when chosen", () => {
+    // Client type left the form on 2026-12-01 (Mo: it repeated RFQ From).
     for (const [list, field] of [
-      ["clientType", "clientTypeOther"],
       ["rfqFrom", "rfqFromOther"],
       ["scopeType", "scopeTypeOther"],
       ["locationCity", "locationOther"],
@@ -82,8 +82,8 @@ describe("every 'other' has somewhere to say what it was", () => {
   it("uses a different string for the option and for the field's label", () => {
     // One shared key put the word "Other" on the text box, where it said
     // nothing about what to write in it.
-    expect(FORM).toContain('t("ibx_client_type_specify")');
-    expect(FORM).not.toContain('label: t("ibx_client_type_other")');
+    expect(FORM).toContain('t("ibx_rfq_from_specify")');
+    expect(FORM).not.toContain('label: t("ibx_rfq_from_other")');
   });
 });
 
