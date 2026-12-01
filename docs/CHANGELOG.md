@@ -1,5 +1,8 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-01 — Project update: "Received new files for re-pricing" (branch `feat/update-kind-repricing`, migration `20261201120000`)
+
+Mo: Post update offers **Received new files for re-pricing** between Offer sent and Revised offer sent (`repricing_files_received`; the CHECK and `UPDATE_KINDS` move together).
 ## 2026-12-01 — Project codes without dashes, and an Edit code button (branch `feat/codes-no-dash`, migration `20261201110000`)
 
 Mo: codes are one word — `OM260796`, not `OM-26-0796` — so they search and type cleanly. The intake, RFQ and deal generators write `<rep><YY><NNNN>`; existing generated codes lose their dashes (10 intakes, 9 RFQs, 809 deals; a code already taken keeps its old form). An RFQ converted from an intake now inherits the intake's code whatever its shape — it required the dashed form, so a typed code (`AB25089`) never reached the RFQ or the deal. Email capture reads both forms and matches the undashed one. Deal header: **Edit code** for sales managers and system admins (the roles `can_edit_rfq_number` allows); it changes the RFQ number, which the deal follows, or the deal's own code when it has no RFQ. Includes #431 (typed code becomes the code; Client type and Owner entity removed from New Intake).
