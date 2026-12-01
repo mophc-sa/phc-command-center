@@ -47,7 +47,7 @@ values ('f2900000-0000-0000-0000-000000000001', 'manual_rfq', 'code-fixture-open
 
 select matches(
   (select project_number from public.inbox_items where id = 'f2900000-0000-0000-0000-000000000001'),
-  '^ZQ-[0-9]{2}-[0-9]{4}$',
+  '^ZQ[0-9]{6}$',
   'An intake carries the code of the rep who entered it');
 
 insert into public.inbox_items (id, source_type, project_name, created_by)
@@ -100,7 +100,7 @@ values ('f2900000-0000-0000-0000-0000000000a2', 'f2900000-0000-0000-0000-0000000
 
 select matches(
   (select rfq_number from public.rfqs where id = 'f2900000-0000-0000-0000-0000000000a2'),
-  '^ZQ-[0-9]{2}-[0-9]{4}$',
+  '^ZQ[0-9]{6}$',
   'A second RFQ from the same intake gets its own number, never a duplicate');
 
 -- A converted intake's code is not handed out again.

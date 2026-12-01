@@ -21,7 +21,7 @@ select is((select project_number from public.inbox_items where id = '2a100000-00
   'A full code typed in the internal reference becomes the project code');
 select is((select project_number from public.inbox_items where id = '2a100000-0000-0000-0000-000000000002'), 'ZZ99001-2',
   '... and the same code again gets -2');
-select matches((select project_number from public.inbox_items where id = '2a100000-0000-0000-0000-000000000003'), '^ZT-[0-9]{2}-[0-9]{4}$',
+select matches((select project_number from public.inbox_items where id = '2a100000-0000-0000-0000-000000000003'), '^ZT[0-9]{6}$',
   'A partial code ("FA") keeps the generated one');
 select is((select project_number from public.inbox_items where id = '2a100000-0000-0000-0000-000000000004'), 'ZZ99002-MOCKUP',
   'A code with a suffix is kept whole');

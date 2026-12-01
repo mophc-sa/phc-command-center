@@ -1914,3 +1914,10 @@ code is generated as before. Client type and Owner / government entity are no lo
 and Client / Owner already say it.
 <!-- last reviewed 2026-12-01 · intake code from internal reference (branch feat/intake-code-from-reference) -->
 
+### Project codes (2026-12-01)
+
+Codes are written without dashes or spaces — **OM260796** — so you can search them as one word.
+Sales managers see **Edit code** next to the code on a deal: type the new code (no spaces or dashes);
+the RFQ and the deal change together. A code already used by another deal is refused.
+<!-- last reviewed 2026-12-01 · codes without dashes, edit code (branch feat/codes-no-dash) -->
+

@@ -38,7 +38,8 @@ Deno.test("private, drafts and removals are skipped before anything is read", ()
 
 Deno.test("project codes, new and legacy, are found once each", () => {
   assertEquals(extractProjectCodes("RE: fa-26-0015 and FA-26-0015, also RFQ-2026-0003 and FA-RFQ-2026-0009"),
-    ["FA-26-0015", "RFQ-2026-0003", "FA-RFQ-2026-0009"]);
+    // A dashed code reads as today's undashed one (2026-12-01).
+    ["FA260015", "RFQ-2026-0003", "FA-RFQ-2026-0009"]);
   assertEquals(extractProjectCodes("Meeting on 2026-09-29"), []);
   assertEquals(extractProjectCodes(null), []);
 });
@@ -71,7 +72,9 @@ Deno.test("mail sent from Outlook becomes a sent email, so it counts as client c
 import { dealByName as _dealByName, extractProjectCodes as _codes } from "./mail-capture.ts";
 Deno.test("master list sales codes are read from a subject", () => {
   const got = _codes("RE: Westfield AH26085 - revised BOQ (OM-26-0801)");
-  if (!got.includes("AH26085") || !got.includes("OM-26-0801")) throw new Error(JSON.stringify(got));
+  // The dashed form in older mail reads as today's code (no dashes, 2026-12-01).
+  if (!got.includes("AH26085") || !got.includes("OM260801")) throw new Error(JSON.stringify(got));
+  if (!_codes("Re: OM260796 drawings").includes("OM260796")) throw new Error("no-dash code");
 });
 Deno.test("a subject naming one deal binds to it, generic words do not", () => {
   const deals = [
