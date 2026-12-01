@@ -56,7 +56,7 @@ values ('f2900000-0000-0000-0000-000000000003', 'manual_rfq', 'code-fixture-noco
 
 select matches(
   (select project_number from public.inbox_items where id = 'f2900000-0000-0000-0000-000000000003'),
-  '^YA-[0-9]{2}-[0-9]{4}$',
+  '^YA[0-9]{6}$',
   'A rep with no sales code gets their initials, as RFQ numbers do');
 
 -- ── The RFQ keeps the intake's code ─────────────────────────────────────────
