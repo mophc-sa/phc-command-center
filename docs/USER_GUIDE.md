@@ -1905,3 +1905,19 @@ Sales managers (Omar, Marie) see two more buttons on a deal:
   reminders stop, and you land on the original. It can be restored from the archive.
 <!-- last reviewed 2026-11-29 · edit status, delete as duplicate (branch feat/edit-status-duplicate) -->
 
+### New Intake: the project code (2026-12-01)
+
+Type the project code (e.g. **AB25089**) in **Project code (internal RFQ reference)**. It becomes the
+code of the request, its RFQ and the deal. If the same code is already used (the same project quoted to
+another contractor) the system adds **-2**, **-3**. Leave it blank, or type only the prefix, and the
+code is generated as before. Client type and Owner / government entity are no longer asked: RFQ From
+and Client / Owner already say it.
+<!-- last reviewed 2026-12-01 · intake code from internal reference (branch feat/intake-code-from-reference) -->
+
+### Project codes (2026-12-01)
+
+Codes are written without dashes or spaces — **OM260796** — so you can search them as one word.
+Sales managers see **Edit code** next to the code on a deal: type the new code (no spaces or dashes);
+the RFQ and the deal change together. A code already used by another deal is refused.
+<!-- last reviewed 2026-12-01 · codes without dashes, edit code (branch feat/codes-no-dash) -->
+

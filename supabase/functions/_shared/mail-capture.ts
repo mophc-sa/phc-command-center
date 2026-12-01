@@ -72,11 +72,13 @@ export function externalAddresses(m: GraphMail): string[] {
 
 // Review 81/82: the master list's sales codes (AH26085, OM25084) count too —
 // they are what clients and the team actually write in subjects.
-const CODE = /\b(?:[A-Z]{2,3}-\d{2}-\d{4,}|(?:[A-Z]{2,3}-)?RFQ-\d{4}-\d{4}|[A-Z]{2}\d{5})\b/g;
+// Codes have no dashes since 2026-12-01 (OM260796); the dashed form older mail
+// carries is read too and reduced to it.
+const CODE = /\b(?:[A-Z]{2,3}-\d{2}-\d{4,}|(?:[A-Z]{2,3}-)?RFQ-\d{4}-\d{4}|[A-Z]{2,3}\d{5,8})\b/g;
 
 /** Project codes in a subject or body, e.g. FA-26-0015, RFQ-2026-0001 or AH26085. */
 export function extractProjectCodes(text: string | null | undefined): string[] {
-  return [...new Set((text ?? "").toUpperCase().match(CODE) ?? [])];
+  return [...new Set(((text ?? "").toUpperCase().match(CODE) ?? []).map((c) => (/^[A-Z]{2,3}-\d{2}-\d{4,}$/.test(c) ? c.replace(/-/g, "") : c)))];
 }
 
 /** A deal only when exactly one distinct candidate exists. */
