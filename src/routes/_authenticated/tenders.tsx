@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Gavel, AlertTriangle, Trophy, GitMerge, History, Sparkles } from "lucide-react";
+import { Plus, Search, Gavel, AlertTriangle, Trophy, GitMerge, History, Info, Sparkles } from "lucide-react";
 import { AiRiskAssessment } from "@/components/phc/AiRiskAssessment";
 import { KpiRow } from "@/components/phc/KpiRow";
 import { supabase } from "@/integrations/supabase/client";
@@ -135,9 +135,12 @@ function TenderMonitor() {
   const [editing, setEditing] = useState<any | null>(null);
   // Marie, 2026-12-01: a tender we already quote (BAFO, revisions) is followed as a deal, with the full page.
   const [toDeal, setToDeal] = useState<any | null>(null);
+  // Marie, 2026-12-01: clicking a tender opens the deal page. With no deal yet,
+  // it starts one (contractor + stage) and lands on its page; read-only users
+  // and the card's info icon get the summary instead.
   const openTender = (x: any) => (x.converted_opportunity_id
     ? navigate({ to: "/opportunities/$id", params: { id: x.converted_opportunity_id } })
-    : setDetail(x));
+    : canEditTender(x) ? setToDeal(x) : setDetail(x));
   const { user, roles } = useAuth();
   const canEditTender = (x: any) => !!x && (x.tender_owner_id === user?.id || canManageSalesPipeline(roles));
   const tstageLabel = (s: string) => t(`tstage_${s}` as never);
@@ -279,6 +282,15 @@ function TenderMonitor() {
                           </div>
                         ) : null}
                         <div className="mt-1.5 flex flex-wrap items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => setDetail(x)}
+                            title={lang === "ar" ? "التفاصيل" : "Details"}
+                            aria-label={lang === "ar" ? "التفاصيل" : "Details"}
+                            className="grid h-6 w-6 place-items-center rounded border border-border/70 text-muted-foreground hover:text-foreground"
+                          >
+                            <Info className="h-3 w-3" />
+                          </button>
                           <button
                             type="button"
                             onClick={() => setHistoryTender({ id: x.id, label: x.tender_name })}

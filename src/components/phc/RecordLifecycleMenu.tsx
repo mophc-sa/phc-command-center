@@ -33,7 +33,10 @@ export type RecordLifecycleEntityType = ArchivableEntityType | DeletableEntityTy
 
 const ARCHIVABLE: ReadonlySet<string> = new Set(ARCHIVABLE_ENTITY_TYPES);
 const DELETABLE: ReadonlySet<string> = new Set(DELETABLE_ENTITY_TYPES);
-const DUPLICATE_ALLOWED: ReadonlySet<string> = new Set(DUPLICATE_ENTITY_TYPES);
+// Accounts and deals have their own tools now — "Merge into another account" and
+// "Delete as duplicate", which pick the other record by name. The id-typed flag
+// stays for the other record types only (2026-12-01: typing a name here errored).
+const DUPLICATE_ALLOWED: ReadonlySet<string> = new Set(DUPLICATE_ENTITY_TYPES.filter((t) => t !== "companies" && t !== "opportunities"));
 
 // Small standalone badge — place next to a record's title/status pills.
 export function ArchivedBadge({ archived }: { archived: boolean | null | undefined }) {
