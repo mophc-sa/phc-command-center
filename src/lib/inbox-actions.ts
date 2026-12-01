@@ -782,7 +782,13 @@ export async function approveIntakeForPricing(id: Uuid): Promise<IntakeRouteResu
       (item.project_type === "tender" ? "tender_contractor" : item.project_type === "jih" ? "jih" : "unknown"),
   );
 
-  if (track === "jih") {
+  // Marie, 2026-12-01: a tender where contractors are bidding is quoted and
+  // followed like any deal (BAFO, revisions, notes), so it becomes a deal on the
+  // Tender track — convertInboxToRfq reads project_type "tender" for that.
+  // Only a government / owner pre-award tender, with no contractor to quote
+  // yet, goes to the Tender Monitor.
+  const rt = (item.request_type as IntakeRequestType | null) ?? null;
+  if (track === "jih" || rt === "tender_contractor") {
     const res = await convertInboxToRfq(id, {});
     // "Approve for Pricing" is the natural entry into the commercial pricing
     // cycle (PRD §19-20) — the decision is literally "this is ready to be

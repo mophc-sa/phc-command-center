@@ -1,5 +1,8 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-01 — Contractor tenders are deals; a tender can be followed as a deal (branch `feat/tender-to-deal`)
+
+Marie: tenders we already quote (BAFO, revisions) landed on the Tender Monitor, whose page is a summary — no notes, pricing history or stages. **Approve for pricing** now turns "Tender — contractors bidding" into a deal on the Tender track (`convertInboxToRfq`, RFQ classification `tender`); only "Tender — government / owner, pre-award" goes to the Tender Monitor. A tender already on the monitor has **Follow up as a deal (full page)** in its details: pick the contractor quoted (one per deal), where it stands (BAFO by default, for managers; RFQ received otherwise), an optional contact and the due date; the deal is created on the Tender track, linked both ways (`source_tender_id`, `converted_opportunity_id`), and opened. Clicking a linked tender's name opens its deal. `createRfqWithOpportunity` no longer creates an empty contact when neither a name nor a number is given.
 ## 2026-12-01 — Project update: "Received new files for re-pricing" (branch `feat/update-kind-repricing`, migration `20261201120000`)
 
 Mo: Post update offers **Received new files for re-pricing** between Offer sent and Revised offer sent (`repricing_files_received`; the CHECK and `UPDATE_KINDS` move together).

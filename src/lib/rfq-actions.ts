@@ -161,7 +161,8 @@ export async function createRfqWithOpportunity(input: {
       contactId = existing.data.id;
     }
   }
-  if (!contactId) {
+  // No name and no number is no contact: a tender followed as a deal often has neither yet.
+  if (!contactId && (input.contactName?.trim() || input.contactPhone?.trim())) {
     const { data: newContact, error: ctErr } = await supabase
       .from("contacts")
       .insert({ name: input.contactName.trim(), title: input.contactTitle?.trim() || null, phone: input.contactPhone.trim() || null, company_id: companyId })

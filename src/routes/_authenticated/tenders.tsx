@@ -14,7 +14,9 @@ import { StatusPill } from "@/components/phc/StatusPill";
 import { ActionDialog, type DialogField } from "@/components/phc/ActionDialog";
 import { useI18n, formatCurrency } from "@/lib/i18n";
 import { useAuth } from "@/hooks/useSupabaseAuth";
-import { canManageSalesPipeline } from "@/lib/roles";
+import { canChangeCommercialStage, canManageSalesPipeline } from "@/lib/roles";
+import { createRfqWithOpportunity } from "@/lib/rfq-actions";
+import { overrideSalesStage, type SalesStage } from "@/lib/workflow-actions";
 import { parseMoneyInput } from "@/lib/opportunity-collab-actions";
 import {
   advanceTenderStage, requestTenderConversion, nextTenderStages, updateTender,
@@ -131,6 +133,11 @@ function TenderMonitor() {
   // Every tender opens its details (Marie, 2026-11-22: a new tender showed only its action icons).
   const [detail, setDetail] = useState<any | null>(null);
   const [editing, setEditing] = useState<any | null>(null);
+  // Marie, 2026-12-01: a tender we already quote (BAFO, revisions) is followed as a deal, with the full page.
+  const [toDeal, setToDeal] = useState<any | null>(null);
+  const openTender = (x: any) => (x.converted_opportunity_id
+    ? navigate({ to: "/opportunities/$id", params: { id: x.converted_opportunity_id } })
+    : setDetail(x));
   const { user, roles } = useAuth();
   const canEditTender = (x: any) => !!x && (x.tender_owner_id === user?.id || canManageSalesPipeline(roles));
   const tstageLabel = (s: string) => t(`tstage_${s}` as never);
@@ -257,7 +264,7 @@ function TenderMonitor() {
                     return (
                       <div key={x.id} className="rounded-md border border-border/70 bg-background/40 px-3 py-2">
                         <div className="flex items-start justify-between gap-2">
-                          <button type="button" onClick={() => setDetail(x)} className="truncate text-start text-sm font-medium text-foreground hover:text-primary hover:underline">{x.tender_name}</button>
+                          <button type="button" onClick={() => openTender(x)} className="truncate text-start text-sm font-medium text-foreground hover:text-primary hover:underline">{x.tender_name}</button>
                           <ArchivedBadge archived={!!x.archived_at} />
                           {x.tender_priority_classification ? <StatusPill tone="muted">{x.tender_priority_classification}</StatusPill> : null}
                         </div>
@@ -350,7 +357,7 @@ function TenderMonitor() {
                 const urgent = d != null && d <= 14 && d >= 0;
                 return (
                   <TableRow key={x.id}>
-                    <TableCell className="text-foreground"><button type="button" onClick={() => setDetail(x)} className="text-start font-medium hover:text-primary hover:underline">{x.tender_name}</button></TableCell>
+                    <TableCell className="text-foreground"><button type="button" onClick={() => openTender(x)} className="text-start font-medium hover:text-primary hover:underline">{x.tender_name}</button></TableCell>
                     <TableCell className="text-muted-foreground">{x.main_contractor?.name ?? "—"}</TableCell>
                     <TableCell><StatusPill tone={stageTone(x.tender_stage)}>{tstageLabel(x.tender_stage)}</StatusPill></TableCell>
                     <TableCell className="text-muted-foreground">{x.tender_priority_classification ?? "—"}</TableCell>
@@ -452,6 +459,9 @@ function TenderMonitor() {
                 </Link>
               ) : null}
               <div className="flex flex-wrap gap-2">
+                {canEditTender(detail) && !detail.converted_opportunity_id ? (
+                  <button type="button" onClick={() => { setToDeal(detail); setDetail(null); }} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">{lang === "ar" ? "متابعة كفرصة (صفحة كاملة)" : "Follow up as a deal (full page)"}</button>
+                ) : null}
                 {canEditTender(detail) ? (
                   <button type="button" onClick={() => { setEditing(detail); setDetail(null); }} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">{lang === "ar" ? "تعديل / إكمال البيانات" : "Edit / complete details"}</button>
                 ) : null}
@@ -463,6 +473,56 @@ function TenderMonitor() {
         </DialogContent>
       </Dialog>
 
+      <ActionDialog
+        recordId={toDeal?.id}
+        open={!!toDeal}
+        onOpenChange={(o) => !o && setToDeal(null)}
+        title={lang === "ar" ? "متابعة المناقصة كفرصة" : "Follow this tender up as a deal"}
+        description={lang === "ar"
+          ? "تُنشأ فرصة على مسار المناقصات مرتبطة بهذه المناقصة، بصفحتها الكاملة: الملاحظات، سجل التسعير، المراحل. مقاول واحد لكل فرصة."
+          : "A deal on the Tender track is created and linked to this tender, with the full page: notes, pricing history, stages. One contractor per deal."}
+        submitLabel={lang === "ar" ? "إنشاء الفرصة وفتحها" : "Create and open the deal"}
+        fields={toDeal ? [
+          { key: "contractor", type: "autocomplete", label: lang === "ar" ? "المقاول الذي سعّرنا له" : "The contractor we quoted", required: true,
+            suggestions: companies.map((c: any) => c.name), defaultValue: toDeal.main_contractor?.name ?? "" },
+          { key: "stage", type: "select", label: lang === "ar" ? "المرحلة الحالية" : "Where it stands now", required: true, defaultValue: "jih_bafo",
+            options: (["rfq_received", "pricing", "jih", "jih_bafo", "under_negotiation"] as SalesStage[])
+              .filter((x) => x === "rfq_received" || canChangeCommercialStage(roles))
+              .map((x) => ({ value: x, label: t(`sstage_${x}` as never) })) },
+          { key: "contactName", type: "text", label: lang === "ar" ? "جهة الاتصال (اختياري)" : "Contact (optional)" },
+          { key: "contactPhone", type: "phone", label: lang === "ar" ? "الجوال (اختياري)" : "Mobile (optional)" },
+          { key: "due", type: "date", label: lang === "ar" ? "موعد الرد / BAFO" : "Reply / BAFO due", required: true, defaultValue: toDeal.next_follow_up_date ?? toDeal.expected_award_date ?? "" },
+        ] : []}
+        onSubmit={async (v) => {
+          if (!toDeal) return;
+          try {
+            const existing = companies.find((c: any) => c.name.trim().toLowerCase() === v.contractor.trim().toLowerCase());
+            const res = await createRfqWithOpportunity({
+              companyName: v.contractor.trim(),
+              existingCompanyId: existing?.id ?? null,
+              contactName: v.contactName?.trim() ?? "",
+              contactPhone: v.contactPhone?.trim() ?? "",
+              projectScope: toDeal.tender_name,
+              responseDueDate: v.due,
+              estimatedValue: toDeal.estimated_signage_value ?? null,
+              opportunityType: "tender",
+              sourceType: "tender_monitor",
+            });
+            await supabase.from("opportunities").update({ source_tender_id: toDeal.id, main_contractor_id: existing?.id ?? null } as never).eq("id", res.opportunityId);
+            await supabase.from("tenders").update({ converted_opportunity_id: res.opportunityId }).eq("id", toDeal.id);
+            if (v.stage && v.stage !== "rfq_received") {
+              await overrideSalesStage({ opportunityId: res.opportunityId, toStage: v.stage as SalesStage, reason: "Tender followed up as a deal from the Tender Monitor" });
+            }
+            toast.success(lang === "ar" ? "أُنشئت الفرصة" : "Deal created");
+            setToDeal(null);
+            refresh();
+            navigate({ to: "/opportunities/$id", params: { id: res.opportunityId } });
+          } catch (e) {
+            toast.error(t("toast_error") + (e instanceof Error ? `: ${e.message}` : ""));
+            throw e;
+          }
+        }}
+      />
       <ActionDialog
         recordId={editing?.id}
         open={!!editing}
