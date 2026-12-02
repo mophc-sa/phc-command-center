@@ -10144,6 +10144,7 @@ export type Database = {
         | "discount_sent"
         | "final_negotiation"
         | "received_contract"
+        | "verbally_awarded"
       opportunity_score_tier: "A" | "B" | "C" | "not_qualified"
       opportunity_stage:
         | "discovery"
@@ -10676,6 +10677,7 @@ export const Constants = {
         "discount_sent",
         "final_negotiation",
         "received_contract",
+        "verbally_awarded",
       ],
       opportunity_score_tier: ["A", "B", "C", "not_qualified"],
       opportunity_stage: [

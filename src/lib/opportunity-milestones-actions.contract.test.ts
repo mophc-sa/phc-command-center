@@ -13,7 +13,7 @@ function read(relPath: string): string {
   return readFileSync(join(repoRoot, relPath), "utf8");
 }
 
-test("OPPORTUNITY_MILESTONES lists the same 7 values, in the same order, as the migration's ENUM", () => {
+test("OPPORTUNITY_MILESTONES lists the migration's ENUM values in order, then the values added later", () => {
   const actionsSource = read("src/lib/opportunity-actions.ts");
   const migrationSource = read("supabase/migrations/20260726130000_opportunity_milestone_checklist.sql");
 
@@ -24,6 +24,9 @@ test("OPPORTUNITY_MILESTONES lists the same 7 values, in the same order, as the 
   const enumMatch = migrationSource.match(/CREATE TYPE public\.opportunity_milestone AS ENUM \(([\s\S]*?)\);/);
   expect(enumMatch).not.toBeNull();
   const fromMigration = enumMatch![1].split(",").map((v) => v.trim().replace(/'/g, ""));
+  const added = read("supabase/migrations/20261202100000_milestone_verbal_award.sql")
+    .match(/ADD VALUE IF NOT EXISTS '([a-z_]+)'/g)!.map((m) => m.split("'")[1]);
+  fromMigration.push(...added);
 
   expect(fromActions).toEqual(fromMigration);
 });

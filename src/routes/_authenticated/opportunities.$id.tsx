@@ -54,7 +54,7 @@ import { ContractTermsCard } from "@/components/phc/contracts/ContractTermsCard"
 import { getLatestAgentOutput, reviewAgentOutput, type AiAgentOutputRow } from "@/lib/ai-review-actions";
 import { runAiAgent } from "@/lib/ai-orchestrator-actions";
 import { useAuth } from "@/hooks/useSupabaseAuth";
-import { setHumanWinProbability, advanceSalesStage, nextSalesStages, overrideSalesStage, archiveDuplicateOpportunity, type SalesStage } from "@/lib/workflow-actions";
+import { setHumanWinProbability, advanceSalesStage, nextSalesStages, overrideSalesStage, archiveDuplicateOpportunity, SALES_STAGES, type SalesStage } from "@/lib/workflow-actions";
 import { fieldsForStage } from "@/components/phc/pipeline/RfqJihPanel";
 import { LOST_REASONS, ON_HOLD_REASONS, label as presetLabel } from "@/lib/entry-presets";
 import { Banner, DetailsBlock, HandoverReadiness, PackagePanel, StageChevrons, SummaryCards } from "@/components/phc/deal/DealParts";
@@ -552,8 +552,20 @@ function OpportunityDetail() {
 
   const [savingMilestone, setSavingMilestone] = useState<OpportunityMilestone | null>(null);
   async function toggleMilestone(milestone: OpportunityMilestone, completed: boolean) {
+    // Marie 2026-12-02: ticking "Verbally awarded" moves an earlier deal to the verbal award stage.
+    const stage = oppQ.data?.sales_stage as SalesStage | undefined;
+    const moveStage = milestone === "verbally_awarded" && completed && !!stage
+      && SALES_STAGES.indexOf(stage) < SALES_STAGES.indexOf("verbally_awarded");
+    if (moveStage && !canChangeCommercialStage(roles)) {
+      toast.error(lang === "ar" ? "نقل الصفقة إلى الترسية الشفهية لمدير تجاري (عمر أو ميري)." : "Only a commercial manager (Omar or Marie) can mark the verbal award.");
+      return;
+    }
     setSavingMilestone(milestone);
     try {
+      if (moveStage) {
+        await overrideSalesStage({ opportunityId: id, toStage: "verbally_awarded", reason: "Verbally awarded ticked in the milestone checklist" });
+        invalidate();
+      }
       await setOpportunityMilestone({ opportunityId: id, milestone, completed });
       qc.invalidateQueries({ queryKey: ["opp-milestones", id] });
     } catch (e) {
