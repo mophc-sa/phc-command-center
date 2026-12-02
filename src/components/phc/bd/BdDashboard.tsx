@@ -14,7 +14,7 @@ import { riyadhDay } from "@/lib/riyadh-day";
 import { fetchAllRows } from "@/lib/fetch-all";
 import { canManageSalesPipeline } from "@/lib/roles";
 import {
-  bdSummary, CONTRACT_NOTES, CONTRACT_STATUSES, PRE_AWARD_STAGES, type BdOpp, type ContractRow,
+  awardYears, bdSummary, CONTRACT_NOTES, CONTRACT_STATUSES, PRE_AWARD_STAGES, type BdOpp, type ContractRow,
 } from "@/lib/bd-dashboard";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -24,15 +24,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const COLS =
-  "id, project_name, client, stage, sales_stage, quotation_value, contract_value, estimated_value_max, currency, owner_id, won_at, lost_at, contract_received_date, contract_signed_date, hold_reason, hold_from_stage, next_action, next_action_due, last_activity_at, created_at, extra_data, project_code, flow_type, contract_status, contract_note, rfqs(classification, rfq_number)";
+  "id, project_name, client, stage, sales_stage, quotation_value, contract_value, estimated_value_max, currency, owner_id, won_at, lost_at, contract_received_date, contract_signed_date, hold_reason, hold_from_stage, next_action, next_action_due, last_activity_at, created_at, extra_data, project_code, flow_type, contract_status, contract_note, contract_year_awarded, rfqs(classification, rfq_number)";
 
 const sar = (n: number, lang: Lang) =>
   `SAR ${n.toLocaleString(localeFor(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const amount = (n: number | null, lang: Lang) =>
   n == null ? "—" : n.toLocaleString(localeFor(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-type Field = "status" | "note";
-type SortKey = "code" | "name" | "amount" | "status" | "note";
+type Field = "status" | "note" | "year";
+type SortKey = "code" | "name" | "amount" | "year" | "status" | "note";
 
 export function BdDashboard() {
   const { roles } = useAuth();
@@ -159,7 +159,10 @@ function ContractsTable({ rows, canEdit, lang, onBusy, onSaved }: {
     const x = list.find((o) => o.value === v);
     return x ? (ar ? x.ar : x.en) : v ?? "";
   };
-  const view = rows.map((r) => ({ ...r, status: local[r.id]?.status !== undefined ? local[r.id]!.status! : r.status, note: local[r.id]?.note !== undefined ? local[r.id]!.note! : r.note }));
+  const years = awardYears(riyadhDay()).map((y) => ({ value: y, en: y, ar: y }));
+  const listOf = (f: Field) => (f === "status" ? CONTRACT_STATUSES : f === "note" ? CONTRACT_NOTES : years);
+  const pick = (r: ContractRow, f: Field) => (local[r.id]?.[f] !== undefined ? local[r.id]![f]! : r[f]);
+  const view = rows.map((r) => ({ ...r, status: pick(r, "status"), note: pick(r, "note"), year: pick(r, "year") }));
   const needle = text.trim().toLowerCase();
   const shown = view
     .filter((r) => !needle || r.code.toLowerCase().includes(needle) || r.name.toLowerCase().includes(needle))
@@ -168,8 +171,8 @@ function ContractsTable({ rows, canEdit, lang, onBusy, onSaved }: {
     .sort((a, b) => {
       const k = sort.key;
       const d = k === "amount" ? (a.amount ?? -1) - (b.amount ?? -1)
-        : String((k === "status" ? label(CONTRACT_STATUSES, a.status) : k === "note" ? label(CONTRACT_NOTES, a.note) : a[k]) ?? "")
-          .localeCompare(String((k === "status" ? label(CONTRACT_STATUSES, b.status) : k === "note" ? label(CONTRACT_NOTES, b.note) : b[k]) ?? ""));
+        : String((k === "status" || k === "note" ? label(listOf(k), a[k]) : a[k]) ?? "")
+          .localeCompare(String((k === "status" || k === "note" ? label(listOf(k), b[k]) : b[k]) ?? ""));
       return sort.dir === "asc" ? d : -d;
     });
 
@@ -204,15 +207,16 @@ function ContractsTable({ rows, canEdit, lang, onBusy, onSaved }: {
   };
 
   const cell = (r: (typeof view)[number], field: Field) => {
-    const list = field === "status" ? CONTRACT_STATUSES : CONTRACT_NOTES;
-    const v = field === "status" ? r.status : r.note;
+    const list = listOf(field);
+    const v = r[field];
+    const name = field === "status" ? (ar ? "حالة العقد" : "Contract status") : field === "note" ? (ar ? "ملاحظة" : "Note") : (ar ? "سنة الترسية" : "Year awarded");
     if (!canEdit) return <span>{v ? label(list, v) : "—"}</span>;
     return (
       <div className="flex items-center gap-2">
         <Select value={v ?? undefined} onValueChange={(nv) => void save(r.id, field, nv)} disabled={saving[r.id] === field}
           onOpenChange={(o) => onBusy(o ? 1 : -1)}>
-          <SelectTrigger className="h-9 min-w-[10rem]" aria-label={`${field === "status" ? (ar ? "حالة العقد" : "Contract status") : (ar ? "ملاحظة" : "Note")} — ${r.code}`}>
-            <SelectValue placeholder={field === "status" ? (ar ? "اختر الحالة" : "Select status") : (ar ? "اختر ملاحظة" : "Select note")} />
+          <SelectTrigger className={`h-9 ${field === "year" ? "min-w-[7rem]" : "min-w-[10rem]"}`} aria-label={`${name} — ${r.code}`}>
+            <SelectValue placeholder={field === "status" ? (ar ? "اختر الحالة" : "Select status") : field === "note" ? (ar ? "اختر ملاحظة" : "Select note") : (ar ? "اختر السنة" : "Select year")} />
           </SelectTrigger>
           <SelectContent>
             {list.map((o) => <SelectItem key={o.value} value={o.value}>{ar ? o.ar : o.en}</SelectItem>)}
@@ -243,12 +247,13 @@ function ContractsTable({ rows, canEdit, lang, onBusy, onSaved }: {
         {filterSel(fNote, setFNote, CONTRACT_NOTES, ar ? "الملاحظة" : "Note")}
       </div>
       <div className="mt-4 overflow-x-auto">
-        <Table className="min-w-[56rem]">
+        <Table className="min-w-[64rem]">
           <TableHeader>
             <TableRow>
               {head("code", ar ? "رمز المشروع" : "Project Code")}
               {head("name", ar ? "اسم المشروع" : "Project Name")}
               {head("amount", ar ? "المبلغ المحدّث (ر.س)" : "Updated Amount (SAR)", true)}
+              {head("year", ar ? "سنة الترسية" : "Year Awarded")}
               {head("status", ar ? "حالة العقد" : "Contract Status")}
               {head("note", ar ? "ملاحظات" : "Notes")}
             </TableRow>
@@ -259,6 +264,7 @@ function ContractsTable({ rows, canEdit, lang, onBusy, onSaved }: {
                 <TableCell className="px-3 py-3 sm:px-4"><Link to="/opportunities/$id" params={{ id: r.id }} className="font-medium text-primary-on-tint hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{r.code}</Link></TableCell>
                 <TableCell className="max-w-[22rem] whitespace-normal px-3 py-3 sm:px-4"><Link to="/opportunities/$id" params={{ id: r.id }} className="text-foreground hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" dir="auto">{r.name}</Link></TableCell>
                 <TableCell className="num px-3 py-3 text-end sm:px-4" data-tabular="true">{amount(r.amount, lang)}</TableCell>
+                <TableCell className="px-3 py-3 sm:px-4">{cell(r, "year")}</TableCell>
                 <TableCell className="px-3 py-3 sm:px-4">{cell(r, "status")}</TableCell>
                 <TableCell className="px-3 py-3 sm:px-4">
                   {cell(r, "note")}

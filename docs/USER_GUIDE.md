@@ -1088,7 +1088,7 @@ opportunity page with the follow-up already scheduled. Don't go looking for the 
 - Three cards: **Verbally Awarded** (deals at verbal award), **All JIH** and **All Tenders** (deals before the award — qualified to negotiation — on that track). Each link opens the Opportunities list with the same filter, so the card total and the list match. *Open all Tender BAFOs* shows the tenders at BAFO only, a part of All Tenders.
 - **Open Recent Activities** opens the latest activities first.
 - **Awarded Projects 2026**: won deals signed this year against the SAR 40,000,000 target, with the percentage achieved.
-- **Received Contracts**: every deal at contract received, signed or won. Pick **Contract Status** (Open / Close) and **Notes** (six fixed choices) in place; each choice saves on its own, and a failed save puts the old value back with a Retry. Sort by any column; filter by code or name, status and note.
+- **Received Contracts**: every deal at contract received, signed or won. Pick **Year Awarded** (2020 onwards), **Contract Status** (Open / Close) and **Notes** (seven fixed choices, including Project Completed) in place; each choice saves on its own, and a failed save puts the old value back with a Retry. Sort by any column; filter by code or name, status and note.
 - The page refreshes on open, when you come back to the tab, and every minute — never while a dropdown is open.
 
 1. Clear the **Inbox** — nothing should sit `unclassified` overnight.
@@ -1791,7 +1791,7 @@ scrolling news wire — is on this branch and **not yet deployed**.
 
 Update this file when the workflow changes.*
 
-<!-- last reviewed 2026-12-02 · quotation value marks Submitted (branch feat/quote-marks-submitted) -->
+<!-- last reviewed 2026-12-02 · contracts: year awarded, project completed (branch feat/contracts-year-completed) -->
 
 <!-- last reviewed 2026-09-07 · audit F01–F16 remediation; release pending -->
 

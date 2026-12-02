@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { bdSummary, dealTrack, type BdOpp } from "@/lib/bd-dashboard";
+import { awardYears, bdSummary, dealTrack, type BdOpp } from "@/lib/bd-dashboard";
 import { matchesOpportunitySearch, parseOpportunitySearch } from "@/lib/drilldown";
 
 const opp = (o: Partial<BdOpp> & { id: string }): BdOpp =>
@@ -29,7 +29,7 @@ test("bdSummary: cards by stage and track, awarded against SAR 40M", () => {
   expect(s.tender).toEqual({ count: 1, value: 5_000_000 });
   expect(s.awarded).toBe(18_674_102);
   expect(s.achievementPct).toBe(46.7);
-  expect(s.contracts).toEqual([{ id: "w", code: "AB25096", name: "w", amount: 18_674_102, status: "close", note: "pending_advance_payment" }]);
+  expect(s.contracts).toEqual([{ id: "w", code: "AB25096", name: "w", amount: 18_674_102, status: "close", note: "pending_advance_payment", year: null }]);
 });
 
 test("the list's track filter matches the card", () => {
@@ -37,4 +37,10 @@ test("the list's track filter matches the card", () => {
   expect(matchesOpportunitySearch({ sales_stage: "jih_bafo", extra_data: { jih_tender: "Tender" } }, s)).toBe(true);
   expect(matchesOpportunitySearch({ sales_stage: "jih_bafo", extra_data: { jih_tender: "JIH - Direct" } }, s)).toBe(false);
   expect(parseOpportunitySearch({ track: "nope" }).track).toBeUndefined();
+});
+
+test("award years run from 2020 to next year", () => {
+  const ys = awardYears("2026-12-02");
+  expect(ys[0]).toBe("2020");
+  expect(ys.at(-1)).toBe("2027");
 });
