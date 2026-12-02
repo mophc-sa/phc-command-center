@@ -43,17 +43,23 @@ export const CONTRACT_NOTES = [
   { value: "installation_stage", en: "Installation Stage", ar: "مرحلة التركيب" },
   { value: "pending_advance_payment", en: "Pending advance payment", ar: "بانتظار الدفعة المقدمة" },
   { value: "project_on_hold", en: "Project on-hold", ar: "المشروع متوقف" },
+  { value: "project_completed", en: "Project Completed", ar: "اكتمل المشروع" },
 ] as const;
+
+/** Year Awarded choices: 2020 to next year. */
+export const awardYears = (today: string) =>
+  Array.from({ length: Number(today.slice(0, 4)) + 2 - 2020 }, (_, i) => String(2020 + i));
 
 export type BdOpp = OppRow & ClosingOpp & {
   project_code?: string | null;
   flow_type?: string | null;
   contract_status?: string | null;
   contract_note?: string | null;
+  contract_year_awarded?: number | null;
   rfqs?: { classification?: string | null; rfq_number?: string | null }[] | null;
 };
 
-export type ContractRow = { id: string; code: string; name: string; amount: number | null; status: string | null; note: string | null };
+export type ContractRow = { id: string; code: string; name: string; amount: number | null; status: string | null; note: string | null; year: string | null };
 
 const sum = (xs: (number | null)[]) => xs.reduce<number>((a, v) => a + (v ?? 0), 0);
 
@@ -71,6 +77,7 @@ export function bdSummary(opps: BdOpp[], today: string, target = BD_ANNUAL_TARGE
       amount: rec.value ?? rec.quoted,
       status: o.contract_status ?? null,
       note: o.contract_note ?? null,
+      year: o.contract_year_awarded != null ? String(o.contract_year_awarded) : null,
     }));
   return {
     verbal: card(rows.filter((r) => r.stage === "verbally_awarded")),

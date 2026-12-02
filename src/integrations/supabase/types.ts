@@ -4948,6 +4948,7 @@ export type Database = {
           contract_reference_number: string | null
           contract_note: string | null
           contract_status: string | null
+          contract_year_awarded: number | null
           contract_signed_date: string | null
           contract_value: number | null
           contractor_decision_maker: string | null
@@ -5049,6 +5050,7 @@ export type Database = {
           contract_reference_number?: string | null
           contract_note?: string | null
           contract_status?: string | null
+          contract_year_awarded?: number | null
           contract_signed_date?: string | null
           contract_value?: number | null
           contractor_decision_maker?: string | null
@@ -5152,6 +5154,7 @@ export type Database = {
           contract_reference_number?: string | null
           contract_note?: string | null
           contract_status?: string | null
+          contract_year_awarded?: number | null
           contract_signed_date?: string | null
           contract_value?: number | null
           contractor_decision_maker?: string | null

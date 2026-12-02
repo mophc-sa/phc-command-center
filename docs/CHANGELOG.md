@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-02 — Received Contracts: Year Awarded and "Project Completed" (branch `feat/contracts-year-completed`, migration `20261202130000`)
+
+Marie: Notes gain **Project Completed** (`project_completed`). New **Year Awarded** column (2020 to next year), sortable, saved per change like status and note (`set_contract_tracking` field `year`, column `opportunities.contract_year_awarded`, 2020–2100).
+
 ## 2026-12-02 — A recorded quotation value marks the deal Submitted (branch `feat/quote-marks-submitted`, migration `20261202120000`)
 
 Marie: Al Basateen had its Rev 0 price recorded and still read Pricing. A deal at qualified, RFQ or pricing moves to **Submitted** (`jih`) as soon as it has a quotation value — on the deal or a priced row in Pricing history — with a stage-history row ("Quotation value recorded"). Later stages never move back. Trigger `trg_opportunities_submitted_on_quote` runs after the commercial-stage guard; `trg_quotations_mark_deal_submitted` touches the deal when a priced revision is added. Backfill: 3 deals. pgTAP: `quote_marks_submitted.test.sql`.
