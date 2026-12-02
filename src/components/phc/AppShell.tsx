@@ -297,7 +297,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const canAdmin = canViewSalesAdmin(roles);
   // The sales team gets the seven pages of Omar's images, in that order, flat.
-  const groups = isSalesTeam(roles) ? salesTeamNav(isSalesManager(roles), isSalesManager(roles) || isBdOrSalesOps(roles)) : NAV_GROUPS;
+  // A BD manager's Dashboard is the BD dashboard, even with sales-manager authority (Marie, 2026-12-02).
+  const groups = isSalesTeam(roles) ? salesTeamNav(isSalesManager(roles) && !roles?.includes("bd_manager"), isSalesManager(roles) || isBdOrSalesOps(roles)) : NAV_GROUPS;
   // Same authority as every other record-creation entry point: pipeline
   // operators plus salespeople. Viewers and system_admin do not get it.
   const canCreate = canCreateSalesRecords(roles);

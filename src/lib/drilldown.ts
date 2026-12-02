@@ -16,6 +16,7 @@
 // without them.
 // =============================================================================
 
+import { dealTrack } from "@/lib/bd-dashboard";
 import { resolveCanonicalStage, CANONICAL_STAGES, type CanonicalStage } from "@/lib/stage-canonical";
 import { opportunityValue, AWARDED_STAGES, LATE_STAGE_EXPOSURE, OPEN_STAGES, type Period } from "@/lib/sales-kpis";
 
@@ -74,6 +75,8 @@ export type OpportunitySearch = {
   tier: string;
   view: "table" | "cards";
   missing?: "value" | "probability";
+  /** BD dashboard (2026-12-02): JIH or Tender, as `dealTrack` reads it. */
+  track?: "jih" | "tender";
   owner: string;
   from: string;
   to: string;
@@ -94,6 +97,7 @@ export function parseOpportunitySearch(s: Record<string, unknown>): OpportunityS
   const str = (v: unknown, d: string) => (typeof v === "string" && v !== "" ? v : d);
   return {
     ...(s.missing === "value" || s.missing === "probability" ? { missing: s.missing } : {}),
+    ...(s.track === "jih" || s.track === "tender" ? { track: s.track } : {}),
     q: str(s.q, ""),
     stage: str(s.stage, "all"),
     tier: str(s.tier, "all"),
@@ -131,7 +135,7 @@ export function buildDrilldown(input: {
 
 /** True when the incoming search actually narrows anything. */
 export function hasActiveFilters(s: OpportunitySearch): boolean {
-  return !!s.missing || s.q !== "" || s.stage !== "all" || s.tier !== "all" || s.owner !== "all" || s.from !== "" || s.to !== "";
+  return !!s.missing || !!s.track || s.q !== "" || s.stage !== "all" || s.tier !== "all" || s.owner !== "all" || s.from !== "" || s.to !== "";
 }
 
 /**
@@ -146,6 +150,7 @@ export function hasActiveFilters(s: OpportunitySearch): boolean {
 export type FilterChip =
   | { kind: "missing"; field: "value" | "probability" }
   | { kind: "stage"; stage: string }
+  | { kind: "track"; track: "jih" | "tender" }
   | { kind: "tier"; tier: string }
   | { kind: "owner" }
   | { kind: "period"; from: string; to: string }
@@ -155,6 +160,7 @@ export function describeFilters(s: OpportunitySearch): FilterChip[] {
   const out: FilterChip[] = [];
   if (s.missing) out.push({ kind: "missing", field: s.missing });
   if (s.stage !== "all") out.push({ kind: "stage", stage: s.stage });
+  if (s.track) out.push({ kind: "track", track: s.track });
   if (s.tier !== "all") out.push({ kind: "tier", tier: s.tier });
   if (s.owner !== "all") out.push({ kind: "owner" });
   if (s.from && s.to) out.push({ kind: "period", from: s.from, to: s.to });
@@ -222,10 +228,14 @@ export function matchesOpportunitySearch(
     main_contractor?: string | null;
     location?: string | null;
     sector?: string | null;
+    flow_type?: string | null;
+    extra_data?: Record<string, unknown> | null;
+    rfqs?: { classification?: string | null }[] | null;
   },
   s: OpportunitySearch,
 ): boolean {
   if (!matchesStageFilter(o, s.stage)) return false;
+  if (s.track && dealTrack(o) !== s.track) return false;
   if (s.missing === "value" && opportunityValue(o) !== null) return false;
   if (s.missing === "probability" && o.human_win_probability != null && Number.isFinite(o.human_win_probability) && o.human_win_probability >= 0 && o.human_win_probability <= 100) return false;
   if (s.tier !== "all" && o.tier !== s.tier) return false;

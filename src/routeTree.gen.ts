@@ -21,6 +21,7 @@ import { Route as SupplierRouteImport } from './routes/supplier'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAccountsRouteImport } from './routes/_authenticated/accounts'
 import { Route as AuthenticatedActionCenterRouteImport } from './routes/_authenticated/action-center'
+import { Route as AuthenticatedActivitiesRouteImport } from './routes/_authenticated/activities'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin-settings'
 import { Route as AuthenticatedAgentActivityRouteImport } from './routes/_authenticated/agent-activity'
 import { Route as AuthenticatedAiAgentsRouteImport } from './routes/_authenticated/ai-agents'
@@ -134,6 +135,11 @@ const AuthenticatedActionCenterRoute =
     path: '/action-center',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedActivitiesRoute = AuthenticatedActivitiesRouteImport.update({
+  id: '/activities',
+  path: '/activities',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedAdminSettingsRoute =
   AuthenticatedAdminSettingsRouteImport.update({
     id: '/admin-settings',
@@ -424,6 +430,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/accounts': typeof AuthenticatedAccountsRouteWithChildren
   '/action-center': typeof AuthenticatedActionCenterRoute
+  '/activities': typeof AuthenticatedActivitiesRoute
   '/admin-settings': typeof AuthenticatedAdminSettingsRoute
   '/agent-activity': typeof AuthenticatedAgentActivityRoute
   '/ai-agents': typeof AuthenticatedAiAgentsRoute
@@ -486,6 +493,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/action-center': typeof AuthenticatedActionCenterRoute
+  '/activities': typeof AuthenticatedActivitiesRoute
   '/admin-settings': typeof AuthenticatedAdminSettingsRoute
   '/agent-activity': typeof AuthenticatedAgentActivityRoute
   '/ai-agents': typeof AuthenticatedAiAgentsRoute
@@ -551,6 +559,7 @@ export interface FileRoutesById {
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/accounts': typeof AuthenticatedAccountsRouteWithChildren
   '/_authenticated/action-center': typeof AuthenticatedActionCenterRoute
+  '/_authenticated/activities': typeof AuthenticatedActivitiesRoute
   '/_authenticated/admin-settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/agent-activity': typeof AuthenticatedAgentActivityRoute
   '/_authenticated/ai-agents': typeof AuthenticatedAiAgentsRoute
@@ -617,6 +626,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/accounts'
     | '/action-center'
+    | '/activities'
     | '/admin-settings'
     | '/agent-activity'
     | '/ai-agents'
@@ -679,6 +689,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/.well-known/oauth-protected-resource'
     | '/action-center'
+    | '/activities'
     | '/admin-settings'
     | '/agent-activity'
     | '/ai-agents'
@@ -743,6 +754,7 @@ export interface FileRouteTypes {
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/accounts'
     | '/_authenticated/action-center'
+    | '/_authenticated/activities'
     | '/_authenticated/admin-settings'
     | '/_authenticated/agent-activity'
     | '/_authenticated/ai-agents'
@@ -894,6 +906,13 @@ declare module '@tanstack/react-router' {
       path: '/action-center'
       fullPath: '/action-center'
       preLoaderRoute: typeof AuthenticatedActionCenterRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/activities': {
+      id: '/_authenticated/activities'
+      path: '/activities'
+      fullPath: '/activities'
+      preLoaderRoute: typeof AuthenticatedActivitiesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin-settings': {
@@ -1290,6 +1309,7 @@ const AuthenticatedDataImportRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountsRoute: typeof AuthenticatedAccountsRouteWithChildren
   AuthenticatedActionCenterRoute: typeof AuthenticatedActionCenterRoute
+  AuthenticatedActivitiesRoute: typeof AuthenticatedActivitiesRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAgentActivityRoute: typeof AuthenticatedAgentActivityRoute
   AuthenticatedAiAgentsRoute: typeof AuthenticatedAiAgentsRoute
@@ -1339,6 +1359,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountsRoute: AuthenticatedAccountsRouteWithChildren,
   AuthenticatedActionCenterRoute: AuthenticatedActionCenterRoute,
+  AuthenticatedActivitiesRoute: AuthenticatedActivitiesRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
   AuthenticatedAgentActivityRoute: AuthenticatedAgentActivityRoute,
   AuthenticatedAiAgentsRoute: AuthenticatedAiAgentsRoute,

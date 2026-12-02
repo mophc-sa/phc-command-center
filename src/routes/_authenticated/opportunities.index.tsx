@@ -447,7 +447,7 @@ function OppList() {
               key={chip.kind}
               className="rounded-full border border-border/70 bg-background/50 px-2 py-0.5 text-xs text-foreground"
             >
-              {chip.kind === "missing" ? (chip.field === "value" ? (lang === "ar" ? "القيمة غير مسجلة" : "Missing value") : (lang === "ar" ? "الاحتمال غير مسجل" : "Missing probability")) : chip.kind === "stage"
+              {chip.kind === "missing" ? (chip.field === "value" ? (lang === "ar" ? "القيمة غير مسجلة" : "Missing value") : (lang === "ar" ? "الاحتمال غير مسجل" : "Missing probability")) : chip.kind === "track" ? (chip.track === "jih" ? "JIH" : (lang === "ar" ? "مناقصة" : "Tender")) : chip.kind === "stage"
                 ? `${t("filter_chip_stage" as never)}: ${stageFilterLabel(chip.stage, t as (k: string) => string)}`
                 : chip.kind === "tier"
                   ? `${t("filter_chip_tier" as never)} ${chip.tier}`

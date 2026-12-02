@@ -1084,6 +1084,13 @@ opportunity page with the follow-up already scheduled. Don't go looking for the 
 
 ### BD Manager / Sales Ops — التطوير والعمليات
 
+**Dashboard (BD manager, 2026-12-02)** — *Business Development · My Dashboard*:
+- Three cards: **Verbally Awarded** (deals at verbal award), **All JIH** and **All Tenders** (deals before the award — qualified to negotiation — on that track). Each link opens the Opportunities list with the same filter, so the card total and the list match. *Open all Tender BAFOs* shows the tenders at BAFO only, a part of All Tenders.
+- **Open Recent Activities** opens the latest activities first.
+- **Awarded Projects 2026**: won deals signed this year against the SAR 40,000,000 target, with the percentage achieved.
+- **Received Contracts**: every deal at contract received, signed or won. Pick **Contract Status** (Open / Close) and **Notes** (six fixed choices) in place; each choice saves on its own, and a failed save puts the old value back with a Retry. Sort by any column; filter by code or name, status and note.
+- The page refreshes on open, when you come back to the tab, and every minute — never while a dropdown is open.
+
 1. Clear the **Inbox** — nothing should sit `unclassified` overnight.
 2. Chase *Missing Data* items.
 3. Resolve duplicates.
@@ -1936,5 +1943,5 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-02 · milestone checklist: Verbally awarded (branch feat/milestone-verbal-award) -->
+<!-- last reviewed 2026-12-02 · BD dashboard (branch feat/bd-dashboard) -->
 
