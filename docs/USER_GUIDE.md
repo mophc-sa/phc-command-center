@@ -999,7 +999,7 @@ choices include only active, non-display accounts; existing ownership and attrib
 can still show inactive people's names.
 
 Panels you'll use: Alert, Client Details (editable), Qualification, Assignment, Technical
-Notes, **Milestone Checklist** (7 fixed items, independent of stage), Evidence Sources,
+Notes, **Milestone Checklist** (8 fixed items; ticking **Verbally awarded** moves an earlier deal to the Verbal award stage — Omar and Marie only), Evidence Sources,
 Follow-ups, Approvals, **Discussion** (with @mentions that create a real approval request),
 Contract Stage, Scoring, AI Risk Assessment, AI Opportunity Evaluation, BAFO, and
 Communication History.
@@ -1936,5 +1936,5 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-01 · merge accounts, tender opens deal (branch feat/merge-accounts-tender-page) -->
+<!-- last reviewed 2026-12-02 · milestone checklist: Verbally awarded (branch feat/milestone-verbal-award) -->
 

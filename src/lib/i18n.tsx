@@ -882,6 +882,7 @@ export const strings = {
   milestone_discount_sent: { en: "Discount Sent", ar: "أُرسل خصم" },
   milestone_final_negotiation: { en: "Final Negotiation", ar: "تفاوض نهائي" },
   milestone_received_contract: { en: "Received Contract", ar: "استُلم العقد" },
+  milestone_verbally_awarded: { en: "Verbally awarded", ar: "ترسية شفهية" },
   section_evidence: { en: "Evidence & Sources", ar: "الأدلة والمصادر" },
   section_follow_ups: { en: "Follow-up Timeline", ar: "الجدول الزمني للمتابعات" },
   section_approvals: { en: "Approvals & Decisions", ar: "الاعتمادات والقرارات" },

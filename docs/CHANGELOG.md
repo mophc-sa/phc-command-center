@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-02 — Milestone checklist: "Verbally awarded" moves the stage (branch `feat/milestone-verbal-award`, migration `20261202100000`)
+
+Marie: the checklist said quotation sent, final negotiation and contract received while the deal sat at Pricing — the checklist never moved the stage. A new **Verbally awarded** item (`opportunity_milestone` gains `verbally_awarded`) moves a deal that is before verbal award to that stage through `override_sales_stage` (commercial managers; same stage history and audit, reason "Verbally awarded ticked in the milestone checklist"). Anyone else gets a message instead of a half-done tick. Unticking does not move the stage back.
+
 ## 2026-12-02 — Dependency audit clean without the cross-spawn exception (branch `chore/cross-spawn-7-1`)
 
 cross-spawn moves to ^7.1.0 (7.1.2) through `overrides`, and the temporary `--ignore=GHSA-ghv9-86vm-4v8m` is gone. A new high advisory on ws (<8.23.0, via TanStack devtools) is fixed the same way with ws ^8.23.0 (8.23.1). No app behaviour changes.

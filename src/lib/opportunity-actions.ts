@@ -426,11 +426,13 @@ export async function listTeamMembers() {
 
 export type OpportunityMilestone =
   | "rfq_received" | "quotation_sent" | "meeting_with_management"
-  | "bafo_request" | "discount_sent" | "final_negotiation" | "received_contract";
+  | "bafo_request" | "discount_sent" | "final_negotiation" | "received_contract"
+  | "verbally_awarded";
 
 export const OPPORTUNITY_MILESTONES: OpportunityMilestone[] = [
   "rfq_received", "quotation_sent", "meeting_with_management",
   "bafo_request", "discount_sent", "final_negotiation", "received_contract",
+  "verbally_awarded",
 ];
 
 export async function setOpportunityMilestone(input: {
