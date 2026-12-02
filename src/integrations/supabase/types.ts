@@ -4946,6 +4946,8 @@ export type Database = {
           company_id: string | null
           contract_received_date: string | null
           contract_reference_number: string | null
+          contract_note: string | null
+          contract_status: string | null
           contract_signed_date: string | null
           contract_value: number | null
           contractor_decision_maker: string | null
@@ -5045,6 +5047,8 @@ export type Database = {
           company_id?: string | null
           contract_received_date?: string | null
           contract_reference_number?: string | null
+          contract_note?: string | null
+          contract_status?: string | null
           contract_signed_date?: string | null
           contract_value?: number | null
           contractor_decision_maker?: string | null
@@ -5146,6 +5150,8 @@ export type Database = {
           company_id?: string | null
           contract_received_date?: string | null
           contract_reference_number?: string | null
+          contract_note?: string | null
+          contract_status?: string | null
           contract_signed_date?: string | null
           contract_value?: number | null
           contractor_decision_maker?: string | null
@@ -9457,6 +9463,10 @@ export type Database = {
       }
     }
     Functions: {
+      set_contract_tracking: {
+        Args: { _field: string; _opportunity_id: string; _value: string | null }
+        Returns: undefined
+      }
       add_business_days: { Args: { _from: string; _n: number }; Returns: string }
       confirm_meeting_opportunity: {
         Args: { _meeting_id: string; _opportunity_id: string }

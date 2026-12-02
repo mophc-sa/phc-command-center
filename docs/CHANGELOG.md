@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-02 — BD dashboard (branch `feat/bd-dashboard`, migration `20261202110000`)
+
+Marie: a BD manager's **Dashboard** is now *Business Development · My Dashboard* (`BdDashboard`, shown on `/my-dashboard` for `bd_manager`). Cards: Verbally Awarded, All JIH, All Tenders — pre-award stages (`PRE_AWARD_STAGES`) by track (`dealTrack`: live RFQ classification, then master-list route, then tender conversion). Their links use a new `track` filter on the Opportunities list, so a card and its list agree. Awarded Projects 2026 = won value this year (`forecastVsTarget`) against `BD_ANNUAL_TARGET` SAR 40,000,000, one decimal. **Received Contracts** (contract received / signed / won): sortable, filterable, with **Contract Status** (open / close) and **Notes** (six values) saved per change through `set_contract_tracking` (pipeline operators, audited; columns `opportunities.contract_status`, `contract_note`). New page `/activities`: latest 100 activities. Refresh: on open, on focus, every 60 s while visible, paused while a dropdown is open or saving. pgTAP: `contract_tracking.test.sql`.
+
 ## 2026-12-02 — Milestone checklist: "Verbally awarded" moves the stage (branch `feat/milestone-verbal-award`, migration `20261202100000`)
 
 Marie: the checklist said quotation sent, final negotiation and contract received while the deal sat at Pricing — the checklist never moved the stage. A new **Verbally awarded** item (`opportunity_milestone` gains `verbally_awarded`) moves a deal that is before verbal award to that stage through `override_sales_stage` (commercial managers; same stage history and audit, reason "Verbally awarded ticked in the milestone checklist"). Anyone else gets a message instead of a half-done tick. Unticking does not move the stage back.

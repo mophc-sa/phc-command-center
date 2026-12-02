@@ -16,6 +16,7 @@ import { KpiCard } from "@/components/phc/KpiCard";
 import { CloseList } from "@/components/phc/CloseList";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { SkeletonTable } from "@/components/phc/Skeleton";
+import { BdDashboard } from "@/components/phc/bd/BdDashboard";
 
 // The salesperson's own dashboard (Mo, 2026-11-18): the manager's image-04
 // layout, for one person — their target, their signed sales, their verbal
@@ -29,6 +30,12 @@ const COLS =
   "id, project_name, client, stage, sales_stage, quotation_value, contract_value, estimated_value_max, currency, owner_id, next_action, next_action_due, last_activity_at, won_at, lost_at, contract_received_date, contract_signed_date, hold_reason, hold_from_stage, created_at, extra_data";
 
 function MyDashboard() {
+  const { roles } = useAuth();
+  // Marie, 2026-12-02: the BD manager's dashboard is the BD pipeline, not a personal sales card.
+  return roles?.includes("bd_manager") ? <BdDashboard /> : <SalesDashboard />;
+}
+
+function SalesDashboard() {
   const { user } = useAuth();
   const uid = user?.id ?? "";
   const { lang } = useI18n();
