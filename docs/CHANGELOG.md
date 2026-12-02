@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-02 — Dependency audit clean without the cross-spawn exception (branch `chore/cross-spawn-7-1`)
+
+cross-spawn moves to ^7.1.0 (7.1.2) through `overrides`, and the temporary `--ignore=GHSA-ghv9-86vm-4v8m` is gone. A new high advisory on ws (<8.23.0, via TanStack devtools) is fixed the same way with ws ^8.23.0 (8.23.1). No app behaviour changes.
+
 ## 2026-12-01 — Merge duplicate accounts; clicking a tender opens its deal (branch `feat/merge-accounts-tender-page`, migration `20261201130000`)
 
 Marie: **Merge into another account** (account page, sales managers and system admin) picks the account to keep by name, with its deal and contact counts, and runs `merge_company(_from, _into)`: every foreign key pointing at companies (19 columns, found from the catalogue, not a hard-coded list) moves to the kept account, the duplicate is archived, and `audit_log` holds its before-image and the counts moved. The id-typed **Mark duplicate** is hidden for accounts and deals (each has a by-name tool now). Tender Monitor: clicking a tender with a deal opens the deal page; with none it starts **Follow up as a deal** and lands on the new deal's page; an info icon on the card opens the summary.

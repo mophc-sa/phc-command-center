@@ -15,7 +15,7 @@
     "test:deno": "deno test --frozen --allow-import --config supabase/functions/deno.json --allow-env --allow-net --allow-read supabase/functions/_shared/*.deno-test.ts",
     "test:db": "supabase test db",
     "test:db:behaviour": "bash scripts/db-behaviour.sh",
-    "audit:deps": "bun audit --audit-level=high --ignore=GHSA-fc5q-39xc-vjpf --ignore=GHSA-ghv9-86vm-4v8m",
+    "audit:deps": "bun audit --audit-level=high --ignore=GHSA-fc5q-39xc-vjpf",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -106,6 +106,8 @@
   },
   "overrides": {
     "nanoid": "^3.3.18",
+    "cross-spawn": "^7.1.0",
+    "ws": "^8.23.0",
     "js-yaml": "^4.3.2",
     "brace-expansion": "^5.0.12",
     "ip-address": "^10.7.1",
