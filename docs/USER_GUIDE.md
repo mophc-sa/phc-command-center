@@ -999,7 +999,7 @@ choices include only active, non-display accounts; existing ownership and attrib
 can still show inactive people's names.
 
 Panels you'll use: Alert, Client Details (editable), Qualification, Assignment, Technical
-Notes, **Milestone Checklist** (8 fixed items; ticking **Verbally awarded** moves an earlier deal to the Verbal award stage — Omar and Marie only), Evidence Sources,
+Notes, **Pricing history** (recording any price moves a deal still at Qualified, RFQ or Pricing to **Submitted**), **Milestone Checklist** (8 fixed items; ticking **Verbally awarded** moves an earlier deal to the Verbal award stage — Omar and Marie only), Evidence Sources,
 Follow-ups, Approvals, **Discussion** (with @mentions that create a real approval request),
 Contract Stage, Scoring, AI Risk Assessment, AI Opportunity Evaluation, BAFO, and
 Communication History.
@@ -1791,7 +1791,7 @@ scrolling news wire — is on this branch and **not yet deployed**.
 
 Update this file when the workflow changes.*
 
-<!-- last reviewed 2026-09-06 · sales codes + unowned-deal assignment · previous: calendar, same day -->
+<!-- last reviewed 2026-12-02 · quotation value marks Submitted (branch feat/quote-marks-submitted) -->
 
 <!-- last reviewed 2026-09-07 · audit F01–F16 remediation; release pending -->
 
