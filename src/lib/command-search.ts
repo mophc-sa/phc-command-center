@@ -33,7 +33,7 @@ export type SearchablePage = {
 };
 
 type CompanyRow = { id: string; name: string | null };
-type OpportunityRow = { id: string; project_name: string | null };
+type OpportunityRow = { id: string; project_name: string | null; project_code?: string | null };
 type ProjectRow = { id: string; name: string | null };
 type ContactRow = { id: string; name: string | null; title?: string | null };
 
@@ -43,6 +43,12 @@ export type SearchRows = {
   projects?: ProjectRow[] | null;
   contacts?: ContactRow[] | null;
 };
+
+/** PostgREST `or` filter: column ILIKE %q% on any column. The value is double-quoted so commas or parentheses in the query cannot break the filter. */
+export function orIlike(columns: string[], q: string): string {
+  const v = `"%${q.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}%"`;
+  return columns.map((c) => `${c}.ilike.${v}`).join(",");
+}
 
 /** Minimum query length before the palette hits the network. */
 export const MIN_QUERY_LENGTH = 2;
@@ -79,12 +85,14 @@ export function buildSearchResults(rows: SearchRows): SearchResult[] {
   for (const r of rows.opportunities ?? []) {
     const label = r.project_name?.trim();
     if (!label) continue;
+    const sub = r.project_code?.trim() || undefined;
     out.push({
       id: r.id,
       type: "opportunity",
       label,
+      sub,
       to: `/opportunities/${r.id}`,
-      searchValue: searchValueFor("opportunity", r.id, label),
+      searchValue: searchValueFor("opportunity", r.id, label, sub),
     });
   }
 

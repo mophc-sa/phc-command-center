@@ -861,7 +861,7 @@ in the bell drawer, not cut to two lines.
 
 Press **⌘K** (or **Ctrl+K**) anywhere in the app to open search. Type two characters or more
 and it looks across **opportunities, projects, accounts and contacts** as well as page names,
-in Arabic or English. Pick a result and it takes you straight to that record.
+in Arabic or English. An opportunity is also found by its **sales code** (e.g. `AH25164-FA`), shown under its name. Pick a result and it takes you straight to that record.
 
 Contacts have no page of their own, so a contact hit opens the Contacts list already filtered
 to that name — the address bar shows `\u200E/contacts?q=…`, which you can bookmark or send to someone.
@@ -1943,5 +1943,5 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-02 · BD dashboard (branch feat/bd-dashboard) -->
+<!-- last reviewed 2026-12-06 · search by sales code (branch fix/search-sales-code) -->
 

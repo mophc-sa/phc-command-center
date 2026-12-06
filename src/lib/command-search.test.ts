@@ -5,6 +5,7 @@ import {
   buildSearchResults,
   filterPages,
   isCommandEmpty,
+  orIlike,
   type SearchablePage,
 } from "./command-search";
 
@@ -133,4 +134,17 @@ describe("CommandPalette wiring (ISSUE-001 regression guard)", () => {
     const dialogSource = readFileSync(join(root, "src/components/ui/command.tsx"), "utf8");
     expect(dialogSource).toContain("shouldFilter");
   });
+});
+
+test("orIlike searches several columns and quotes the value", () => {
+  expect(orIlike(["project_name", "project_code"], "AH25164-FA")).toBe(
+    'project_name.ilike."%AH25164-FA%",project_code.ilike."%AH25164-FA%"',
+  );
+  expect(orIlike(["a"], 'x,"y)')).toBe('a.ilike."%x,\\"y)%"');
+});
+
+test("an opportunity result shows its sales code and matches on it", () => {
+  const [r] = buildSearchResults({ opportunities: [{ id: "1", project_name: "Qiddiya", project_code: "AH25164-FA" }] });
+  expect(r.sub).toBe("AH25164-FA");
+  expect(r.searchValue).toContain("AH25164-FA");
 });
