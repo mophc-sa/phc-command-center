@@ -10,6 +10,7 @@ import {
   isCommandEmpty,
   MIN_QUERY_LENGTH,
   type SearchResult,
+  orIlike,
 } from "@/lib/command-search";
 import {
   CommandDialog,
@@ -140,7 +141,8 @@ export function CommandPalette({
       const q = query.trim();
       const [companies, opps, projects, contacts] = await Promise.allSettled([
         supabase.from("companies").select("id, name").ilike("name", `%${q}%`).limit(4),
-        supabase.from("opportunities").select("id, project_name").ilike("project_name", `%${q}%`).limit(4),
+        // Sales codes (e.g. AH25164-FA) live in project_code; Marie searched by them (2026-12-06).
+        supabase.from("opportunities").select("id, project_name, project_code").or(orIlike(["project_name", "project_code"], q)).limit(4),
         supabase.from("projects").select("id, name").ilike("name", `%${q}%`).limit(3),
         supabase.from("contacts").select("id, name, title").ilike("name", `%${q}%`).limit(3),
       ]);

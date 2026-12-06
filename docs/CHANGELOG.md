@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-06 — ⌘K finds deals by sales code (branch `fix/search-sales-code`)
+
+Marie: searching `AH25164-FA` returned nothing because the palette matched opportunities on `project_name` only. It now also matches `project_code` (one `or` filter, value double-quoted by `orIlike` so commas or brackets in a query cannot break it) and shows the code under the deal name.
+
 ## 2026-12-02 — Received Contracts: Year Awarded and "Project Completed" (branch `feat/contracts-year-completed`, migration `20261202130000`)
 
 Marie: Notes gain **Project Completed** (`project_completed`). New **Year Awarded** column (2020 to next year), sortable, saved per change like status and note (`set_contract_tracking` field `year`, column `opportunities.contract_year_awarded`, 2020–2100).

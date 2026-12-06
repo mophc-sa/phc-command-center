@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-06 — ⌘K finds deals by sales code (branch `fix/search-sales-code`, PR #443, not merged)
+
+Marie searched `AH25164-FA` and got nothing: the palette matched opportunities on `project_name` only. Now also `project_code` via `orIlike` (quoted PostgREST `or` value) in `src/lib/command-search.ts`; code shown under the name. Prod is still `9d04cad` (#437–#442). Next: on "ادمج وانشر 443" merge + release, then search AH25164-FA in prod to confirm the quoted `or` syntax returns rows. Open questions to Mo: MA260008 duplicate mark, Year Awarded prefill, OM260769 unarchive, old-tender analysis (needs file format/count/competitor prices).
+
 ## 2026-11-19 — PHC orange accents (branch `feat/phc-orange-accents`, frontend only)
 
 `--primary` = oklch(0.58 0.17 42) #C94E0C, one step deeper than the images' #EF6C22 so white button text clears 4.5:1; `--primary-soft` peach, `--primary-on-tint` for orange text on peach. Sidebar active, `TableHeader` default, chevrons, banners, `StagePill` (DealParts). Production data mirrors the master list (run `3924065a`, see CHANGELOG).
