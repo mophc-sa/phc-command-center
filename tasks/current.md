@@ -1,8 +1,8 @@
 # Current Task — PHC Command Center
 
-## بند فعّال — المرحلة 1، الجزء الأول: مصدر السعر (فرع `feat/price-source-provenance`، 2026-12-12)
+## بند فعّال — المرحلة 1، الجزء الأول: مصدر السعر (فرع `feat/price-source-provenance`، PR #446، 2026-12-12)
 
-**مُنجَز وممتحَن محليًّا، غير مُطبَّق على الإنتاج.** المهاجرة `20261212100000_price_source_agent_prefill.sql` + اختبار `price_source_agent_prefill.test.sql` (9/9) + كامل حزمة pgTAP (63 ملفًا) تمرّ.
+**مُنجَز وممتحَن محليًّا، PR مفتوح، غير مُطبَّق على الإنتاج.** المهاجرة `20261212100000_price_source_agent_prefill.sql` + اختبار `price_source_agent_prefill.test.sql` (9/9) + كامل حزمة pgTAP (63 ملفًا) تمرّ.
 
 ما وجدتُه قبل الكتابة: **`price_source` موجود أصلًا** باسم `supplier_quotes.source` من PR 3 لحلقة التسعير، بقيم `internal | portal | on_behalf` — فـ`portal`/`on_behalf` هما «supplier_quote» في التصميم، و`internal` هو «human». الناقص قيمةٌ واحدة: `agent_prefill`. فالمهاجرة توسّع الـCHECK وتضيف الحرّاس، ولا تُنشئ عمودًا موازيًا.
 
@@ -10,14 +10,29 @@
 
 لا تغيير في تدفّق المستخدم ولا في أي صفحة ⇒ **لا تحديث لـ`docs/USER_GUIDE.md`** في هذا الجزء (سيُحدَّث مع جزء بوابة الاستلام).
 
-**مفاجأة المرحلة 1: بوابة الاستلام مبنيّة أصلًا** في `20260818090000_phase_2_intake_review_gate.sql` منذ أغسطس — `has_boq/has_drawings/has_specs`، و`review_state` مع `need_information`، و`info_required_items`/`info_comment`/`info_responsible_id` (المالك)/`info_due_date` (الموعد)/`resubmit_count`، وحارس صلاحية (`can_review_intake`) يرفض قرارًا بلا سبب. فالجزء الثاني ليس بناءً بل **إكمالٌ لأربعة نواقص**:
+## بند فعّال — المرحلة 1، الجزء الثاني: إكمال بوابة الاستلام (فرع `feat/intake-gate-completions`، 2026-12-12)
+
+**مُنجَز وممتحَن محليًّا، غير مُطبَّق على الإنتاج.** `20261212110000_intake_gate_causes_and_escalation.sql` + `intake_gate_causes_and_escalation.test.sql` (12/12) + حزمة pgTAP كاملة (65 ملفًا) + 3547 اختبار وحدة + typecheck + lint + build.
+
+الأربعة نواقص أُغلقت كلّها:
+
+1. **الأسباب تُعَدّ الآن:** `info_causes text[]` بمفردات `missingIntakeFields()` نفسها (13 مفتاحًا، CHECK على `<@`)، ومربّعات في حوار «طلب معلومات» تُعلَّم مسبقًا بالناقص. فمعيار القتل صار قابلًا للقياس.
+2. **الحالة الثالثة:** `has_boq/has_drawings/has_specs` صارت nullable بافتراض NULL = «لم يُتحقَّق»، وشريحة متقطّعة في الواجهة تميّزها عن «غير موجود».
+3. **التصعيد:** القاعدة 14 في `run_sales_automations` تفتح علم `follow_up_overdue` على `inbox_item` عند تجاوز `info_due_date` بلا إعادة إرسال، بمفتاح يحمل التاريخ (لا تكرار)، ويتولّى `notify_overdue_items()` الإشعار.
+4. **المخرج الثالث:** `pricing_assumption` + حارس يرفض الموافقة بلا BOQ وبلا افتراض مكتوب، وحوار يسأل عنه قبل الحفظ.
+
+**تصحيح للتصميم:** تعدادُه للأسباب خلط السبب بالمخرج. `internal_gap` ليس سببًا يُسجَّل بل يُستخرَج من القاعدة 14، و`declined_commercial` هو `review_state='rejected'` أصلًا.
+
+ثم الجزء الثالث: استيراد سجل 2026 + المانيفست.
+
+## بند منجَز — ما كان مبنيًّا أصلًا في بوابة الاستلام
+
+`20260818090000_phase_2_intake_review_gate.sql` منذ أغسطس — `has_boq/has_drawings/has_specs`، و`review_state` مع `need_information`، و`info_required_items`/`info_comment`/`info_responsible_id` (المالك)/`info_due_date` (الموعد)/`resubmit_count`، وحارس صلاحية (`can_review_intake`) يرفض قرارًا بلا سبب. فالجزء الثاني ليس بناءً بل **إكمالٌ لأربعة نواقص**:
 
 1. **لا تصنيف للأسباب:** `info_required_items` نصٌّ حرّ، فلا تُعدّ الأعلام بسببها ⇒ معيار القتل («تُجاوَز البوابة في >50% من الأعلام خلال 4 أسابيع») غير قابل للقياس اليوم.
 2. **مخرج ثلاثي مفقود:** الأعمدة الثلاثة `boolean NOT NULL DEFAULT false`، فـ«غير موجود» و«لم يُتحقَّق» صفّ واحد. الواجهة تقارن `=== true` أصلًا، فالتحويل إلى nullable صغير.
 3. **لا تصعيد عند عدم الرد:** `run_sales_automations` يمشي على rfqs وopportunities وtenders وfollow_ups وapprovals وquotations — **وليس على `inbox_items`/`info_due_date`**. الإشعار يُرسَل مرّة عند الطلب فقط.
 4. **المخرج الثالث من المرحلة 0** (التسعير مع افتراض مُسجَّل) و**بديل `no_boq`** («سعر الحبة من كل نوع») غير مُسجَّلين.
-
-ثم الجزء الثالث: استيراد سجل 2026 + المانيفست.
 
 ## بند منجَز — ذاكرة الأسعار وبوابة الاستلام، المرحلة 0 (2026-12-12)
 

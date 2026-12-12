@@ -159,7 +159,7 @@ function ApprovalsPage() {
           notes: values.notes,
         });
       } else if (decideFor.decision === "approve") {
-        await approveIntakeForPricing(decideFor.id);
+        await approveIntakeForPricing(decideFor.id, values.pricingAssumption);
       } else if (decideFor.decision === "reject") {
         await rejectIntake(decideFor.id, values.notes);
       } else {
@@ -398,6 +398,23 @@ function ApprovalsPage() {
                   label: t("rev_required_items"),
                   placeholder: t("rev_required_items_hint"),
                   required: true,
+                },
+              ] as const)
+            : []),
+          // Approving an intake with no BOQ needs the pricing assumption on the
+          // record — the trigger refuses it otherwise. Offered rather than
+          // conditionally required, because UnifiedApproval carries the pack as
+          // the `evidence` string the reviewer is already reading ("No documents
+          // attached") and not as a boolean; threading has_boq through the
+          // unified row for one field would be more plumbing than it buys. The
+          // database stays the backstop, and its message says what is needed.
+          ...(decideFor?.kind === "intake" && decideFor.decision === "approve"
+            ? ([
+                {
+                  key: "pricingAssumption",
+                  type: "textarea",
+                  label: t("rev_pricing_assumption"),
+                  placeholder: t("rev_pricing_assumption_hint"),
                 },
               ] as const)
             : []),
