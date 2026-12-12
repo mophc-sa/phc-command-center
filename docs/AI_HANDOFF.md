@@ -1,5 +1,24 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-12 — Price memory stage 1, part 3: the 2026 register (branch `feat/price-book-register-2026` on top of part 2, commit `eed6293`, **not deployed**)
+
+`20261212120000_price_book_register_2026.sql` turns `PHC DATA/2026/Project List.xlsx` (sheet "2026", read 2026-12-12) into `price_book_tenders` + `price_book_submissions`: **100 tender codes and 120 (code × main contractor) rows**, with each row's workflow dates. The arithmetic: 102 register rows, minus the 4 excluded, plus the 2 that reuse a serial under a second owner prefix.
+
+**Three facts in the register decided the schema, and a later ingest will hit all three again.**
+- **The serial is not unique.** `FA26033`/`OM26033` and `AB26094`/`FA26094` each share one across owner prefixes. The key is the full code; `serial` is indexed with `year` for lookups and carries a comment saying so.
+- **The unit of record is (code × contractor).** Ten of 102 projects were quoted to 2–5 main contractors at once (`FA26088` has five). `variant_index` 0 is the register's own row; 1..n are its sub-rows. One approved price per quotation already forbids folding them into one record, so these become N pricing files later, and their spread is a contractor factor, never N pieces of evidence.
+- **The year comes from the register, not the folder** (`OM24189` sits under 2025).
+
+**The exclusion is enforced, not omitted.** Mo named nine projects on 2026-12-12 to be treated as non-existent. `price_book_excluded` holds all nine — four inside the 2026 register (`OM26020`, `AH26025`, `OM26075-FA`, `AH26085`), four older codes (`AB25096`, `AN23149-FA`, `BA24127`, `OM25167`) and one with no code at all (*Khobar Office Villa (Jadeite)*) — and `trg_price_book_tenders_excluded` refuses the code on insert. **If you ingest 2025, or re-read 2026, you do not need to remember the list: the database does.** Register rows 20, 25, 75 and 85 are missing for this reason and no other.
+
+**Read access is the pricing loop's, not the pipeline's** — `can_read_commercial_cost() OR is_pricer()` — because the register names every competitor PHC quoted. A test asserts the supplier role sees zero rows.
+
+**Not built, and a reader will look for it:** no file manifest, no folder crawl, no prices. `price_book_lines` and `price_book_line_prices` (design §6) come with the extraction pass, stage 2. The register is the spine they hang off.
+
+The ingest is replayable (`ON CONFLICT DO NOTHING`), and the generator that produced the INSERT block is not in the repo — a correction is a new migration, not an edit to this one.
+
+Checks: `price_book_register_2026.test.sql` **13/13**, all 65 pgTAP files pass. No TypeScript touched. No user flow or page changes, so `docs/USER_GUIDE.md` is untouched by design. Migration carries `NOT APPLIED REMOTELY`. (A note on part 2's entry below: it says "all 65 pgTAP files" when the suite was 64 at that moment — this part's test is the 65th.)
+
 ## 2026-12-12 — Price memory stage 1, part 2: the intake gate's four completions (branch `feat/intake-gate-completions` on top of part 1, commit `0911ae7`, **not deployed**)
 
 **Everything named in part 1's finding is now closed**, in `20261212110000_intake_gate_causes_and_escalation.sql` plus the four screens that feed it:
