@@ -1,5 +1,24 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-13 — IN PROGRESS: the full-archive extraction pass (branch `feat/price-book-register-2026`, last commit `ef698ec`, nothing committed from this pass)
+
+**Mo overrode the sampling approach.** The measurements in §14 of the design rest on four workbooks; he uploaded the whole 2025–2026 pricing history and asked for all of it — every line, table, file, revision, material and price — skipping nothing but the nine excluded projects. That is this pass. It is **not** stage 2 as designed; it is the measurement that tells us whether the auto-pricing goal survives.
+
+**Where it lives:** `price-memory-extract/` in the repo, **gitignored** (large intermediate data, local to this machine only). `SPEC.md` there is the contract every extraction agent follows — drive id, path form, pagination rules, the nine exclusions, what to read vs skip, and the three JSONL schemas. `inventory/folders-2026.txt` lists the 101 project folders with the four excluded ones marked `x `. `report.py` merges the shards and prints the state; run it any time with `python3 -I price-memory-extract/report.py`.
+
+**How it is being run:** eight parallel subagents, one per shard (`a`–`h`), 12–13 projects each, appending `lines.<shard>.jsonl`, `files.<shard>.jsonl`, `projects.<shard>.jsonl` and a `progress.<shard>.txt` after every project so a stalled shard loses nothing. Shard `b` stalled once trying to build a parser instead of reading; it was stopped and relaunched with that explicitly forbidden — **the irregular forms are why a generic parser is wrong here**, and a future restart should carry the same instruction.
+
+**Partial result at 19 of 97 projects, 8,300 priced rows — do not quote these as final:**
+- **dimension in text 14.8%** of all rows, 23.9% of rows carrying a rate. This is the ceiling on strict auto-pricing, because a historical rate is only reusable on name **plus** dimension (DECISIONS, 2026-12-12).
+- **name+dimension clusters seen in 3+ distinct tenders: 0.** The acceptance bar needs three. If this stays near zero at 97 projects, the honest conclusion is that the archive cannot seed a matcher at the strict bar and the choice becomes: widen matching and quantify the accuracy lost, or fix the forms going forward so every line carries its size in text.
+- lump sums 17.7% · material stated 13.0% · USD ex-work rate 23.9%.
+
+**A gap to close before any number is final:** 123 files came back `not_read`, `partial`, `too_large` or `skipped`. Some are legitimately out of scope (drawings), but some are agents skipping — which is exactly what Mo forbade. A second pass over every non-`read` file in `files.*.jsonl` is required before the headline figures are trustworthy.
+
+**Also found, and it corrects yesterday's ingest:** `FA26034` has **five** contractor folders (ACC, ALSAAD, FIRST GROUP, MARCO, Shaborji) where the register lists four. **The folder tree is more truthful than the register** about (project × contractor). `price_book_submissions` holds the register's view; it will need reconciling against the folders.
+
+**Next:** finish the eight shards → re-read the skipped files → merge and report 2026 in full → then the 2025 inventory (152 folders, irregular: `Marie/`, `OneDrive_1_*` dumps) and a second wave. Nothing from this pass is in the database yet, by design: it stays as files until the numbers are seen.
+
 ## 2026-12-12 — Price memory stage 1, part 3: the 2026 register (branch `feat/price-book-register-2026` on top of part 2, commit `eed6293`, **not deployed**)
 
 `20261212120000_price_book_register_2026.sql` turns `PHC DATA/2026/Project List.xlsx` (sheet "2026", read 2026-12-12) into `price_book_tenders` + `price_book_submissions`: **100 tender codes and 120 (code × main contractor) rows**, with each row's workflow dates. The arithmetic: 102 register rows, minus the 4 excluded, plus the 2 that reuse a serial under a second owner prefix.
