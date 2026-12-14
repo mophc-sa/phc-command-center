@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — The 2025–2026 pricing archive has been read in full (no code shipped; `price-memory-extract/`, gitignored)
+
+Nothing visible and nothing in the database. 22 read-only agents hand-read the whole 2025 and 2026 archive (nine excluded projects skipped): 74,481 rows. Result: only 25.5% of rows carry a size in text, no name+size pair recurs in three tenders at the strict key, and 107 of 243 priced projects have no sized row at all — so history-based auto-fill will cover a small slice, and the intake gate is the better-supported capability. 61 projects and 1,768 files still need a second pass; figures are not final. Details and open items in `docs/AI_HANDOFF.md`.
+
 ## 2026-12-12 — The 2026 register is in the system (branch `feat/price-book-register-2026`, migration `20261212120000`, not deployed)
 
 Nothing visible yet. The official register (`PHC DATA/2026/Project List.xlsx`) is now two tables: 100 tender codes and the 120 (code × main contractor) rows beneath them, with each one's workflow dates. Keyed on the **full code**, because the serial is not unique (`FA26033`/`OM26033`, `AB26094`/`FA26094`) and the year folder is not a year. The nine projects Mo excluded are held in `price_book_excluded` and a trigger refuses their codes, so a later import cannot bring them back. Readable by pricers and cost readers only — a supplier sees zero rows. No prices and no file manifest yet. pgTAP: `price_book_register_2026.test.sql` (13).
