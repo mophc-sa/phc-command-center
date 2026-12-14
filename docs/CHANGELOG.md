@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — Price book tables for the RFQ pricer (branch `feat/price-book-lines`, migration `20261214100000`, not deployed)
+
+Nothing visible yet. The archive's supplier costs (USD ex-works) get their own tables, with the 3.75 SAR exchange rate stored as a dated decision. A cleaning script turns the 74,481 extracted rows into 9,029 deduplicated lines from 232 tenders; it ran on a local database only. Readable by pricers and cost readers; a supplier sees nothing.
+
 ## 2026-12-14 — Clarification email draft (branch `feat/intake-clarification-draft`)
 
 A request sent back as *Need Information* shows, under its details, a ready clarification email for the client: the reviewer's items (or the gate's missing items when none were typed), the project and RFQ reference, the due date, in English or Arabic. The requester copies and sends it. No database change.
