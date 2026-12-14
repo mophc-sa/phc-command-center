@@ -224,6 +224,8 @@ insert into sw_allow (fn, why, kind) values
   ('public.parse_historical_sales_code(text)', 'Pure: parses its argument.', 'answers'),
   ('public.project_number_denied_message()', 'Static: a fixed message.', 'answers'),
   ('public.riyadh_date(timestamp with time zone)', 'Pure: a date from its argument.', 'answers'),
+  ('public._boq_line_match_key(text,text,text)', 'Pure: a match key normalised from its arguments.', 'answers'),
+  ('public._opportunity_quote_group(uuid,jsonb)', 'Pure: reads a uuid out of its jsonb argument.', 'answers'),
   -- The caller's own data, or a company setting.
   ('public.pricing_my_rights()', 'The caller''s own pricing rights (all false for a supplier, asserted below).', 'answers'),
   ('public.current_sla_days(sla_subject)', 'An SLA threshold in days: a company setting, no record, client, cost or vendor data.', 'answers'),
