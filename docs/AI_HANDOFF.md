@@ -1,5 +1,11 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — RFQ pricer step 5: learning loop and scoreboard (branch `feat/price-book-scoreboard` on step 4, migration `20261214130000`, **not deployed**)
+
+Trigger `internal_prices_zzzz_price_book_capture` (AFTER UPDATE OF status, to `gm_approved`) writes `price_book_decisions` per line from `pricing_selling_grid` (supplier unit = materials/qty, so the screen price when chosen), `pricing_file_lines.built_selling_price`/qty and `price_book_revision_bands`. Runs as the approver: a non-cost approver captures nothing (shortcut comment). Wrapped in an exception block, so a failure is a WARNING and the approval stands; pgTAP proves it with no FX rate. Table: SELECT for cost readers/pricers, no write grants. `price_book_scoreboard(_months)` and `price_book_promotion(_months)` are INVOKER; the panel is `PriceBookScoreboard` on `/pricing/settings`. pgTAP `price_book_decisions.test.sql` (12). Not built: extraction accuracy, intake completeness and AI-vs-human corrections from the spec's scoreboard list.
+
+Also fixed on #453 and merged forward: `price_book_lines.test.sql` picked its fixture by tender code and counted all prices, which broke with the archive loaded locally.
+
 ## 2026-12-14 — RFQ pricer step 4: comparables panel (branch `feat/rfq-pricer-ui` on step 3, migration `20261214120000`, **not deployed**)
 
 `price_book_revision_bands(_revision_id)` returns every line of a revision in chunk order with its attributes, cost and selling band (SAR) and up to 5 comparables, in one call. Evidence is withheld (NULLs, empty comparables) unless `can_read_commercial_cost` or `is_pricer`; the band functions run behind a gating subquery with `OFFSET 0` because a LATERAL set-returning call otherwise runs before the WHERE (and raised for non-readers). pgTAP `price_book_revision_bands.test.sql` (6). Frontend: `src/lib/price-book.ts` (+8 tests) and `HistoricalComparablesPanel` on CostReviewTab: supplier unit vs cost band, selling unit (`selling_price / quantity`; selling_price is a line total) vs selling band, AI verdict per line from `getLatestAgentOutput('boq_lines', chunkStart, 'rfq_pricer')`, *Review with AI* runs chunks in order. Capturing Kalas's figure and the supplier's at decision time moved to step 5.

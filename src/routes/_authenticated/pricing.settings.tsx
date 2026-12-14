@@ -8,6 +8,7 @@ import { NO_RIGHTS, canEditCostRates, canSetGlobalMargins } from "@/lib/pricing-
 import { pick, type Bi } from "@/lib/pricing-text";
 import { usePricingRights } from "@/components/phc/pricing/usePricingRights";
 import { CatalogCard, DefaultsCard, InstallationRatesCard } from "@/components/phc/pricing/SettingsCards";
+import { PriceBookScoreboard } from "@/components/phc/pricing/PriceBookScoreboard";
 
 export const Route = createFileRoute("/_authenticated/pricing/settings")({
   head: () => ({ meta: [{ title: "Pricing settings — PHC" }, { name: "robots", content: "noindex" }] }),
@@ -37,6 +38,7 @@ function PricingSettingsPage() {
       <InstallationRatesCard canEdit={canEditRates} />
       <DefaultsCard canEditRates={canEditRates} canSetMargins={canSetMargins} />
       <CatalogCard canEdit={canEditRates} />
+      <PriceBookScoreboard />
     </div>
   );
 }
