@@ -73,6 +73,12 @@ RETURNS TABLE (
 LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path = public AS $$
 DECLARE _fx numeric := public.price_book_fx('USD', 'SAR', _on);
 BEGIN
+  -- Refuse, do not misreport: without access the FX rate is hidden too, and the
+  -- "no rate decided" error below would be a false statement to that caller.
+  IF auth.uid() IS NOT NULL
+     AND NOT (public.can_read_commercial_cost(auth.uid()) OR public.is_pricer(auth.uid())) THEN
+    RAISE EXCEPTION 'The price book is for pricers and cost readers. | سجل الأسعار للمسعّرين ومن يرى التكلفة.' USING ERRCODE = '42501';
+  END IF;
   IF _fx IS NULL THEN
     RAISE EXCEPTION 'No USD->SAR rate is decided for %. | لا يوجد سعر صرف معتمد للدولار في %.', _on, _on USING ERRCODE = 'P0001';
   END IF;
