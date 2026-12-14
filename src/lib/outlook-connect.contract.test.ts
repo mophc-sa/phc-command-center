@@ -35,7 +35,8 @@ describe("Microsoft is reached from one file", () => {
 
   it("no browser code ever sees a Microsoft secret or token", () => {
     const offenders = walk("src").filter(
-      (p) => !p.includes(".test.") && /MS_CLIENT_SECRET|mail_refresh_token|mail_connections|code_verifier/.test(read(p)),
+      // types.ts is the generated schema mirror; those tables/functions are not granted to anon/authenticated.
+      (p) => !p.includes(".test.") && !p.endsWith("integrations/supabase/types.ts") && /MS_CLIENT_SECRET|mail_refresh_token|mail_connections|code_verifier/.test(read(p)),
     );
     expect(offenders).toEqual([]);
   });
