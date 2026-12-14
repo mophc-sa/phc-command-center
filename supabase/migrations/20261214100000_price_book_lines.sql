@@ -121,7 +121,9 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.price_book_illuminated(_desc text)
 RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = public AS $$
-  SELECT lower(coalesce(_desc, '')) ~ 'illuminat|\mled\M|back[- ]?lit|\mlit\M|lighting|light ?box';
+  SELECT d !~ 'non[- ]?illuminat|not illuminated|un[- ]?lit|without (light|illumination)'
+     AND d ~ 'illuminat|\mled\M|back[- ]?lit|\mlit\M|lighting|light ?box'
+  FROM (SELECT lower(coalesce(_desc, '')) AS d) s;
 $$;
 
 CREATE OR REPLACE FUNCTION public.price_book_uom_class(_uom text)

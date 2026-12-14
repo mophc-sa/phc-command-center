@@ -2,7 +2,7 @@
 -- Test user UUIDs use the 7e prefix. Every session carries aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(24);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -46,6 +46,7 @@ select is(array[public.price_book_mount('Ceiling suspended directional'), public
                 public.price_book_mount('Free standing totem')],
   array['suspended','wall','freestanding'], 'mounting');
 select is(public.price_book_illuminated('Internally illuminated LED box'), true, 'illumination is read from the text');
+select is(public.price_book_illuminated('Non-illuminated wall plaque'), false, '"non-illuminated" is not illuminated');
 select is(array[public.price_book_uom_class('No.'), public.price_book_uom_class('Nos'), public.price_book_uom_class('m2'),
                 public.price_book_uom_class('LS')],
   array['each','each','m2','other'], 'UoM spellings collapse to a class');
