@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — rfq_pricer redaction (on `feat/rfq-pricer-agent`, migration `20261214115000`)
+
+Mo decided "strip names first" for the NDA question. `price_book_vocabulary` (materialized: words in ≥8 distinct tenders' descriptions) and `price_book_redact(text[])` (SECURITY DEFINER, service_role only). The loader sends all free text through it in one call per chunk; an rpc error throws and a length mismatch returns AI_INPUT_INVALID, so nothing raw is sent. `load.sql` ends with `REFRESH MATERIALIZED VIEW public.price_book_vocabulary`; before the load only numbers pass. Locally 402 words qualify. Arabic is mostly removed (archive rarely repeats it). pgTAP `price_book_redaction.test.sql` (7), Deno +2 (153).
+
 ## 2026-12-14 — RFQ pricer step 3: `rfq_pricer` agent (branch `feat/rfq-pricer-agent` on step 2, **no migration, function not deployed**)
 
 One registry entry in `ai-orchestrator` (schema, prompt, guardrails, loader in `_shared`). Entity `boq_lines` = a chunk's first line, chunk = 5 lines, because the orchestrator keeps one pending output per (agent, entity, requester) and a per-file entity would let each chunk supersede the last. Context: each line's text/size/material/mounting/illumination/qty, its SQL attributes, and up to 5 comparables (description excerpt, year, area ratio, scaled USD cost) — **no tender codes**. Output per line: verdict (`use_band`/`weak_evidence`/`no_evidence`), position (low/mid/high), cited `source_ids`, `needs_supplier_quote`, reason; **no price field at all** (strict schema), `requires_human_review: true`. Citation ids are `<boq_line_id>:<price_book_line_id>` so the existing `stripUncitedSources` enforces per-line citation. Access by `is_pricer`/`can_read_commercial_cost` RPC. Deno tests `ai-rfq-pricer.deno-test.ts` (7); suite 151.
