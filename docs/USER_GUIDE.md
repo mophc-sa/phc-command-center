@@ -1987,6 +1987,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-14 · historical comparables on Cost review (branch feat/rfq-pricer-ui) · previous: intake gate completions, 2026-12-12 -->
-
-<!-- last reviewed 2026-12-14 · clarification email draft on Need Information (branch feat/intake-clarification-draft) · previous: intake gate completions, 2026-12-12 -->
+<!-- last reviewed 2026-12-14 · historical comparables on Cost review, AI text redaction (branch feat/rfq-pricer-ui) · previous: clarification email draft, 2026-12-14 -->
