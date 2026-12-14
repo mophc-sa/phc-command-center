@@ -316,6 +316,35 @@ bidding) · Tender (government/owner, pre-award) · Unknown. Both tender types g
 to the same board — the split tells a contractor you can quote today apart from
 a project whose main contract has not been let yet.
 
+**Changed 2026-12-12 — three things in the review queue.**
+
+**1. The document chips now have three states, not two.** A ✓ means it arrived,
+a — means the client did not send it, and a **dashed chip** means *nobody has
+checked yet*. Before this, an unopened request showed "no BOQ" as if that were a
+fact about the client; it was only a fact about us. A dashed chip is work
+outstanding, not a missing document.
+
+**2. Need Information starts with the missing items ticked.** The dialog now
+opens with **BOQ · Drawings · Specs** as checkboxes, already ticked for whatever
+the record says is missing — untick what you do not actually need. The free text
+box is still there, now for the detail a tick cannot carry ("the structural
+drawings only"). Tick boxes are what let us count *why* requests stall; the
+prose alone never could.
+
+**3. Approving with no BOQ asks what the price will rest on.** This is not a
+block — PHC prices without a BOQ and always has (`OM25082`: priced per unit of
+each type; `FA25135`: rates taken from standard because the drawings had not
+arrived). What changed is that the assumption is now written down with the
+request instead of living in someone's memory. One sentence is enough, e.g.
+*"a unit rate per sign type, quantities to be confirmed"*. With a BOQ in hand,
+**Approve** is still one click and asks nothing.
+
+**And the request no longer goes quiet.** If the due date on a **Need
+Information** passes with no reply, the person you named gets it as an overdue
+item in their Action Center, same as any other overdue work. Hand it back —
+even with "still not available" — and it stops chasing. Ask a second time and
+the clock starts again.
+
 ### Step 2b — the old behaviour
 
 There is no separate classify step and no separate convert step for a routable entry. Saving
@@ -1191,6 +1220,13 @@ A project now has a responsible salesperson, shown at the top of the project pag
 
 ## 10. Current limitations
 
+### Intake review queue (2026-12-12)
+
+- **Nothing ticks the document boxes for you.** BOQ, drawings and specs stay *not checked* (the dashed chip) until a reviewer says so; the system does not look inside the attached files to decide.
+- **The reason boxes on Need Information cover three items only** — BOQ, drawings, specs. Anything else goes in the prose box and is not counted in the stall reasons.
+- **The Approvals page asks for the pricing assumption but does not insist.** Approve an intake there with no BOQ and no assumption and the save is refused with an error; the review queue (Intake) asks for it properly before saving. Approve from Intake when the BOQ is missing.
+- **The overdue chase is internal.** When a Need Information request passes its date with no reply, the flag and the bell go to the person we asked — the client is not contacted by the system.
+
 ### KPI definitions and Riyadh day (2026-11-16)
 
 - Four pages still compute "today" from the UTC clock until parallel work lands: Today panel, Follow-ups, Action Center, Calendar (listed in the `riyadh-today` contract test).
@@ -1943,5 +1979,5 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-06 · search by sales code (branch fix/search-sales-code) -->
+<!-- last reviewed 2026-12-12 · intake gate: countable reasons, unverified document state, pricing assumption, overdue chase (branch feat/intake-gate-completions) · previous: search by sales code, 2026-12-06 -->
 

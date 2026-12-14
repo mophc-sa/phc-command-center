@@ -1,5 +1,13 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-12 — Intake review: countable reasons, an unverified state, pricing with an assumption (branch `feat/intake-gate-completions`, migration `20261212110000`, not deployed)
+
+Marie: the review queue's document chips now have a third, **dashed** state — nobody has checked yet — so an untriaged request stops reading as a client failure (`has_boq`/`has_drawings`/`has_specs` are nullable, NULL = not verified; nothing sets them automatically). **Need Information** opens with the missing items already ticked, and those ticks are stored (`info_causes text[]`, same 13-key vocabulary as `missingIntakeFields()`), so we can finally count *why* requests stall. **Approving with no BOQ** asks what the price will rest on and keeps it (`pricing_assumption`); the database refuses the approval without it — PHC prices without a BOQ and always has (`FA25135` carries "missing drawings - our rate depended on standared" on five lines). And a request no longer goes quiet: rule 14 in `run_sales_automations` raises an overdue flag and a bell on the person we asked once `info_due_date` passes with no reply, keyed by the date so it never repeats. On the Approvals page the assumption field is offered, not enforced — approve a BOQ-less intake from Intake. pgTAP: `intake_gate_causes_and_escalation.test.sql` (12).
+
+## 2026-12-12 — Price provenance: `agent_prefill`, gated and immutable (branch `feat/price-source-provenance`, PR #446, migration `20261212100000`, not deployed)
+
+Nothing visible yet. `supplier_quotes.source` gains a fourth value, `agent_prefill`, for the price-memory agent that stage 5 will add; it is admitted only behind a transaction-local flag whose helper is revoked from `authenticated`, and `source` is now immutable after insert in both directions — so an agent's figure can never be relabelled as a human's evidence. pgTAP: `price_source_agent_prefill.test.sql` (9).
+
 ## 2026-12-06 — ⌘K finds deals by sales code (branch `fix/search-sales-code`)
 
 Marie: searching `AH25164-FA` returned nothing because the palette matched opportunities on `project_name` only. It now also matches `project_code` (one `or` filter, value double-quoted by `orIlike` so commas or brackets in a query cannot break it) and shows the code under the deal name.

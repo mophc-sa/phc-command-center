@@ -42,6 +42,7 @@ import { canReviewIntake } from "@/lib/roles";
 import { listTeamMembers } from "@/lib/opportunity-actions";
 import {
   approveIntakeForPricing,
+  INTAKE_PACK_CAUSES,
   requestIntakeInformation,
   monitorIntake,
   rejectIntake,
@@ -95,13 +96,16 @@ export function IntakeDetail({ r }: { r: any }) {
     </div>
   );
 
-  // Three booleans, rendered as present/absent rather than true/false. These
-  // were already being fetched by the queue and never shown, and "no BOQ" is
-  // the single most common reason a request is not ready for pricing.
-  const docs: Array<[string, boolean]> = [
-    [t("ibx_has_boq"), r.has_boq === true],
-    [t("ibx_has_drawings"), r.has_drawings === true],
-    [t("ibx_has_specs"), r.has_specs === true],
+  // Three columns, three states — not two. NULL means nobody has looked yet,
+  // which is work outstanding; false means the client did not send it, which is
+  // a fact to act on. Collapsing them (as this did while the columns were NOT
+  // NULL) made an un-triaged request look like a statement about the client's
+  // package. "No BOQ" is still the single most common reason a request is not
+  // ready for pricing.
+  const docs: Array<[string, boolean | null]> = [
+    [t("ibx_has_boq"), r.has_boq ?? null],
+    [t("ibx_has_drawings"), r.has_drawings ?? null],
+    [t("ibx_has_specs"), r.has_specs ?? null],
   ];
 
   const money = (v: unknown) =>
@@ -124,18 +128,30 @@ export function IntakeDetail({ r }: { r: any }) {
 
       <Group title={t("rev_details_docs")}>
         <div className="col-span-full flex flex-wrap gap-1.5">
-          {docs.every(([, got]) => !got) ? (
+          {docs.every(([, got]) => got === false) ? (
             <span className="text-sm italic text-muted-foreground">{t("rev_details_no_docs")}</span>
           ) : (
             docs.map(([label, got]) => (
               <span
                 key={label}
+                title={got === null ? t("rev_doc_unverified") : undefined}
                 className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs ${
-                  got ? "border-success/40 text-success" : "border-border text-muted-foreground"
+                  got === true
+                    ? "border-success/40 text-success"
+                    : got === false
+                      ? "border-border text-muted-foreground"
+                      : "border-dashed border-border text-muted-foreground"
                 }`}
               >
-                {got ? <Check className="h-3 w-3" aria-hidden="true" /> : <Minus className="h-3 w-3" aria-hidden="true" />}
+                {got === true ? (
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                ) : got === false ? (
+                  <Minus className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                )}
                 {label}
+                {got === null ? <span className="sr-only"> — {t("rev_doc_unverified")}</span> : null}
               </span>
             ))
           )}
@@ -205,6 +221,7 @@ export function IntakeReviewPanel({ selectedId, items, loading, failed, retry, r
   const [expanded, setExpanded] = useState<string | null>(selectedId ?? null);
   const [infoFor, setInfoFor] = useState<any>(null);
   const [rejectFor, setRejectFor] = useState<any>(null);
+  const [approveFor, setApproveFor] = useState<any>(null);
   const [editFor, setEditFor] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -265,10 +282,18 @@ export function IntakeReviewPanel({ selectedId, items, loading, failed, retry, r
     }
   }
 
-  async function approve(row: any) {
+  // No BOQ: the database refuses the approval unless the pricing assumption is
+  // on the record, so ask for it rather than letting the reviewer meet a raw
+  // constraint error. With a BOQ in hand, approval stays one click.
+  function approveOrAsk(row: any) {
+    if (row.has_boq !== true) setApproveFor(row);
+    else void approve(row);
+  }
+
+  async function approve(row: any, pricingAssumption?: string) {
     setBusy(row.id);
     try {
-      const res = await approveIntakeForPricing(row.id);
+      const res = await approveIntakeForPricing(row.id, pricingAssumption);
       toast.success(
         res.routed === "rfq"
           ? t("rev_approved_routed_jih")
@@ -391,7 +416,7 @@ export function IntakeReviewPanel({ selectedId, items, loading, failed, retry, r
                         <>
                           <button
                             disabled={disabled}
-                            onClick={() => approve(r)}
+                            onClick={() => approveOrAsk(r)}
                             className="inline-flex items-center gap-1 rounded border border-won/40 bg-won/10 px-2 py-1 text-xs text-won hover:bg-won/20 disabled:opacity-60"
                           >
                             <CheckCircle2 className="h-3 w-3" /> {t("rev_approve")}
@@ -462,6 +487,14 @@ export function IntakeReviewPanel({ selectedId, items, loading, failed, retry, r
         title={t("rev_need_info")}
         submitLabel={t("rev_need_info")}
         fields={[
+          // The countable causes, pre-ticked from what the record already says
+          // is missing. The textarea below stays for the detail a key cannot
+          // carry ("the structural drawings only") — but the count comes from
+          // these, because "how often was the gate overridden" cannot be
+          // answered from prose, and that is stage 1's kill criterion.
+          { key: "cause_boq", type: "checkbox", label: t("ibx_has_boq"), defaultValue: infoFor?.has_boq !== true ? "true" : "" },
+          { key: "cause_drawings", type: "checkbox", label: t("ibx_has_drawings"), defaultValue: infoFor?.has_drawings !== true ? "true" : "" },
+          { key: "cause_specs", type: "checkbox", label: t("ibx_has_specs"), defaultValue: infoFor?.has_specs !== true ? "true" : "" },
           { key: "requiredItems", type: "textarea", label: t("rev_required_items"), placeholder: t("rev_required_items_hint") },
           { key: "comment", type: "textarea", label: t("rev_comment") },
           {
@@ -475,12 +508,40 @@ export function IntakeReviewPanel({ selectedId, items, loading, failed, retry, r
         onSubmit={async (v) => {
           const id = infoFor.id;
           await requestIntakeInformation(id, {
-            requiredItems: (v.requiredItems ?? "").split("\n"), comment: v.comment, responsibleId: v.responsibleId || null, dueDate: v.dueDate || null,
+            requiredItems: (v.requiredItems ?? "").split("\n"),
+            causes: INTAKE_PACK_CAUSES.filter((c) => v[`cause_${c}`] === "true"),
+            comment: v.comment, responsibleId: v.responsibleId || null, dueDate: v.dueDate || null,
           });
           toast.success(t("rev_info_requested"));
           refresh();
           setInfoFor(null);
 
+        }}
+      />
+
+      {/* The gate's third outcome: price past the gap, on a stated assumption.
+          Reached only when no BOQ arrived, which is the case PHC already has a
+          recorded workaround for (OM25082: "priced per unit of each type"), so
+          that wording is the placeholder rather than an empty box. */}
+      <ActionDialog
+        recordId={approveFor?.id}
+        open={!!approveFor}
+        onOpenChange={(v) => !v && setApproveFor(null)}
+        title={t("rev_approve_no_boq")}
+        submitLabel={t("rev_approve")}
+        fields={[
+          {
+            key: "pricingAssumption",
+            type: "textarea",
+            label: t("rev_pricing_assumption"),
+            placeholder: t("rev_pricing_assumption_hint"),
+            required: true,
+          },
+        ]}
+        onSubmit={async (v) => {
+          const row = approveFor;
+          setApproveFor(null);
+          await approve(row, v.pricingAssumption ?? "");
         }}
       />
 

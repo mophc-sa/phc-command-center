@@ -36,7 +36,15 @@ const RULES: Rule[] = [
   fixed("Follow up with the client on this quotation.", "تابع مع العميل بخصوص عرض السعر هذا."),
   fixed("Follow up with the client on the submitted quotation.", "تابع مع العميل بخصوص عرض السعر المقدَّم."),
   fixed("Prepare and submit the quotation, or hand it back with a reason.", "جهّز عرض السعر وقدّمه، أو أعده مع ذكر السبب."),
+  fixed(
+    "Supply the missing items, or hand the request back with what is still unavailable.",
+    "أرسل الناقص، أو أعد الطلب موضّحًا ما لم يتوفّر بعد.",
+  ),
   [/^Follow-up overdue since (\d{4}-\d{2}-\d{2})$/, (m) => ({ en: m[0], ar: `متابعة متأخرة منذ ${m[1]}` })],
+  [
+    /^Information requested at intake is overdue since (\d{4}-\d{2}-\d{2})$/,
+    (m) => ({ en: m[0], ar: `المعلومات المطلوبة عند الاستلام متأخرة منذ ${m[1]}` }),
+  ],
   [/^Submission due (\d{4}-\d{2}-\d{2}) is waiting on you$/, (m) => ({ en: m[0], ar: `التقديم المستحق في ${m[1]} بانتظارك` })],
   [/^Tier A opportunity with no client contact in (\d+)\+ days$/, (m) => ({ en: m[0], ar: `فرصة من الفئة A بلا تواصل مع العميل منذ ${m[1]}+ يومًا` })],
   [/^Pending (.+) approval$/, (m, lang) => ({ en: `Pending approval: ${approvalTypeLabel(m[1], "en")}`, ar: `بانتظار الاعتماد: ${approvalTypeLabel(m[1], lang === "ar" ? "ar" : "en")}` })],

@@ -761,7 +761,7 @@ async function setReviewState(id: Uuid, patch: Record<string, unknown>, auditAct
  * is a real outcome, not a failure: an approved request with no usable type
  * still needs a human to say which track it belongs on.
  */
-export async function approveIntakeForPricing(id: Uuid): Promise<IntakeRouteResult> {
+export async function approveIntakeForPricing(id: Uuid, pricingAssumption?: string): Promise<IntakeRouteResult> {
   const { data: item, error } = await supabase
     .from("inbox_items")
     .select("id, request_type, project_type, project_name, converted_record_id")
@@ -775,7 +775,19 @@ export async function approveIntakeForPricing(id: Uuid): Promise<IntakeRouteResu
 
   // The state change is written first, so the trigger's authority check runs
   // before anything is created. A rejected caller creates no records.
-  await setReviewState(id, { review_state: "approved_for_pricing" }, "intake.review.approved");
+  //
+  // `pricing_assumption` is the gate's third outcome: approving with no BOQ is
+  // allowed — PHC already does it — but the trigger refuses it unless the
+  // assumption the price will rest on is on the record. The caller decides
+  // whether to ask; the database decides whether it was needed.
+  await setReviewState(
+    id,
+    {
+      review_state: "approved_for_pricing",
+      ...(pricingAssumption?.trim() ? { pricing_assumption: pricingAssumption.trim() } : {}),
+    },
+    "intake.review.approved",
+  );
 
   const track = trackForRequestType(
     (item.request_type as IntakeRequestType | null) ??
@@ -813,13 +825,30 @@ export async function approveIntakeForPricing(id: Uuid): Promise<IntakeRouteResu
   return { routed: "none", inboxItemId: id };
 }
 
+/**
+ * The vocabulary of `inbox_items.info_causes` — the same keys
+ * `missingIntakeFields()` emits, so there is one vocabulary and not two. The
+ * database CHECK holds the full list; these three are the ones a reviewer asks
+ * the client for. The rest are record fields the reviewer fixes themselves.
+ */
+export const INTAKE_PACK_CAUSES = ["boq", "drawings", "specs"] as const;
+export type IntakePackCause = (typeof INTAKE_PACK_CAUSES)[number];
+
 /** Need Information — hands the request back with what is missing and who owes it. */
 export async function requestIntakeInformation(
   id: Uuid,
-  input: { requiredItems: string[]; comment?: string; responsibleId?: Uuid | null; dueDate?: string | null },
+  input: {
+    requiredItems: string[];
+    /** Countable causes. Prose alone cannot answer "how often is the gate overridden". */
+    causes?: readonly string[];
+    comment?: string;
+    responsibleId?: Uuid | null;
+    dueDate?: string | null;
+  },
 ) {
   const items = input.requiredItems.map((s) => s.trim()).filter(Boolean);
-  if (items.length === 0 && !input.comment?.trim()) {
+  const causes = [...new Set(input.causes ?? [])];
+  if (items.length === 0 && causes.length === 0 && !input.comment?.trim()) {
     throw new Error("Say what is missing, or leave a comment.");
   }
   return setReviewState(
@@ -827,6 +856,7 @@ export async function requestIntakeInformation(
     {
       review_state: "need_information",
       info_required_items: items,
+      info_causes: causes,
       info_comment: input.comment?.trim() || null,
       info_responsible_id: input.responsibleId ?? null,
       info_due_date: input.dueDate ?? null,
