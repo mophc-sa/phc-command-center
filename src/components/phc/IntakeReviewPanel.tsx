@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/table";
 import { updateInboxItem } from "@/lib/inbox-actions";
 import { SkeletonTable } from "@/components/phc/Skeleton";
+import { CopyText } from "@/components/phc/pricing/CopyText";
+import { clarificationEmail } from "@/lib/intake-clarification";
 import { formatCurrency, useI18n } from "@/lib/i18n";
 import { invalidateSalesData } from "@/lib/invalidate-sales";
 import { useAuth } from "@/hooks/useSupabaseAuth";
@@ -213,7 +215,7 @@ export function IntakeReviewPanel({ selectedId, items, loading, failed, retry, r
   retry?: () => unknown;
   renderRecordActions?: (row: any) => React.ReactNode;
 } = {}) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { roles } = useAuth();
   const qc = useQueryClient();
   const canReview = canReviewIntake(roles);
@@ -469,6 +471,14 @@ export function IntakeReviewPanel({ selectedId, items, loading, failed, retry, r
                         </button>
                       </div>
                       <IntakeDetail r={r} />
+                      {state === "need_information" ? (
+                        <div className="mt-3">
+                          <CopyText
+                            label={lang === "ar" ? "مسودة الاستيضاح للعميل — راجعها ثم أرسلها من بريدك" : "Clarification email for the client: read it, then send it from your email"}
+                            text={clarificationEmail(r, lang)}
+                          />
+                        </div>
+                      ) : null}
                       {renderRecordActions?.(r)}
                     </TableCell>
                   </TableRow>
