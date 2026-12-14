@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — Historical comparables for an RFQ line (branch `feat/price-book-comparables`, migration `20261214110000`, not deployed)
+
+Nothing visible yet. For a BOQ line, the database can now return up to five similar lines from past tenders (one per tender, same family and mounting, similar face area, at most two years old), each cited by row, and a low/middle/high band in USD and SAR. Tested on 2026 lines against 2025 history: 18% land within ±15% of the middle, so it is evidence for the pricer, not a price.
+
 ## 2026-12-14 — Price book tables for the RFQ pricer (branch `feat/price-book-lines`, migration `20261214100000`, not deployed)
 
 Nothing visible yet. The archive's supplier costs (USD ex-works) get their own tables, with the 3.75 SAR exchange rate stored as a dated decision. A cleaning script turns the 74,481 extracted rows into 9,029 deduplicated lines from 232 tenders; it ran on a local database only. Readable by pricers and cost readers; a supplier sees nothing.
