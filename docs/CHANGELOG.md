@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — Historical comparables, AI review and the scoreboard are live
+
+The price book (COSUN 2025–2026 archive, 9,029 lines from 232 tenders) is in production. Pricers and cost readers see historical comparables on Cost review, can run *Review with AI* (names are removed before anything reaches the AI provider), and Pricing settings shows the scoreboard, which fills as prices are approved.
+
 ## 2026-12-14 — Price-book scoreboard (branch `feat/price-book-scoreboard`, not deployed)
 
 When finance approves a pricing file's price, each line's supplier unit cost, the GM's unit selling price and the historical range shown at that moment are kept (`price_book_decisions`). A failure there (for example no exchange rate) never blocks the approval. Pricing settings gains *How good is the band?*: per month and sign family, the share of supplier prices inside the range and within ±15% of its middle, the median bias, selling inside the range, files won and lost, and hours to price; plus the promotion rule per family (100 lines, 10 deals, 80% within ±15%, bias within ±5%). Needs migration `20261214130000`.
