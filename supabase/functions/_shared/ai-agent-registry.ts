@@ -1794,17 +1794,33 @@ export async function loadRfqPricerContext(
     return { r, a, comparables };
   }));
 
+  // Names stay home (Mo, 2026-12-14): every free-text field goes through the
+  // database's allow-list in one call; an error throws, so nothing unredacted is sent.
+  const raw: (string | null)[] = lines.flatMap(({ r, comparables }) => [
+    [r.sign_type, r.description].filter(Boolean).join(" — "), r.dimensions, r.material, r.mounting, r.illumination,
+    ...comparables.map((c) => c.description),
+  ]);
+  const { data: clean } = await svc.rpc("price_book_redact", { _texts: raw }).throwOnError();
+  const safe = (clean ?? []) as (string | null)[];
+  if (safe.length !== raw.length) return { ok: false, code: "AI_INPUT_INVALID", message: "Could not redact the BOQ text." };
+  let k = 0;
+  const redacted = lines.map(({ r, a, comparables }) => ({
+    r, a,
+    text: safe[k++], size: safe[k++], material: safe[k++], mounting: safe[k++], illumination: safe[k++],
+    comparables: comparables.map((c) => ({ ...c, description: safe[k++] ?? "" })),
+  }));
+
   // Tender codes are left out: the model needs what the sign was, not whose project it was.
   const build = (descLen: number, perLine: number) => JSON.stringify({
     chunk: { first_line: at + 1, lines: chunk.length, of: rows.length },
-    lines: lines.map(({ r, a, comparables }) => ({
+    lines: redacted.map(({ r, a, text, size, material, mounting, illumination, comparables }) => ({
       boq_line_id: r.id,
       line_number: r.line_number,
-      text: squash([r.sign_type, r.description].filter(Boolean).join(" — "), 300),
-      size: squash(r.dimensions, 80) || null,
-      material: squash(r.material, 120) || null,
-      mounting: squash(r.mounting, 60) || null,
-      illumination: squash(r.illumination, 60) || null,
+      text: squash(text, 300),
+      size: squash(size, 80) || null,
+      material: squash(material, 120) || null,
+      mounting: squash(mounting, 60) || null,
+      illumination: squash(illumination, 60) || null,
       quantity: r.quantity,
       unit: r.unit,
       derived: a ? { family: a.family, mount: a.mount, illuminated: a.illuminated, face_area_m2: a.face_area_m2, uom_class: a.uom_class } : null,

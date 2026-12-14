@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — rfq_pricer redaction (on `feat/rfq-pricer-agent`, migration `20261214115000`)
+
+Mo decided "strip names first" for the NDA question. `price_book_vocabulary` (materialized: words in ≥8 distinct tenders' descriptions) and `price_book_redact(text[])` (SECURITY DEFINER, service_role only). The loader sends all free text through it in one call per chunk; an rpc error throws and a length mismatch returns AI_INPUT_INVALID, so nothing raw is sent. `load.sql` ends with `REFRESH MATERIALIZED VIEW public.price_book_vocabulary`; before the load only numbers pass. Locally 402 words qualify. Arabic is mostly removed (archive rarely repeats it). pgTAP `price_book_redaction.test.sql` (7), Deno +2 (153).
+
 ## 2026-12-14 — RFQ pricer step 4: comparables panel (branch `feat/rfq-pricer-ui` on step 3, migration `20261214120000`, **not deployed**)
 
 `price_book_revision_bands(_revision_id)` returns every line of a revision in chunk order with its attributes, cost and selling band (SAR) and up to 5 comparables, in one call. Evidence is withheld (NULLs, empty comparables) unless `can_read_commercial_cost` or `is_pricer`; the band functions run behind a gating subquery with `OFFSET 0` because a LATERAL set-returning call otherwise runs before the WHERE (and raised for non-readers). pgTAP `price_book_revision_bands.test.sql` (6). Frontend: `src/lib/price-book.ts` (+8 tests) and `HistoricalComparablesPanel` on CostReviewTab: supplier unit vs cost band, selling unit (`selling_price / quantity`; selling_price is a line total) vs selling band, AI verdict per line from `getLatestAgentOutput('boq_lines', chunkStart, 'rfq_pricer')`, *Review with AI* runs chunks in order. Capturing Kalas's figure and the supplier's at decision time moved to step 5.

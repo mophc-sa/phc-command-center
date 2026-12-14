@@ -68,6 +68,8 @@ sql.push(
   "  quote_date = (SELECT max(greatest(s.from_marie, s.to_robbie, s.from_robbie, s.to_kallas, s.from_kallas, s.back_to_marie))",
   "                  FROM public.price_book_submissions s WHERE s.tender_code = t.code)",
   "FROM public.price_book_tenders t WHERE t.code = l.tender_code AND l.origin = 'archive_2025_2026';",
+  // The words the AI may be shown are the archive's own (20261214115000).
+  "REFRESH MATERIALIZED VIEW public.price_book_vocabulary;",
   "COMMIT;",
 );
 writeFileSync(join(out, "load.sql"), sql.join("\n") + "\n");
