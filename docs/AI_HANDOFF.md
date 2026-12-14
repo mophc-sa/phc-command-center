@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — Release: #446, #447, #448 merged; the three migrations are APPLIED to production
+
+`20261212100000`, `20261212110000` and `20261212120000` were pushed to `lrfdtoexyeghrzynapyn` by Mo and verified read-only afterwards: `supabase migration list` shows all three remote; `price_book_excluded` 9 · `price_book_tenders` 100 · `price_book_submissions` 120; exclusion trigger present; `supplier_quotes.source` CHECK admits `agent_prefill`; `info_causes` and `pricing_assumption` columns exist. Entries below that say "not deployed" / "NOT APPLIED REMOTELY" are history. **Still open from the release:** `src/integrations/supabase/types.ts` is not regenerated (`bun run gen:types` needs `SUPABASE_ACCESS_TOKEN`, Mo's to supply), and the frontend deploy has not been done — the intake review chips and the Need Information dialog from #447 are not live until it is.
+
 ## 2026-12-14 — The full-archive extraction pass is DONE (2025 + 2026); second pass and the matcher decision are open (branch `feat/price-book-register-2026`, last commit `dcd0214`, **nothing from this pass is committed**)
 
 **Mo overrode the sampling approach** and asked for the whole 2025–2026 pricing history — every line, table, file, revision, material and price — skipping nothing but the nine excluded projects. This pass is the measurement that tells us whether the auto-pricing goal survives; it is **not** stage 2 as designed. Nothing from it is in the database, by design.
