@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — Clarification email draft (branch `feat/intake-clarification-draft`)
+
+A request sent back as *Need Information* shows, under its details, a ready clarification email for the client: the reviewer's items (or the gate's missing items when none were typed), the project and RFQ reference, the due date, in English or Arabic. The requester copies and sends it. No database change.
+
 ## 2026-12-14 — Intake review chips and the Need Information dialog are live
 
 Frontend deployed from `main` `04f7a94`: the intake review reasons (#447) now show in the approvals inbox. Generated database types refreshed (PR #452). Decided: supplier costs in US dollars convert to riyals at the fixed 3.75 rate, with the quote date kept.
