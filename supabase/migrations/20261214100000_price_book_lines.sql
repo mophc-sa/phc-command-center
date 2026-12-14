@@ -59,12 +59,88 @@ RETURNS numeric LANGUAGE sql STABLE SET search_path = public AS $$
      ORDER BY effective_from DESC LIMIT 1) END;
 $$;
 
--- ============ 2. Lines ============
+-- ============ 2. Classification: one implementation for archive and new RFQ lines ============
+-- Sides in metres, largest first (face = first two, depth = third), or NULL.
+-- A single number ("200") is not a size. Unit: explicit mm/cm/m wins; otherwise
+-- numbers above 20 are millimetres. Falls back to sides given separately.
+CREATE OR REPLACE FUNCTION public.price_book_size(_text text, _w numeric DEFAULT NULL, _h numeric DEFAULT NULL, _d numeric DEFAULT NULL)
+RETURNS numeric[] LANGUAGE plpgsql IMMUTABLE SET search_path = public AS $$
+DECLARE
+  m text[]; vals numeric[] := '{}'; units text[] := '{}'; unit text; f numeric; v numeric; out numeric[] := '{}'; i int;
+BEGIN
+  m := regexp_match(replace(lower(coalesce(_text, '')), ',', '.'),
+    '(\d+(?:\.\d+)?)\s*(mm|cm|m)?\s*[wdhl]?\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)?\s*[wdhl]?(?:\s*[x×*]\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)?)?');
+  IF m IS NOT NULL THEN
+    FOR i IN 0..2 LOOP
+      IF m[2*i+1] IS NOT NULL THEN vals := vals || m[2*i+1]::numeric; units := units || m[2*i+2]; END IF;
+    END LOOP;
+    SELECT u INTO unit FROM unnest(units) u WHERE u IS NOT NULL LIMIT 1;
+    unit := coalesce(unit, CASE WHEN (SELECT max(x) FROM unnest(vals) x) > 20 THEN 'mm' ELSE 'm' END);
+    FOR i IN 1..array_length(vals, 1) LOOP
+      f := CASE coalesce(units[i], unit) WHEN 'mm' THEN 0.001 WHEN 'cm' THEN 0.01 ELSE 1 END;
+      out := out || round(vals[i] * f, 4);
+    END LOOP;
+  ELSIF _w > 0 AND _h > 0 THEN
+    out := ARRAY[round(_w, 4), round(_h, 4)] || CASE WHEN _d > 0 THEN ARRAY[round(_d, 4)] ELSE '{}'::numeric[] END;
+  ELSE
+    RETURN NULL;
+  END IF;
+  IF EXISTS (SELECT 1 FROM unnest(out) x WHERE x <= 0 OR x > 30) THEN RETURN NULL; END IF;
+  RETURN ARRAY(SELECT x FROM unnest(out) x ORDER BY x DESC);
+END;
+$$;
+
+-- First match wins, most specific product first. Sign-type codes (ID02, DY403, REG-EXT07) only when the words name nothing.
+CREATE OR REPLACE FUNCTION public.price_book_family(_desc text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT CASE
+    WHEN d ~ '\m(pylon|totem|monolith)' THEN 'pylon_totem'
+    WHEN d ~ '\m(channel letter|built[- ]?up letter|3d letter|letters?\M|logo)' THEN 'channel_letters'
+    WHEN d ~ '\m(directory|map|you are here)|خريطة|دليل' THEN 'directory_map'
+    WHEN d ~ '\m(directional|direction|wayfinding)|إرشادي|اتجاه' THEN 'directional'
+    WHEN d ~ '\m(fire|exit|evacuation|warning|regulat|rules|smoking|safety|hazard|mandatory|prohibit)|تحذير|سلامة|حريق' THEN 'regulatory_safety'
+    WHEN d ~ '\m(vehicular|parking|car park|traffic|road)|مواقف' THEN 'vehicular_parking'
+    WHEN d ~ '\m(identification|room|door sign|id sign|id\M|amenity|plaque|name ?plate|lift|toilet|wc|pictogram|seat number)|تعريف' THEN 'identification'
+    WHEN d ~ '\m(information|interpretive)|معلومات' THEN 'informational'
+    WHEN d ~ '\midi?s?[- ]?\d' THEN 'identification'
+    WHEN d ~ '\m(dr|ds|dy|dir)[- ]?\d' THEN 'directional'
+    WHEN d ~ '\m(rg|reg)[- ]?(ext)?\d' THEN 'regulatory_safety'
+    ELSE 'other' END
+  FROM (SELECT lower(coalesce(_desc, '')) AS d) s;
+$$;
+
+CREATE OR REPLACE FUNCTION public.price_book_mount(_desc text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT CASE
+    WHEN d ~ 'suspended|ceiling|\mhung\M' THEN 'suspended'
+    WHEN d ~ 'free[- ]?standing|\mpost\M|pylon|totem|ground mounted|floor standing' THEN 'freestanding'
+    WHEN d ~ '\mwall|\mdoor|flag mounted|projecting|fixed to' THEN 'wall'
+    ELSE 'other' END
+  FROM (SELECT lower(coalesce(_desc, '')) AS d) s;
+$$;
+
+CREATE OR REPLACE FUNCTION public.price_book_illuminated(_desc text)
+RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT lower(coalesce(_desc, '')) ~ 'illuminat|\mled\M|back[- ]?lit|\mlit\M|lighting|light ?box';
+$$;
+
+CREATE OR REPLACE FUNCTION public.price_book_uom_class(_uom text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+  SELECT CASE
+    WHEN u ~ '^(nr|no|nos|ea|each|pcs?|unit|units|set|sets|item|qty|number)$' THEN 'each'
+    WHEN u ~ '^(m2|sqm|sm|m²)$' THEN 'm2'
+    WHEN u ~ '^(lm|m|rm|linm|meter|metre)$' THEN 'lm'
+    ELSE 'other' END
+  FROM (SELECT regexp_replace(lower(coalesce(_uom, '')), '[.\s]', '', 'g') AS u) s;
+$$;
+
+-- ============ 3. Lines ============
 CREATE TABLE IF NOT EXISTS public.price_book_lines (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tender_code  text NOT NULL,          -- no FK: 2025 codes have no register rows yet
   item_key     text NOT NULL,          -- normalised description | size, the dedup key
   description  text NOT NULL,
+  dimensions_text text,                -- the size as the workbook wrote it
   family       text NOT NULL CHECK (family IN ('pylon_totem','channel_letters','directory_map','directional',
                  'regulatory_safety','vehicular_parking','identification','informational','other')),
   mount        text NOT NULL CHECK (mount IN ('suspended','freestanding','wall','other')),
@@ -111,7 +187,7 @@ CREATE TRIGGER trg_price_book_lines_excluded
   BEFORE INSERT OR UPDATE OF tender_code ON public.price_book_lines
   FOR EACH ROW EXECUTE FUNCTION public.price_book_reject_excluded_line();
 
--- ============ 3. Prices ============
+-- ============ 4. Prices ============
 CREATE TABLE IF NOT EXISTS public.price_book_line_prices (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   line_id      uuid NOT NULL REFERENCES public.price_book_lines(id) ON DELETE CASCADE,
@@ -127,7 +203,7 @@ CREATE TABLE IF NOT EXISTS public.price_book_line_prices (
 );
 CREATE INDEX IF NOT EXISTS price_book_line_prices_line_idx ON public.price_book_line_prices (line_id);
 
--- ============ 4. Who may read it ============
+-- ============ 5. Who may read it ============
 DO $$
 DECLARE t text;
 BEGIN

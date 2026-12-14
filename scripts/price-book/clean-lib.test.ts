@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
-import { buildBook, classifyFamily, classifyMount, codeYear, parseDims, uomClass, type RawRow } from "./clean-lib";
+import { buildBook, codeYear, itemKey, type RawRow } from "./clean-lib";
 
+// Classification (family, size, mounting, UoM) is SQL and tested in supabase/tests/price_book_lines.test.sql.
 const row = (over: Partial<RawRow> = {}): RawRow => ({
   code: "FA26034", contractor: null, path: "PHC DATA/2026/FA26034/Quotation/BOQ.xlsx", revision: "RV.01",
   sheet: "BOQ", row: 10, item_code: "1", description: "Wall mounted room identification sign",
@@ -8,52 +9,15 @@ const row = (over: Partial<RawRow> = {}): RawRow => ({
   uom: "nr", qty: 4, rate_sar: 350, rate_usd: 15, is_lump_sum: false, ...over,
 });
 
-describe("parseDims", () => {
-  it("reads mm sizes, face from the two largest sides", () => {
-    expect(parseDims("200mmW x 300mmH x 3mm")).toEqual({ a: 0.3, b: 0.2, c: 0.003 });
-    expect(parseDims("3320 x 1150 x 210")).toEqual({ a: 3.32, b: 1.15, c: 0.21 });
-    expect(parseDims("725 x 700 x 10 mm")).toEqual({ a: 0.725, b: 0.7, c: 0.01 });
+describe("keys", () => {
+  it("ignores case, punctuation and spacing, keeps the size", () => {
+    expect(itemKey(row({ description: "Wall-mounted  ROOM sign", dimensions_text: "200 x 300" })))
+      .toBe(itemKey(row({ description: "wall mounted room sign", dimensions_text: "200x300" })));
+    expect(itemKey(row({ dimensions_text: "200x300" }))).not.toBe(itemKey(row({ dimensions_text: "300x450" })));
   });
-  it("is robust to W×D×H ordering (FA26036)", () => {
-    expect(parseDims("3000 x 300 x 4500mm")).toEqual({ a: 4.5, b: 3, c: 0.3 });
-  });
-  it("treats small unitless numbers as metres", () => {
-    expect(parseDims("1.2 x 0.6")).toEqual({ a: 1.2, b: 0.6, c: null });
-  });
-  it("refuses a single number — '200' is not a size", () => {
-    expect(parseDims("200")).toBeNull();
-    expect(parseDims("H- 3m")).toBeNull();
-    expect(parseDims(null)).toBeNull();
-  });
-  it("refuses implausible sizes", () => {
-    expect(parseDims("50000 x 300")).toBeNull();
-  });
-});
-
-describe("classification", () => {
-  it("assigns families, most specific first", () => {
-    expect(classifyFamily("Main entrance pylon sign, illuminated")).toBe("pylon_totem");
-    expect(classifyFamily("Fire exit directional sign")).toBe("directional");
-    expect(classifyFamily("Fire extinguisher sign")).toBe("regulatory_safety");
-    expect(classifyFamily("Room ID sign BOH")).toBe("identification");
-    expect(classifyFamily("Miscellaneous")).toBe("other");
-  });
-  it("reads sign-type codes and Arabic when the English names nothing", () => {
-    expect(classifyFamily("ID02 ; 80mmW x 160mmH x 3mm thick")).toBe("identification");
-    expect(classifyFamily("A6- Apartment ID")).toBe("identification");
-    expect(classifyFamily("Type DY403")).toBe("directional");
-    expect(classifyFamily("type REG-EXT07 External pool")).toBe("regulatory_safety");
-    expect(classifyFamily("اللوحات الإرشادية الداخلية")).toBe("directional");
-  });
-  it("assigns mounting", () => {
-    expect(classifyMount("Ceiling suspended directional")).toBe("suspended");
-    expect(classifyMount("Wall mounted plaque")).toBe("wall");
-    expect(classifyMount("Free standing totem")).toBe("freestanding");
-  });
-  it("normalises UoM spellings", () => {
-    for (const u of ["nr", "No.", "Nos", "EA", "pcs"]) expect(uomClass(u)).toBe("each");
-    expect(uomClass("m2")).toBe("m2");
-    expect(uomClass("LS")).toBe("other");
+  it("falls back to the extractor's sides when there is no size text", () => {
+    expect(itemKey(row({ dimensions_text: null, width_m: 0.2, height_m: 0.3 }))).toEndWith("|0.2x0.3x");
+    expect(itemKey(row({ dimensions_text: null }))).toEndWith("|");
   });
   it("takes the year from the code", () => {
     expect(codeYear("OM24189")).toBe(2024);
@@ -62,13 +26,16 @@ describe("classification", () => {
 });
 
 describe("buildBook", () => {
-  it("drops excluded projects, lump sums, rows with no USD cost, and hidden sheets", () => {
+  it("drops excluded projects, lump sums, rows with no USD cost, hidden and other-trade sheets", () => {
     const { lines, dropped } = buildBook([
       row({ code: "AH26085" }), row({ is_lump_sum: true }), row({ rate_usd: null }),
-      row({ sheet: "Specialty Equipment Scheduleift [hidden]" }), row({ code: null }), row(),
+      row({ sheet: "Specialty Equipment Scheduleift [hidden]" }), row({ code: null }),
+      row({ code: "OM25014", sheet: "PVT_BUILD(SAR)_DIV" }), row({ rate_usd: 0.5 }), row(),
     ]);
     expect(lines).toHaveLength(1);
-    expect(dropped).toMatchObject({ excluded: 1, lump_sum: 1, no_usd_rate: 1, hidden_sheet: 1, no_code: 1 });
+    expect(dropped).toMatchObject({
+      excluded: 1, lump_sum: 1, no_usd_rate: 1, hidden_sheet: 1, no_code: 1, other_trade_sheet: 1, implausible_rate: 1,
+    });
   });
 
   it("collapses identical copies but keeps a revision's different rate as its own price", () => {
@@ -100,5 +67,9 @@ describe("buildBook", () => {
     expect(clones).toEqual(["FA26058"]);
     expect(dropped.tender_clone).toBe(6);
     expect(new Set(lines.map((l) => l.tender_code))).toEqual(new Set(["FA26034"]));
+  });
+
+  it("keeps the source row as text, since some workbooks label rows with letters", () => {
+    expect(buildBook([row({ row: "A" })]).prices[0].source_row).toBe("A");
   });
 });

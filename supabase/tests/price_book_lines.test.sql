@@ -2,7 +2,7 @@
 -- Test user UUIDs use the 7e prefix. Every session carries aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(23);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -27,6 +27,28 @@ select throws_like($$ update public.price_book_fx_rates set rate = 3.8 $$, '%app
 insert into public.price_book_fx_rates values ('USD','SAR','2030-01-01',3.8,'2029-12-01','test');
 select is(public.price_book_fx('USD','SAR','2030-06-01'), 3.8::numeric, 'A new dated row takes effect from its date');
 select is(public.price_book_fx('USD','SAR','2029-06-01'), 3.75::numeric, 'and leaves earlier dates on the old rate');
+
+-- ---- Classification (the same functions classify archive and new RFQ lines) --------
+select is(public.price_book_size('200mmW x 300mmH x 3mm'), '{0.3,0.2,0.003}'::numeric[], 'mm sizes, largest side first');
+select is(public.price_book_size('3000 x 300 x 4500mm'), '{4.5,3,0.3}'::numeric[], 'W x D x H (FA26036) gives the same face as W x H x D');
+select is(public.price_book_size('1.2 x 0.6'), '{1.2,0.6}'::numeric[], 'small unitless numbers are metres');
+select is(public.price_book_size('200'), null::numeric[], 'a single number is not a size');
+select is(public.price_book_size('50000 x 300'), null::numeric[], 'an implausible size is refused');
+select is(public.price_book_size(null, 0.2, 0.3), '{0.3,0.2}'::numeric[], 'falls back to sides given separately');
+select is(array[public.price_book_family('Main entrance pylon sign'), public.price_book_family('Fire exit directional sign'),
+                public.price_book_family('Fire extinguisher sign'), public.price_book_family('Room ID sign BOH'),
+                public.price_book_family('Miscellaneous')],
+  array['pylon_totem','directional','regulatory_safety','identification','other'], 'families, most specific first');
+select is(array[public.price_book_family('ID02 ; 80mmW x 160mmH'), public.price_book_family('Type DY403'),
+                public.price_book_family('type REG-EXT07 External pool'), public.price_book_family('اللوحات الإرشادية الداخلية')],
+  array['identification','directional','regulatory_safety','directional'], 'sign-type codes and Arabic');
+select is(array[public.price_book_mount('Ceiling suspended directional'), public.price_book_mount('Wall mounted plaque'),
+                public.price_book_mount('Free standing totem')],
+  array['suspended','wall','freestanding'], 'mounting');
+select is(public.price_book_illuminated('Internally illuminated LED box'), true, 'illumination is read from the text');
+select is(array[public.price_book_uom_class('No.'), public.price_book_uom_class('Nos'), public.price_book_uom_class('m2'),
+                public.price_book_uom_class('LS')],
+  array['each','each','m2','other'], 'UoM spellings collapse to a class');
 
 -- ---- Lines -------------------------------------------------------------------
 insert into public.price_book_lines (id, tender_code, item_key, description, family, mount, illuminated,
