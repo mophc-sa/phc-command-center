@@ -4,6 +4,30 @@
 
 A project quoted to several contractors is one deal per contractor. On a pricing file's Cost review tab, the lines identical to a line in another contractor's file for the same project now show that file's supplier and selling price per unit, flagged when the supplier price differs. `pricing_file_variant_lines(_file_id)`, cost readers only (through the selling grid). Needs migration `20261214140000`.
 
+## 2026-12-14 — Price-book scoreboard (branch `feat/price-book-scoreboard`, not deployed)
+
+When finance approves a pricing file's price, each line's supplier unit cost, the GM's unit selling price and the historical range shown at that moment are kept (`price_book_decisions`). A failure there (for example no exchange rate) never blocks the approval. Pricing settings gains *How good is the band?*: per month and sign family, the share of supplier prices inside the range and within ±15% of its middle, the median bias, selling inside the range, files won and lost, and hours to price; plus the promotion rule per family (100 lines, 10 deals, 80% within ±15%, bias within ±5%). Needs migration `20261214130000`.
+
+## 2026-12-14 — Historical comparables on Cost review (branch `feat/rfq-pricer-ui`, not deployed)
+
+On a pricing file's Cost review tab, people who can see cost get a panel under the supplier prices: per line, the low–middle–high supplier cost per unit from similar past lines (SAR), how many tenders back it and the newest year, a flag when the supplier price or the selling price falls outside the range, and the past lines themselves. *Review with AI* runs the pricing assistant five lines at a time and shows its verdict, whether a supplier quote is needed, and the cost implied by the lines it cited. Needs migration `20261214120000` (on top of the two price-book migrations) and the archive load; until then every line shows *No evidence*.
+
+## 2026-12-14 — AI pricing assistant agent (branch `feat/rfq-pricer-agent`, not deployed)
+
+Nothing visible yet. A new AI agent reads five BOQ lines at a time with their historical comparables and says, per line, which past lines really match, where the line sits in their range, and whether it needs a supplier quote. It never states a price: the figure is computed from the past lines it cites, and every citation is checked against what it was shown for that line.
+
+## 2026-12-14 — Historical comparables for an RFQ line (branch `feat/price-book-comparables`, migration `20261214110000`, not deployed)
+
+Nothing visible yet. For a BOQ line, the database can now return up to five similar lines from past tenders (one per tender, same family and mounting, similar face area, at most two years old), each cited by row, and a low/middle/high band in USD and SAR. Tested on 2026 lines against 2025 history: 18% land within ±15% of the middle, so it is evidence for the pricer, not a price.
+
+## 2026-12-14 — Price book tables for the RFQ pricer (branch `feat/price-book-lines`, migration `20261214100000`, not deployed)
+
+Nothing visible yet. The archive's supplier costs (USD ex-works) get their own tables, with the 3.75 SAR exchange rate stored as a dated decision. A cleaning script turns the 74,481 extracted rows into 9,029 deduplicated lines from 232 tenders; it ran on a local database only. Readable by pricers and cost readers; a supplier sees nothing.
+
+## 2026-12-14 — Clarification email draft (branch `feat/intake-clarification-draft`)
+
+A request sent back as *Need Information* shows, under its details, a ready clarification email for the client: the reviewer's items (or the gate's missing items when none were typed), the project and RFQ reference, the due date, in English or Arabic. The requester copies and sends it. No database change.
+
 ## 2026-12-14 — Intake review chips and the Need Information dialog are live
 
 Frontend deployed from `main` `04f7a94`: the intake review reasons (#447) now show in the approvals inbox. Generated database types refreshed (PR #452). Decided: supplier costs in US dollars convert to riyals at the fixed 3.75 rate, with the quote date kept.

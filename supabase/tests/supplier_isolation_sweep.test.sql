@@ -4,7 +4,7 @@
 -- Test user UUIDs use the 8f prefix.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(24);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -226,6 +226,11 @@ insert into sw_allow (fn, why, kind) values
   ('public.riyadh_date(timestamp with time zone)', 'Pure: a date from its argument.', 'answers'),
   ('public._boq_line_match_key(text,text,text)', 'Pure: a match key normalised from its arguments.', 'answers'),
   ('public._opportunity_quote_group(uuid,jsonb)', 'Pure: reads a uuid out of its jsonb argument.', 'answers'),
+  ('public.price_book_family(text)', 'Pure: a sign family read from its text argument.', 'answers'),
+  ('public.price_book_mount(text)', 'Pure: a mounting read from its text argument.', 'answers'),
+  ('public.price_book_size(text,numeric,numeric,numeric)', 'Pure: sides parsed from its arguments.', 'answers'),
+  ('public.price_book_uom_class(text)', 'Pure: a unit class from its argument.', 'answers'),
+  ('public.price_book_fx(text,text,date)', 'Invoker: row security hides every rate from a supplier (asserted below); only same-currency = 1 answers.', 'answers'),
   -- The caller's own data, or a company setting.
   ('public.pricing_my_rights()', 'The caller''s own pricing rights (all false for a supplier, asserted below).', 'answers'),
   ('public.current_sla_days(sla_subject)', 'An SLA threshold in days: a company setting, no record, client, cost or vendor data.', 'answers'),
@@ -296,6 +301,7 @@ select set_config('request.jwt.claims','{"sub":"8f000000-0000-0000-0000-00000000
 select is(public.historical_quote_number('8fa10001-0000-0000-0000-000000000001') || '/' || public.historical_collision_class('8fa10001-0000-0000-0000-000000000001'),
   'SW26001/NO_COLLISION', 'An archive reader still gets them');
 select set_config('request.jwt.claims','{"sub":"8f000000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}',true);
+select is(public.price_book_fx('USD','SAR',current_date), null::numeric, 'A supplier gets no exchange rate: the price book''s rates are cost data');
 select is((select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname like 'supplier\_portal\_%' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   array['supplier_portal_confirmation','supplier_portal_file','supplier_portal_invitation','supplier_portal_invitations','supplier_portal_submit'],

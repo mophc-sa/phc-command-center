@@ -60,6 +60,7 @@ export const AGENT_ENTITY_ALLOWLIST: Record<AgentKey, readonly EntityType[]> = {
   meeting_notes_draft: ["opportunities"],
   daily_email_brief: ["my_email"],
   info_mail_triage: ["info_mail"],
+  rfq_pricer: ["boq_lines"],
 };
 
 export function isEntityAllowedForAgent(agent: AgentKey, entityType: string | null | undefined): boolean {
@@ -121,6 +122,8 @@ export const AGENT_ROLE_CHECK: Record<AgentKey, (roles: AppRole[]) => boolean> =
   daily_email_brief: (roles) => canCreateSalesRecords(roles),
   // No person runs it: the info@ pass calls it as a service (orchestrator, serviceCallable).
   info_mail_triage: () => false,
+  // Who may read supplier cost is decided per caller by is_pricer / can_read_commercial_cost in checkAccess.
+  rfq_pricer: (roles) => roles.length > 0,
 };
 
 export function hasAgentRole(agent: AgentKey, roles: AppRole[]): boolean {

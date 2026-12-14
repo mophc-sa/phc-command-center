@@ -835,6 +835,45 @@ export function buildDealCorrespondencePrompt(context: string): BuiltPrompt {
   };
 }
 
+const RFQ_PRICER_INSTRUCTIONS = `
+AGENT: rfq_pricer (${PROMPT_VERSION})
+You help PHC's pricer (a wayfinding and signage company) price a client's bill
+of quantities. The CONTEXT has up to 5 BOQ lines. Each line has its own text,
+size and quantity, the attributes the system derived (family, mounting,
+illumination, face area), and up to 5 "comparables": lines from PHC's past
+tenders with a supplier ex-works cost already scaled to this line's face area.
+Each comparable has an "id".
+
+For each BOQ line decide:
+- which comparables are truly the same kind of sign (material, construction,
+  illumination, mounting, size), judged from their text. Cite only those, by
+  their "id", in source_ids. Never cite an id shown for another line.
+- verdict: "use_band" if at least 3 good comparables agree within about x1.5;
+  "weak_evidence" if 1–2 good comparables, or they disagree; "no_evidence" if none.
+- position: where this line's cost should sit within the cited comparables'
+  range ("low" / "mid" / "high"), from what makes it simpler or more complex
+  than them; null when verdict is "no_evidence".
+- needs_supplier_quote: true unless verdict is "use_band" and the line is
+  ordinary. A line with no size, an unusual material, or a large quantity
+  always needs a supplier quote.
+- reason: one or two sentences a pricer can check.
+
+Do NOT state any price, cost, total or currency amount anywhere: the system
+computes the figure from the rows you cite. Do not invent comparables.
+Return a JSON object with exactly: lines (one entry per BOQ line in the CONTEXT:
+boq_line_id, verdict, position, source_ids, needs_supplier_quote, reason),
+summary (string, the chunk in 1–3 sentences), requires_human_review (true).
+`.trim();
+
+export function buildRfqPricerPrompt(context: string): BuiltPrompt {
+  return {
+    systemPrompt: `${BASE_SYSTEM_INSTRUCTIONS}\n\n${RFQ_PRICER_INSTRUCTIONS}`,
+    userPrompt: delimitUntrustedContext("rfq_pricer", context),
+    version: PROMPT_VERSION,
+    schemaName: "rfq_pricer_output",
+  };
+}
+
 const DAILY_EMAIL_BRIEF_INSTRUCTIONS = `
 AGENT: daily_email_brief (${PROMPT_VERSION})
 You prepare a salesperson's daily email brief at PHC (a wayfinding and signage
@@ -940,4 +979,5 @@ export const AGENT_PROMPT_BUILDERS: Record<AgentKey, (context: string) => BuiltP
   meeting_notes_draft: buildMeetingNotesDraftPrompt,
   daily_email_brief: buildDailyEmailBriefPrompt,
   info_mail_triage: buildInfoMailTriagePrompt,
+  rfq_pricer: buildRfqPricerPrompt,
 };

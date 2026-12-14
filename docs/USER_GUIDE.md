@@ -291,7 +291,7 @@ them alone is enough — they do not both have to sign.
 | Decision | What happens |
 |---|---|
 | **Approve for Pricing** | Exactly what used to happen on save: a JIH request becomes an opportunity with its RFQ; a tender goes to the Tender board. |
-| **Need Information** | Comes back to you with what is missing, who owes it, and by when. Fix it and press **Resubmit** — you do not need a manager to hand it back. |
+| **Need Information** | Comes back to you with what is missing, who owes it, and by when. Open the row: under the details is a **clarification email for the client** *(2026-12-14)*, written from the reviewer's items (or, if none were typed, from what the request is missing) with the due date, in the language you are using. Read it, copy it and send it from your own email; the system sends nothing. Fix it and press **Resubmit** — you do not need a manager to hand it back. |
 | **Monitor** | Real, but nothing to do yet. It stays visible and out of the pipeline. |
 | **Reject** | Closed, with a reason. The reason is required. |
 
@@ -764,7 +764,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 | **Pricing queue** `/pricing` | Every open pricing file: its state, who owes the next step, days waiting and the deal's value. Zayed opens on *Estimation & finance*, Kalas on *Set selling price (GM)*. A pricer can open a file by hand for a deal whose RFQ came in before pricing files existed. |
 | **Pricing file** `/pricing/<id>` | One file per deal. Six tabs follow the work: Package, Supplier, Cost review, Selling price, Approval, Quotations. The history at the bottom lists every move. |
 | **Quotations** `/quotations` | Unchanged. |
-| **Pricing settings** `/pricing/settings` | Installation rate card (by type, with a start date), logistics rates, the installation fallback % (10% of materials until changed) and the default margin (25% on price until changed), the margin floor (whatever floor the system already holds from the margin rules; changed here), and the extras catalog (empty until filled). Estimation and finance edit the rates and the catalog. The default margin and the margin floor are changed by Kalas or finance. Everyone else here reads. |
+| **Pricing settings** `/pricing/settings` | Installation rate card (by type, with a start date), logistics rates, the installation fallback % (10% of materials until changed) and the default margin (25% on price until changed), the margin floor (whatever floor the system already holds from the margin rules; changed here), and the extras catalog (empty until filled). Estimation and finance edit the rates and the catalog. The default margin and the margin floor are changed by Kalas or finance. Everyone else here reads. At the bottom, *How good is the band?* *(2026-12-14, not live yet)*: every approved price keeps, per line, the supplier's unit cost, Kalas's unit selling price and the historical range shown then. Per month and sign family it shows how often the supplier fell inside the range and within ±15% of its middle, the typical bias, how often the selling price fell inside, files won and lost, and the hours from opening the file to the approved price. Below it, which families qualify to have a rate pre-filled (none does yet; nothing pre-fills). |
 
 **The pricing file, tab by tab**
 
@@ -791,6 +791,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
    - Zayed can **send lines back to the supplier**. If the supplier answered through the portal, tick the lines that go back, give a new reply-by date, the reason (a cost note: sales and the supplier do not see it) and, if you want, a message the supplier sees. Only those lines reopen in the portal; the others keep their prices.
    - **Same lines in other contractors' files** *(2026-12-14)*: when the project is also quoted to another contractor (the deals linked in the master list as one project), the tab lists our lines that match theirs (same sign type, description and size, ignoring case and spacing), with the other file's supplier price and selling price per unit, and *Different* when the supplier priced the same item differently. Open their file from the name. One supplier ask and one price for the same item. It appears only when there is a match.
    - Kalas presses **Start the selling price**.
+   - **Historical comparables** *(2026-12-14, not live yet)*: under the supplier prices, each line shows what similar lines cost in our past tenders: the same sign family and mounting, a face area within ±25%, at most two years old, one line per tender. You see the low, middle and high supplier cost per unit in SAR, how many tenders and the newest year, and the line's supplier price with *Above the range* / *Below the range* when it falls outside. The selling price per unit is set against what we sold similar lines for. *Comparables* opens the past lines. **Review with AI** asks the assistant which past lines really match and where this line sits among them; it gives *Good evidence*, *Weak evidence* or *No evidence*, *Needs a supplier quote*, and the cost implied by the lines it chose. It never states a price of its own. This is evidence for Zayed and Kalas, not a price: on 2026 lines about one in five fell within ±15% of the middle. Only people who can see cost see it.
 4. **Selling price (Kalas sets it; Zayed sets the cost choices).**
    - Logistics inputs: containers, inland delivery, clearing agent, overhead %, cinema project. Line choices and these inputs need cost access: a delegate of Kalas who cannot see cost cannot set them.
    - Extras belong to the round (the BOQ revision): accept each suggestion (with its quantity and rate) or dismiss it with a reason, and add any catalog item by hand.
@@ -1226,7 +1227,7 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - **Nothing ticks the document boxes for you.** BOQ, drawings and specs stay *not checked* (the dashed chip) until a reviewer says so; the system does not look inside the attached files to decide.
 - **The reason boxes on Need Information cover three items only** — BOQ, drawings, specs. Anything else goes in the prose box and is not counted in the stall reasons.
 - **The Approvals page asks for the pricing assumption but does not insist.** Approve an intake there with no BOQ and no assumption and the save is refused with an error; the review queue (Intake) asks for it properly before saving. Approve from Intake when the BOQ is missing.
-- **The overdue chase is internal.** When a Need Information request passes its date with no reply, the flag and the bell go to the person we asked — the client is not contacted by the system.
+- **The overdue chase is internal.** When a Need Information request passes its date with no reply, the flag and the bell go to the person we asked — the client is not contacted by the system. The clarification email is a draft you copy; nobody sends it for you.
 
 ### KPI definitions and Riyadh day (2026-11-16)
 
@@ -1269,6 +1270,14 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - Only deals linked as one project (the master list's *value counted on*, or *another contractor's quote* when a deal is created) are compared. Two deals for the same project that are not linked are not.
 - A line matches only on the same sign type plus the same description or size. A line with a sign type and nothing else matches nothing. A reworded description does not match.
 - Needs migration `20261214140000`.
+
+### Historical comparables (2026-12-14)
+
+- **Not live.** It needs migrations `20261214100000`, `20261214110000` and `20261214120000`, the archive loaded into the price book, and the `ai-orchestrator` function deployed. Until then the panel shows *No evidence* on every line.
+- The archive is COSUN quotes from 2025 and 2026 only, priced in USD and converted at 3.75 SAR. Lines with no recognisable size or sign family (about two thirds of the archive) are never compared.
+- A line with a past selling price is rarer than one with a cost, so the selling range is often empty.
+- The scoreboard counts only prices approved after this ships; it starts empty. Won and lost are read from the deal today, so a deal won later moves its month's figures. Extraction accuracy, the share of lines complete at intake, and AI-versus-human corrections (named in the spec) are not counted yet.
+- **What the AI is shown:** before a line and its past lines go to the AI provider, any word that does not appear in at least 8 past tenders is replaced by "…", so project, building and client names stay in-house. Sizes, numbers and units are kept. Arabic text is mostly removed for now, because the archive rarely repeats Arabic words.
 
 ### Sales definitions (2026-11-18, Omar's CRM review)
 
@@ -1986,4 +1995,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-14 · same lines in other contractors' files on Cost review (branch feat/contractor-variant-lines) · previous: intake gate completions, 2026-12-12 -->
+<!-- last reviewed 2026-12-14 · same lines in other contractors' files on Cost review (branch feat/contractor-variant-lines) · previous: price-book scoreboard, 2026-12-14 -->

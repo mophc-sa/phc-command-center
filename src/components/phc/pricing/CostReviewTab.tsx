@@ -26,6 +26,7 @@ import { VariantLinesPanel } from "@/components/phc/pricing/VariantLinesPanel";
 import type { PricingTabProps } from "@/components/phc/pricing/types";
 import { ReturnLinesDialog } from "@/components/phc/pricing/ReturnLinesDialog";
 import { QuoteCheckPanel } from "@/components/phc/pricing/QuoteCheckPanel";
+import { HistoricalComparablesPanel } from "@/components/phc/pricing/HistoricalComparablesPanel";
 
 const TEXT = {
   title: { en: "Supplier prices against the BOQ", ar: "أسعار المورد مقابل الكميات" },
@@ -237,6 +238,7 @@ export function CostReviewTab({ file, rights, onChanged }: PricingTabProps) {
           </TableBody>
         </Table>
       </Panel>
+      {gridRows.length > 0 ? <HistoricalComparablesPanel revisionId={revisionId} lines={gridRows} /> : null}
 
       <div className="flex flex-wrap gap-2">
         {canSendBack && invitations.isError ? <p role="alert" className="text-sm text-destructive">{pick(TEXT.requestsFailed, lang)}</p> : null}

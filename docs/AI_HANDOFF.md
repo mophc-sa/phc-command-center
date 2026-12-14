@@ -1,5 +1,47 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — RFQ pricer step 5: learning loop and scoreboard (branch `feat/price-book-scoreboard` on step 4, migration `20261214130000`, **not deployed**)
+
+Trigger `internal_prices_zzzz_price_book_capture` (AFTER UPDATE OF status, to `gm_approved`) writes `price_book_decisions` per line from `pricing_selling_grid` (supplier unit = materials/qty, so the screen price when chosen), `pricing_file_lines.built_selling_price`/qty and `price_book_revision_bands`. Runs as the approver: a non-cost approver captures nothing (shortcut comment). Wrapped in an exception block, so a failure is a WARNING and the approval stands; pgTAP proves it with no FX rate. Table: SELECT for cost readers/pricers, no write grants. `price_book_scoreboard(_months)` and `price_book_promotion(_months)` are INVOKER; the panel is `PriceBookScoreboard` on `/pricing/settings`. pgTAP `price_book_decisions.test.sql` (12). Not built: extraction accuracy, intake completeness and AI-vs-human corrections from the spec's scoreboard list.
+
+Also fixed on #453 and merged forward: `price_book_lines.test.sql` picked its fixture by tender code and counted all prices, which broke with the archive loaded locally.
+
+## 2026-12-14 — rfq_pricer redaction (on `feat/rfq-pricer-agent`, migration `20261214115000`)
+
+Mo decided "strip names first" for the NDA question. `price_book_vocabulary` (materialized: words in ≥8 distinct tenders' descriptions) and `price_book_redact(text[])` (SECURITY DEFINER, service_role only). The loader sends all free text through it in one call per chunk; an rpc error throws and a length mismatch returns AI_INPUT_INVALID, so nothing raw is sent. `load.sql` ends with `REFRESH MATERIALIZED VIEW public.price_book_vocabulary`; before the load only numbers pass. Locally 402 words qualify. Arabic is mostly removed (archive rarely repeats it). pgTAP `price_book_redaction.test.sql` (7), Deno +2 (153).
+
+## 2026-12-14 — RFQ pricer step 4: comparables panel (branch `feat/rfq-pricer-ui` on step 3, migration `20261214120000`, **not deployed**)
+
+`price_book_revision_bands(_revision_id)` returns every line of a revision in chunk order with its attributes, cost and selling band (SAR) and up to 5 comparables, in one call. Evidence is withheld (NULLs, empty comparables) unless `can_read_commercial_cost` or `is_pricer`; the band functions run behind a gating subquery with `OFFSET 0` because a LATERAL set-returning call otherwise runs before the WHERE (and raised for non-readers). pgTAP `price_book_revision_bands.test.sql` (6). Frontend: `src/lib/price-book.ts` (+8 tests) and `HistoricalComparablesPanel` on CostReviewTab: supplier unit vs cost band, selling unit (`selling_price / quantity`; selling_price is a line total) vs selling band, AI verdict per line from `getLatestAgentOutput('boq_lines', chunkStart, 'rfq_pricer')`, *Review with AI* runs chunks in order. Capturing Kalas's figure and the supplier's at decision time moved to step 5.
+
+**Release order:** db push 20261214100000 → 110000 → 120000, load `price-memory-extract/book/load.sql`, deploy `ai-orchestrator`, then the frontend. Each with Mo's approval.
+
+## 2026-12-14 — RFQ pricer step 3: `rfq_pricer` agent (branch `feat/rfq-pricer-agent` on step 2, **no migration, function not deployed**)
+
+One registry entry in `ai-orchestrator` (schema, prompt, guardrails, loader in `_shared`). Entity `boq_lines` = a chunk's first line, chunk = 5 lines, because the orchestrator keeps one pending output per (agent, entity, requester) and a per-file entity would let each chunk supersede the last. Context: each line's text/size/material/mounting/illumination/qty, its SQL attributes, and up to 5 comparables (description excerpt, year, area ratio, scaled USD cost) — **no tender codes**. Output per line: verdict (`use_band`/`weak_evidence`/`no_evidence`), position (low/mid/high), cited `source_ids`, `needs_supplier_quote`, reason; **no price field at all** (strict schema), `requires_human_review: true`. Citation ids are `<boq_line_id>:<price_book_line_id>` so the existing `stripUncitedSources` enforces per-line citation. Access by `is_pricer`/`can_read_commercial_cost` RPC. Deno tests `ai-rfq-pricer.deno-test.ts` (7); suite 151.
+
+**For Mo to weigh before deploy:** comparable descriptions are archive text sent to the AI provider. Guardrail 5 (2026-12-12) kept corpus text away from the *embeddings* API over the unresolved client-pack NDA question; the same question applies here. Tender codes are already stripped; descriptions can still name a building.
+
+**Release:** steps 1–2 `db push` first (the loader calls their functions), then deploy `ai-orchestrator` only, with approval. Nothing calls the agent until step 4.
+
+## 2026-12-14 — RFQ pricer step 2: comparables and band (branch `feat/price-book-comparables` on step 1, migration `20261214110000`, **not deployed**)
+
+`price_book_comparables(family, mount, illuminated, face_area, …)`: same family (never `other`), UoM class, illumination, mounting equal or unknown, same supplier, face area ×0.8–1.25, quote year within 2 years (default) and not after `_on`; **one line per tender** (closest area, then newest); rate = line median over its prices × target/comparable area. `price_book_band(…)`: tenders, newest/oldest year, cited `line_ids`, cost low/mid/high in USD and SAR at the dated rate (raises when no FX decision covers `_on`), selling low/mid/high where the archive had a selling rate. `price_book_boq_line_attributes(boq_line_id)` classifies a new RFQ line with the archive's rules; `install_type` and the illumination column win over the text. All SECURITY INVOKER under the caller's RLS (supplier gets nothing). pgTAP `price_book_comparables.test.sql` 16.
+
+**Held-out measurement (local, 2026 lines vs ≤2025 history, own tender excluded):** 419 test lines · 386 get a band · actual inside band **52%** · within ±15% of mid **18%** (22% with 3+ tenders) · within ±30% 40%. Matches the design's 21%. Far below the promotion bar (80%), so the band is evidence for Kalas, never a pre-fill.
+
+**Known gap:** a BOQ line whose text names no family (`P-01 Main entrance sign`) classifies as `other` and gets no comparables.
+
+## 2026-12-14 — RFQ pricer step 1: price-book lines (branch `feat/price-book-lines`, migration `20261214100000`, **not deployed, not loaded**)
+
+Tables `price_book_fx_rates` (dated, append-only; USD→SAR 3.75 seeded per DECISIONS 2026-12-14), `price_book_lines` (one per tender × item; family, mount, illuminated, face area from the two largest sides) and `price_book_line_prices` (supplier USD ex-works + selling SAR, per contractor/revision, traced to workbook/sheet/row). `price_book_fx()` returns NULL when no decision covers a currency. Exclusion trigger also refuses contractor suffixes (`AH26085-B`). RLS = cost readers + pricers; supplier sees zero (pgTAP `price_book_lines.test.sql`, 23).
+
+**Cleaning** (`scripts/price-book/clean-lib.ts`, 9 unit tests; `build.ts` writes `price-memory-extract/book/load.sql` + `report.json`, gitignored): drops lump sums, rows without USD, other-trade sheets (OM25014 PVT, OM25020 accessories/equipment, NI25008 civil), Marie/Projects copies already in a project folder (238), tender clones ≥80% identical (AH25062, NI25036), exact copies (7,406). FA26058 has no USD twin, so nothing to drop.
+
+**Loaded locally only:** 74,481 rows → **9,029 lines, 15,361 prices, 232 tenders; 2,992 sized (2,092 sized, per-unit, known family = the comparable pool); 2,400 dated from the register**; 0 excluded rows. Families: identification 3,314 · directional 1,112 · regulatory 991 · directory 419 · vehicular 361 · channel letters 279 · pylon 203 · informational 84 · other 2,266 (never family-matched). **Classification is SQL** (`price_book_size/_family/_mount/_illuminated/_uom_class`), so new RFQ lines use the same rules; the TS script only selects and deduplicates. Supplier is assumed COSUN (shortcut, commented).
+
+**Release (Mo approves each):** merge → `db push` (one migration, additive) → load: `bun scripts/price-book/build.ts price-memory-extract/out price-memory-extract/book`, then run `load.sql` against production (idempotent: deletes `origin='archive_2025_2026'` first). The 61 partial projects / 1,768 unread files are still not in it. Next: step 2, comparables function.
+
 ## 2026-12-14 — Release: #446, #447, #448 merged; the three migrations are APPLIED to production
 
 `20261212100000`, `20261212110000` and `20261212120000` were pushed to `lrfdtoexyeghrzynapyn` by Mo and verified read-only afterwards: `supabase migration list` shows all three remote; `price_book_excluded` 9 · `price_book_tenders` 100 · `price_book_submissions` 120; exclusion trigger present; `supplier_quotes.source` CHECK admits `agent_prefill`; `info_causes` and `pricing_assumption` columns exist. Entries below that say "not deployed" / "NOT APPLIED REMOTELY" are history. **Closed 2026-12-14:** `types.ts` regenerated from production (PR #452, typecheck clean); frontend deployed from `main` `04f7a94` (Cloudflare version `243532d3-bf89-4ec2-af6c-4faeca3b73f3`, previous `e2fe56b3-e4d6-426e-84b9-06b89a8ad4f2` — rollback: `wrangler rollback e2fe56b3…`), `verify` green (3547 tests) before deploy; `/`, `/approvals` 200, `/auth` 307. The FX decision for USD ex-works is made (DECISIONS 2026-12-14: fixed 3.75 SAR/USD stored as a dated value, quote date kept, no CNY re-basing), so step 1 of the RFQ pricer is unblocked.

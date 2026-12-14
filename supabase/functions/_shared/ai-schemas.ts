@@ -47,6 +47,8 @@ export const AGENT_KEYS = [
   "info_mail_triage",
   // 2026-11-19 image 27 — rough meeting notes into notes, decisions, actions.
   "meeting_notes_draft",
+  // 2026-12-14 RFQ pricer step 3 — judges historical comparables per BOQ line; never invents a figure.
+  "rfq_pricer",
 ] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
 
@@ -75,6 +77,8 @@ export const ENTITY_TYPES = [
   "my_email",
   // One message in the info@ mailbox — info_mail_triage, service calls only.
   "info_mail",
+  // The first BOQ line of an rfq_pricer chunk: one output per chunk, so chunks never supersede each other.
+  "boq_lines",
 ] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
@@ -699,6 +703,32 @@ export const DealCorrespondenceSummaryOutputSchema = z
   .strict();
 export type DealCorrespondenceSummaryOutput = z.infer<typeof DealCorrespondenceSummaryOutputSchema>;
 
+// rfq_pricer (2026-12-14) — per BOQ line, which of the comparables shown are
+// truly comparable (cited as "<boq_line_id>:<price_book_line_id>", so a
+// citation can only be one shown for that same line), and where in their band
+// the line sits. No figure: the price is computed from the cited rows by SQL.
+export const RfqPricerOutputSchema = z
+  .object({
+    lines: z
+      .array(
+        z
+          .object({
+            boq_line_id: z.string().uuid(),
+            verdict: z.enum(["use_band", "weak_evidence", "no_evidence"]),
+            position: z.enum(["low", "mid", "high"]).nullable(),
+            source_ids: z.array(z.string().regex(/^[0-9a-f-]{36}:[0-9a-f-]{36}$/)).max(5),
+            needs_supplier_quote: z.boolean(),
+            reason: z.string().min(1).max(400),
+          })
+          .strict(),
+      )
+      .max(5),
+    summary: z.string().min(1).max(600),
+    requires_human_review: z.literal(true),
+  })
+  .strict();
+export type RfqPricerOutput = z.infer<typeof RfqPricerOutputSchema>;
+
 // meeting_notes_draft (2026-11-19, Omar's image 27) — the salesperson's rough
 // notes from a meeting, organised for the meeting record. A draft the person
 // edits and saves; nothing is written by the orchestrator.
@@ -789,6 +819,7 @@ export const AGENT_OUTPUT_SCHEMAS = {
   daily_email_brief: DailyEmailBriefOutputSchema,
   info_mail_triage: InfoMailTriageOutputSchema,
   meeting_notes_draft: MeetingNotesDraftOutputSchema,
+  rfq_pricer: RfqPricerOutputSchema,
 } as const satisfies Record<AgentKey, z.ZodType>;
 
 export const AGENT_OUTPUT_TYPES = {
@@ -814,6 +845,7 @@ export const AGENT_OUTPUT_TYPES = {
   daily_email_brief: "recommendation",
   info_mail_triage: "staged_classification",
   meeting_notes_draft: "draft",
+  rfq_pricer: "recommendation",
 } as const satisfies Record<AgentKey, OutputType>;
 
 // ---------------------------------------------------------------------------
