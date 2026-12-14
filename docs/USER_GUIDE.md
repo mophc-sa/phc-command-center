@@ -1270,6 +1270,7 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - The archive is COSUN quotes from 2025 and 2026 only, priced in USD and converted at 3.75 SAR. Lines with no recognisable size or sign family (about two thirds of the archive) are never compared.
 - A line with a past selling price is rarer than one with a cost, so the selling range is often empty.
 - The scoreboard counts only prices approved after this ships; it starts empty. Won and lost are read from the deal today, so a deal won later moves its month's figures. Extraction accuracy, the share of lines complete at intake, and AI-versus-human corrections (named in the spec) are not counted yet.
+- **What the AI is shown:** before a line and its past lines go to the AI provider, any word that does not appear in at least 8 past tenders is replaced by "…", so project, building and client names stay in-house. Sizes, numbers and units are kept. Arabic text is mostly removed for now, because the archive rarely repeats Arabic words.
 
 ### Sales definitions (2026-11-18, Omar's CRM review)
 

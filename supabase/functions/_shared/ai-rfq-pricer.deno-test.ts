@@ -13,7 +13,7 @@ import { buildRfqPricerPrompt } from "./ai-prompts.ts";
 type Row = Record<string, unknown>;
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-function fakeDb(lines: Row[], comparablesFor: (family: string) => Row[]) {
+function fakeDb(lines: Row[], comparablesFor: (family: string) => Row[], redact: (texts: (string | null)[]) => unknown = (t) => t) {
   const calls: string[] = [];
   const chain = (result: unknown) => {
     const c: Record<string, unknown> = {};
@@ -30,6 +30,10 @@ function fakeDb(lines: Row[], comparablesFor: (family: string) => Row[]) {
     },
     rpc: (fn: string, args: Row) => {
       calls.push(fn);
+      if (fn === "price_book_redact") {
+        const out = redact(args._texts as (string | null)[]);
+        return { throwOnError: () => (out instanceof Error ? Promise.reject(out) : Promise.resolve({ data: out })) };
+      }
       const result = fn === "price_book_boq_line_attributes"
         ? [{ family: String(lines.find((l) => l.id === args._boq_line_id)?.sign_type), mount: "wall", illuminated: false, face_area_m2: 0.06, uom_class: "each" }]
         : comparablesFor(String(args._family));
@@ -81,7 +85,7 @@ Deno.test("an unclassified line gets no comparables and no price-book query", as
   assert(r.ok);
   if (!r.ok) return;
   assertEquals(JSON.parse(r.contextText).lines[0].comparables, []);
-  assertEquals(calls, ["price_book_boq_line_attributes"]);
+  assertEquals(calls, ["price_book_boq_line_attributes", "price_book_redact"]);
 });
 
 Deno.test("five lines with five long comparables each still fit the budget", async () => {
@@ -111,4 +115,26 @@ Deno.test("the output cannot carry a figure, and always needs a human", () => {
   assert(!RfqPricerOutputSchema.safeParse({ ...ok, requires_human_review: false }).success);
   assert(!RfqPricerOutputSchema.safeParse({ ...ok, lines: [{ ...ok.lines[0], source_ids: ["FA26034"] }] }).success);
   assert(buildRfqPricerPrompt("{}").systemPrompt.includes("Do NOT state any price"));
+});
+
+Deno.test("only the database's redacted text reaches the model", async () => {
+  const named = { ...line(1), description: "Room sign for Kingdom Tower lobby" };
+  const nameComps = (): Row[] => [{ line_id: uuid(2000), description: "Room ID sign, Riyadh Season Boulevard", quote_year: 2026, area_ratio: 1, scaled_rate_usd: 12 }];
+  const { db, calls } = fakeDb([named], nameComps, (t) => t.map((x) => (x == null ? null : x.replace(/Kingdom Tower|Riyadh Season Boulevard/g, "…"))));
+  const res = await loadRfqPricerContext(db as never, "boq_lines", uuid(1));
+  assert(res.ok);
+  if (!res.ok) return;
+  assertEquals(calls.filter((c) => c === "price_book_redact").length, 1, "one redaction call per chunk");
+  assert(!res.contextText.includes("Kingdom Tower") && !res.contextText.includes("Riyadh Season"));
+  assert(res.contextText.includes("Room sign for … lobby"));
+});
+
+Deno.test("a failed redaction sends nothing", async () => {
+  const { db } = fakeDb([line(1)], () => comps(1), () => new Error("db down"));
+  let threw = false;
+  try { await loadRfqPricerContext(db as never, "boq_lines", uuid(1)); } catch { threw = true; }
+  assert(threw);
+  const { db: short } = fakeDb([line(1)], () => comps(1), () => ["only one"]);
+  const res = await loadRfqPricerContext(short as never, "boq_lines", uuid(1));
+  assertEquals(res.ok, false);
 });
