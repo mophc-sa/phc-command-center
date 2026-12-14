@@ -1,5 +1,13 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — RFQ pricer step 2: comparables and band (branch `feat/price-book-comparables` on step 1, migration `20261214110000`, **not deployed**)
+
+`price_book_comparables(family, mount, illuminated, face_area, …)`: same family (never `other`), UoM class, illumination, mounting equal or unknown, same supplier, face area ×0.8–1.25, quote year within 2 years (default) and not after `_on`; **one line per tender** (closest area, then newest); rate = line median over its prices × target/comparable area. `price_book_band(…)`: tenders, newest/oldest year, cited `line_ids`, cost low/mid/high in USD and SAR at the dated rate (raises when no FX decision covers `_on`), selling low/mid/high where the archive had a selling rate. `price_book_boq_line_attributes(boq_line_id)` classifies a new RFQ line with the archive's rules; `install_type` and the illumination column win over the text. All SECURITY INVOKER under the caller's RLS (supplier gets nothing). pgTAP `price_book_comparables.test.sql` 16.
+
+**Held-out measurement (local, 2026 lines vs ≤2025 history, own tender excluded):** 419 test lines · 386 get a band · actual inside band **52%** · within ±15% of mid **18%** (22% with 3+ tenders) · within ±30% 40%. Matches the design's 21%. Far below the promotion bar (80%), so the band is evidence for Kalas, never a pre-fill.
+
+**Known gap:** a BOQ line whose text names no family (`P-01 Main entrance sign`) classifies as `other` and gets no comparables.
+
 ## 2026-12-14 — RFQ pricer step 1: price-book lines (branch `feat/price-book-lines`, migration `20261214100000`, **not deployed, not loaded**)
 
 Tables `price_book_fx_rates` (dated, append-only; USD→SAR 3.75 seeded per DECISIONS 2026-12-14), `price_book_lines` (one per tender × item; family, mount, illuminated, face area from the two largest sides) and `price_book_line_prices` (supplier USD ex-works + selling SAR, per contractor/revision, traced to workbook/sheet/row). `price_book_fx()` returns NULL when no decision covers a currency. Exclusion trigger also refuses contractor suffixes (`AH26085-B`). RLS = cost readers + pricers; supplier sees zero (pgTAP `price_book_lines.test.sql`, 23).
