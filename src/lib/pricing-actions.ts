@@ -286,6 +286,21 @@ const GRID_COLUMNS =
 export const listSellingGrid = (fileId: string) =>
   rows<GridRow>(db.from("pricing_selling_grid").select(GRID_COLUMNS).eq("file_id", fileId).order("line_number", { ascending: true, nullsFirst: false }));
 
+/** The identical line in another contractor's file for the same project (quote group). */
+export type VariantLineRow = {
+  boq_line_id: string;
+  other_file_id: string;
+  other_opportunity_id: string;
+  other_project: string | null;
+  other_state: string;
+  other_line_number: number | null;
+  supplier_unit_sar: number | null;
+  selling_unit_sar: number | null;
+  currency_mismatch: boolean;
+};
+export const listVariantLines = (fileId: string) =>
+  call<VariantLineRow[] | null>("pricing_file_variant_lines", { _file_id: fileId }).then((r) => r ?? []);
+
 export type TotalsRow = {
   file_id: string;
   line_count: number;

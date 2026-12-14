@@ -1,8 +1,12 @@
 # CHANGELOG — PHC Command Center
 
-## 2026-12-14 — Historical comparables, AI review and the scoreboard are live
+## 2026-12-14 — Historical comparables, AI review and the scoreboard are live; so are same lines in other contractors' files
 
 The price book (COSUN 2025–2026 archive, 9,029 lines from 232 tenders) is in production. Pricers and cost readers see historical comparables on Cost review, can run *Review with AI* (names are removed before anything reaches the AI provider), and Pricing settings shows the scoreboard, which fills as prices are approved.
+
+## 2026-12-14 — Same lines in other contractors' files (branch `feat/contractor-variant-lines`, not deployed)
+
+A project quoted to several contractors is one deal per contractor. On a pricing file's Cost review tab, the lines identical to a line in another contractor's file for the same project now show that file's supplier and selling price per unit, flagged when the supplier price differs. `pricing_file_variant_lines(_file_id)`, cost readers only (through the selling grid). Needs migration `20261214140000`.
 
 ## 2026-12-14 — Price-book scoreboard (branch `feat/price-book-scoreboard`, not deployed)
 

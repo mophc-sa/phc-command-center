@@ -224,6 +224,8 @@ insert into sw_allow (fn, why, kind) values
   ('public.parse_historical_sales_code(text)', 'Pure: parses its argument.', 'answers'),
   ('public.project_number_denied_message()', 'Static: a fixed message.', 'answers'),
   ('public.riyadh_date(timestamp with time zone)', 'Pure: a date from its argument.', 'answers'),
+  ('public._boq_line_match_key(text,text,text)', 'Pure: a match key normalised from its arguments.', 'answers'),
+  ('public._opportunity_quote_group(uuid,jsonb)', 'Pure: reads a uuid out of its jsonb argument.', 'answers'),
   ('public.price_book_family(text)', 'Pure: a sign family read from its text argument.', 'answers'),
   ('public.price_book_mount(text)', 'Pure: a mounting read from its text argument.', 'answers'),
   ('public.price_book_size(text,numeric,numeric,numeric)', 'Pure: sides parsed from its arguments.', 'answers'),
