@@ -31,6 +31,8 @@ GRANT ALL ON public.price_book_decisions TO service_role;
 -- Written only by the capture trigger below; nobody types a decision.
 CREATE POLICY price_book_decisions_read ON public.price_book_decisions FOR SELECT TO authenticated
   USING (public.can_read_commercial_cost((SELECT auth.uid())) OR public.is_pricer((SELECT auth.uid())));
+CREATE POLICY audit_session_boundary ON public.price_book_decisions AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((SELECT public.has_app_access(auth.uid()))) WITH CHECK ((SELECT public.has_app_access(auth.uid())));
 
 -- Runs as the approver (finance), who reads both the grid and the price book.
 -- shortcut: an approval by a user who cannot read cost (or by the service role)
