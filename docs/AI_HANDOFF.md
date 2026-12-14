@@ -1,5 +1,11 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — RFQ pricer step 4: comparables panel (branch `feat/rfq-pricer-ui` on step 3, migration `20261214120000`, **not deployed**)
+
+`price_book_revision_bands(_revision_id)` returns every line of a revision in chunk order with its attributes, cost and selling band (SAR) and up to 5 comparables, in one call. Evidence is withheld (NULLs, empty comparables) unless `can_read_commercial_cost` or `is_pricer`; the band functions run behind a gating subquery with `OFFSET 0` because a LATERAL set-returning call otherwise runs before the WHERE (and raised for non-readers). pgTAP `price_book_revision_bands.test.sql` (6). Frontend: `src/lib/price-book.ts` (+8 tests) and `HistoricalComparablesPanel` on CostReviewTab: supplier unit vs cost band, selling unit (`selling_price / quantity`; selling_price is a line total) vs selling band, AI verdict per line from `getLatestAgentOutput('boq_lines', chunkStart, 'rfq_pricer')`, *Review with AI* runs chunks in order. Capturing Kalas's figure and the supplier's at decision time moved to step 5.
+
+**Release order:** db push 20261214100000 → 110000 → 120000, load `price-memory-extract/book/load.sql`, deploy `ai-orchestrator`, then the frontend. Each with Mo's approval.
+
 ## 2026-12-14 — RFQ pricer step 3: `rfq_pricer` agent (branch `feat/rfq-pricer-agent` on step 2, **no migration, function not deployed**)
 
 One registry entry in `ai-orchestrator` (schema, prompt, guardrails, loader in `_shared`). Entity `boq_lines` = a chunk's first line, chunk = 5 lines, because the orchestrator keeps one pending output per (agent, entity, requester) and a per-file entity would let each chunk supersede the last. Context: each line's text/size/material/mounting/illumination/qty, its SQL attributes, and up to 5 comparables (description excerpt, year, area ratio, scaled USD cost) — **no tender codes**. Output per line: verdict (`use_band`/`weak_evidence`/`no_evidence`), position (low/mid/high), cited `source_ids`, `needs_supplier_quote`, reason; **no price field at all** (strict schema), `requires_human_review: true`. Citation ids are `<boq_line_id>:<price_book_line_id>` so the existing `stripUncitedSources` enforces per-line citation. Access by `is_pricer`/`can_read_commercial_cost` RPC. Deno tests `ai-rfq-pricer.deno-test.ts` (7); suite 151.

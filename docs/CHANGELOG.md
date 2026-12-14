@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — Historical comparables on Cost review (branch `feat/rfq-pricer-ui`, not deployed)
+
+On a pricing file's Cost review tab, people who can see cost get a panel under the supplier prices: per line, the low–middle–high supplier cost per unit from similar past lines (SAR), how many tenders back it and the newest year, a flag when the supplier price or the selling price falls outside the range, and the past lines themselves. *Review with AI* runs the pricing assistant five lines at a time and shows its verdict, whether a supplier quote is needed, and the cost implied by the lines it cited. Needs migration `20261214120000` (on top of the two price-book migrations) and the archive load; until then every line shows *No evidence*.
+
 ## 2026-12-14 — AI pricing assistant agent (branch `feat/rfq-pricer-agent`, not deployed)
 
 Nothing visible yet. A new AI agent reads five BOQ lines at a time with their historical comparables and says, per line, which past lines really match, where the line sits in their range, and whether it needs a supplier quote. It never states a price: the figure is computed from the past lines it cites, and every citation is checked against what it was shown for that line.

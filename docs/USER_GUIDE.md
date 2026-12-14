@@ -790,6 +790,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
    - **Quote check** *(2026-11-12)*: when the supplier's prices arrive, the system checks every line and tells Zayed how many need attention. At the top of the tab it lists them: no price, the price with the screen missing, a quantity different from the BOQ, or a spec difference the supplier wrote. *Return these lines to the supplier* ticks the lines the supplier must fix and writes the message (line numbers and sign types, English and Arabic); read it before sending. A written spec difference is Zayed's call: accept it, or return the line. Nothing goes to the supplier by itself.
    - Zayed can **send lines back to the supplier**. If the supplier answered through the portal, tick the lines that go back, give a new reply-by date, the reason (a cost note: sales and the supplier do not see it) and, if you want, a message the supplier sees. Only those lines reopen in the portal; the others keep their prices.
    - Kalas presses **Start the selling price**.
+   - **Historical comparables** *(2026-12-14, not live yet)*: under the supplier prices, each line shows what similar lines cost in our past tenders: the same sign family and mounting, a face area within ±25%, at most two years old, one line per tender. You see the low, middle and high supplier cost per unit in SAR, how many tenders and the newest year, and the line's supplier price with *Above the range* / *Below the range* when it falls outside. The selling price per unit is set against what we sold similar lines for. *Comparables* opens the past lines. **Review with AI** asks the assistant which past lines really match and where this line sits among them; it gives *Good evidence*, *Weak evidence* or *No evidence*, *Needs a supplier quote*, and the cost implied by the lines it chose. It never states a price of its own. This is evidence for Zayed and Kalas, not a price: on 2026 lines about one in five fell within ±15% of the middle. Only people who can see cost see it.
 4. **Selling price (Kalas sets it; Zayed sets the cost choices).**
    - Logistics inputs: containers, inland delivery, clearing agent, overhead %, cinema project. Line choices and these inputs need cost access: a delegate of Kalas who cannot see cost cannot set them.
    - Extras belong to the round (the BOQ revision): accept each suggestion (with its quantity and rate) or dismiss it with a reason, and add any catalog item by hand.
@@ -1262,6 +1263,12 @@ A project now has a responsible salesperson, shown at the top of the project pag
   follow-up only appeared as an Action Center item.
 
 ## 10. Current limitations
+
+### Historical comparables (2026-12-14)
+
+- **Not live.** It needs migrations `20261214100000`, `20261214110000` and `20261214120000`, the archive loaded into the price book, and the `ai-orchestrator` function deployed. Until then the panel shows *No evidence* on every line.
+- The archive is COSUN quotes from 2025 and 2026 only, priced in USD and converted at 3.75 SAR. Lines with no recognisable size or sign family (about two thirds of the archive) are never compared.
+- A line with a past selling price is rarer than one with a cost, so the selling range is often empty.
 
 ### Sales definitions (2026-11-18, Omar's CRM review)
 
@@ -1979,5 +1986,5 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-12 · intake gate: countable reasons, unverified document state, pricing assumption, overdue chase (branch feat/intake-gate-completions) · previous: search by sales code, 2026-12-06 -->
+<!-- last reviewed 2026-12-14 · historical comparables on Cost review (branch feat/rfq-pricer-ui) · previous: intake gate completions, 2026-12-12 -->
 
