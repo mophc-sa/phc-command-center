@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — AI pricing assistant agent (branch `feat/rfq-pricer-agent`, not deployed)
+
+Nothing visible yet. A new AI agent reads five BOQ lines at a time with their historical comparables and says, per line, which past lines really match, where the line sits in their range, and whether it needs a supplier quote. It never states a price: the figure is computed from the past lines it cites, and every citation is checked against what it was shown for that line.
+
 ## 2026-12-14 — Historical comparables for an RFQ line (branch `feat/price-book-comparables`, migration `20261214110000`, not deployed)
 
 Nothing visible yet. For a BOQ line, the database can now return up to five similar lines from past tenders (one per tender, same family and mounting, similar face area, at most two years old), each cited by row, and a low/middle/high band in USD and SAR. Tested on 2026 lines against 2025 history: 18% land within ±15% of the middle, so it is evidence for the pricer, not a price.
