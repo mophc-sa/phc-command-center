@@ -60,7 +60,7 @@ insert into public.price_book_line_prices (line_id, contractor, source_path, rat
 values ('7e100000-0000-0000-0000-000000000001','ACC','x.xlsx',15,350),
        ('7e100000-0000-0000-0000-000000000001','ALSAAD','x.xlsx',16,360);
 
-select is((select face_area_m2 from public.price_book_lines where tender_code = 'FA26034'), 0.06::numeric,
+select is((select face_area_m2 from public.price_book_lines where id = '7e100000-0000-0000-0000-000000000001'), 0.06::numeric,
   'Face area is derived from the two sides');
 
 select throws_like($$ insert into public.price_book_lines (tender_code, item_key, description, family, mount, illuminated,
@@ -78,7 +78,7 @@ select throws_ok($$ insert into public.price_book_lines (tender_code, item_key, 
 -- ---- Who can read it ---------------------------------------------------------
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"7e000000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}',true);
-select is((select count(*)::int from public.price_book_line_prices), 2, 'A pricer reads the prices');
+select is((select count(*)::int from public.price_book_line_prices where line_id = '7e100000-0000-0000-0000-000000000001'), 2, 'A pricer reads the prices');
 
 select set_config('request.jwt.claims','{"sub":"7e000000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}',true);
 select is((select count(*)::int from public.price_book_lines) + (select count(*)::int from public.price_book_line_prices), 0,
