@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — Same lines in other contractors' files (branch `feat/contractor-variant-lines`, not deployed)
+
+A project quoted to several contractors is one deal per contractor. On a pricing file's Cost review tab, the lines identical to a line in another contractor's file for the same project now show that file's supplier and selling price per unit, flagged when the supplier price differs. `pricing_file_variant_lines(_file_id)`, cost readers only (through the selling grid). Needs migration `20261214140000`.
+
 ## 2026-12-14 — Price-book scoreboard (branch `feat/price-book-scoreboard`, not deployed)
 
 When finance approves a pricing file's price, each line's supplier unit cost, the GM's unit selling price and the historical range shown at that moment are kept (`price_book_decisions`). A failure there (for example no exchange rate) never blocks the approval. Pricing settings gains *How good is the band?*: per month and sign family, the share of supplier prices inside the range and within ±15% of its middle, the median bias, selling inside the range, files won and lost, and hours to price; plus the promotion rule per family (100 lines, 10 deals, 80% within ±15%, bias within ±5%). Needs migration `20261214130000`.

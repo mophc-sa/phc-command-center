@@ -789,6 +789,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
    - Zayed chooses the normal or the with-screen price, and can correct a line's install type.
    - **Quote check** *(2026-11-12)*: when the supplier's prices arrive, the system checks every line and tells Zayed how many need attention. At the top of the tab it lists them: no price, the price with the screen missing, a quantity different from the BOQ, or a spec difference the supplier wrote. *Return these lines to the supplier* ticks the lines the supplier must fix and writes the message (line numbers and sign types, English and Arabic); read it before sending. A written spec difference is Zayed's call: accept it, or return the line. Nothing goes to the supplier by itself.
    - Zayed can **send lines back to the supplier**. If the supplier answered through the portal, tick the lines that go back, give a new reply-by date, the reason (a cost note: sales and the supplier do not see it) and, if you want, a message the supplier sees. Only those lines reopen in the portal; the others keep their prices.
+   - **Same lines in other contractors' files** *(2026-12-14)*: when the project is also quoted to another contractor (the deals linked in the master list as one project), the tab lists our lines that match theirs (same sign type, description and size, ignoring case and spacing), with the other file's supplier price and selling price per unit, and *Different* when the supplier priced the same item differently. Open their file from the name. One supplier ask and one price for the same item. It appears only when there is a match.
    - Kalas presses **Start the selling price**.
    - **Historical comparables** *(2026-12-14, not live yet)*: under the supplier prices, each line shows what similar lines cost in our past tenders: the same sign family and mounting, a face area within ±25%, at most two years old, one line per tender. You see the low, middle and high supplier cost per unit in SAR, how many tenders and the newest year, and the line's supplier price with *Above the range* / *Below the range* when it falls outside. The selling price per unit is set against what we sold similar lines for. *Comparables* opens the past lines. **Review with AI** asks the assistant which past lines really match and where this line sits among them; it gives *Good evidence*, *Weak evidence* or *No evidence*, *Needs a supplier quote*, and the cost implied by the lines it chose. It never states a price of its own. This is evidence for Zayed and Kalas, not a price: on 2026 lines about one in five fell within ±15% of the middle. Only people who can see cost see it.
 4. **Selling price (Kalas sets it; Zayed sets the cost choices).**
@@ -1263,6 +1264,12 @@ A project now has a responsible salesperson, shown at the top of the project pag
   follow-up only appeared as an Action Center item.
 
 ## 10. Current limitations
+
+### Same lines in other contractors' files (2026-12-14)
+
+- Only deals linked as one project (the master list's *value counted on*, or *another contractor's quote* when a deal is created) are compared. Two deals for the same project that are not linked are not.
+- A line matches only on the same sign type plus the same description or size. A line with a sign type and nothing else matches nothing. A reworded description does not match.
+- Needs migration `20261214140000`.
 
 ### Historical comparables (2026-12-14)
 
@@ -1988,4 +1995,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-14 · price-book scoreboard in Pricing settings (branch feat/price-book-scoreboard) · previous: historical comparables on Cost review, 2026-12-14 -->
+<!-- last reviewed 2026-12-14 · same lines in other contractors' files on Cost review (branch feat/contractor-variant-lines) · previous: price-book scoreboard, 2026-12-14 -->
