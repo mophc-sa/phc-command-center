@@ -16,6 +16,10 @@ Nothing visible yet. For a BOQ line, the database can now return up to five simi
 
 Nothing visible yet. The archive's supplier costs (USD ex-works) get their own tables, with the 3.75 SAR exchange rate stored as a dated decision. A cleaning script turns the 74,481 extracted rows into 9,029 deduplicated lines from 232 tenders; it ran on a local database only. Readable by pricers and cost readers; a supplier sees nothing.
 
+## 2026-12-14 — Clarification email draft (branch `feat/intake-clarification-draft`)
+
+A request sent back as *Need Information* shows, under its details, a ready clarification email for the client: the reviewer's items (or the gate's missing items when none were typed), the project and RFQ reference, the due date, in English or Arabic. The requester copies and sends it. No database change.
+
 ## 2026-12-14 — Intake review chips and the Need Information dialog are live
 
 Frontend deployed from `main` `04f7a94`: the intake review reasons (#447) now show in the approvals inbox. Generated database types refreshed (PR #452). Decided: supplier costs in US dollars convert to riyals at the fixed 3.75 rate, with the quote date kept.

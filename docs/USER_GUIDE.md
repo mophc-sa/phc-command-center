@@ -291,7 +291,7 @@ them alone is enough — they do not both have to sign.
 | Decision | What happens |
 |---|---|
 | **Approve for Pricing** | Exactly what used to happen on save: a JIH request becomes an opportunity with its RFQ; a tender goes to the Tender board. |
-| **Need Information** | Comes back to you with what is missing, who owes it, and by when. Fix it and press **Resubmit** — you do not need a manager to hand it back. |
+| **Need Information** | Comes back to you with what is missing, who owes it, and by when. Open the row: under the details is a **clarification email for the client** *(2026-12-14)*, written from the reviewer's items (or, if none were typed, from what the request is missing) with the due date, in the language you are using. Read it, copy it and send it from your own email; the system sends nothing. Fix it and press **Resubmit** — you do not need a manager to hand it back. |
 | **Monitor** | Real, but nothing to do yet. It stays visible and out of the pipeline. |
 | **Reject** | Closed, with a reason. The reason is required. |
 
@@ -1226,7 +1226,7 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - **Nothing ticks the document boxes for you.** BOQ, drawings and specs stay *not checked* (the dashed chip) until a reviewer says so; the system does not look inside the attached files to decide.
 - **The reason boxes on Need Information cover three items only** — BOQ, drawings, specs. Anything else goes in the prose box and is not counted in the stall reasons.
 - **The Approvals page asks for the pricing assumption but does not insist.** Approve an intake there with no BOQ and no assumption and the save is refused with an error; the review queue (Intake) asks for it properly before saving. Approve from Intake when the BOQ is missing.
-- **The overdue chase is internal.** When a Need Information request passes its date with no reply, the flag and the bell go to the person we asked — the client is not contacted by the system.
+- **The overdue chase is internal.** When a Need Information request passes its date with no reply, the flag and the bell go to the person we asked — the client is not contacted by the system. The clarification email is a draft you copy; nobody sends it for you.
 
 ### KPI definitions and Riyadh day (2026-11-16)
 
@@ -1989,3 +1989,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
 <!-- last reviewed 2026-12-14 · historical comparables on Cost review (branch feat/rfq-pricer-ui) · previous: intake gate completions, 2026-12-12 -->
 
+<!-- last reviewed 2026-12-14 · clarification email draft on Need Information (branch feat/intake-clarification-draft) · previous: intake gate completions, 2026-12-12 -->
