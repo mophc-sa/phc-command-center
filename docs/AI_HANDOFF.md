@@ -1,5 +1,51 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — The full-archive extraction pass is DONE (2025 + 2026); second pass and the matcher decision are open (branch `feat/price-book-register-2026`, last commit `dcd0214`, **nothing from this pass is committed**)
+
+**Mo overrode the sampling approach** and asked for the whole 2025–2026 pricing history — every line, table, file, revision, material and price — skipping nothing but the nine excluded projects. This pass is the measurement that tells us whether the auto-pricing goal survives; it is **not** stage 2 as designed. Nothing from it is in the database, by design.
+
+**Where it lives:** `price-memory-extract/` (**gitignored**, local to Mo's machine). `SPEC.md` is the contract every agent followed; `inventory/folders-2025.txt` (152 coded entries + 4 irregular; `x ` marks the excluded) and `folders-2026.txt` are the folder lists; `report.py` merges every `out/*.jsonl` shard — run `python3 -I price-memory-extract/report.py`. Caveats in `report.py`: `expected` still reads only the 2026 inventory (it prints "310/97"), "files read" actually counts file records, and the cluster key is the full normalised description + dimension text (very strict).
+
+**How it was run:** read-only subagents, one shard each, hand-reading every workbook through the M365 connector — **no parser or converter** (a generic parser silently mangles these irregular sheets; this is why shard `b` was stopped once). 2026: shards `a`–`h`, 97 projects. 2025: shards `n1`–`n14` over 154 in-scope entries (`Marie/` and `Projects/` handled as irregular folders). Progress was appended per project, so the three 5-hour usage-limit stops and one network outage lost nothing. The 2025 wave ran on Sonnet 5.5, 2026 on Opus; quality was not compared. Several shards took shortcuts against "skip nothing" (hidden sheets, per-location rows collapsed to type rows, unpriced BOQs recorded as `lines:0`); each was overruled and re-run, the brief tightened from `n10` on.
+
+**Merged result (all shards, shard hand-backs not independently re-verified):** 74,481 rows · dimension in text **25.5%** (18,969) · of rows carrying a rate, **32.8%** have a dimension (7,640 of 23,308) · lump sums 2.6% · material stated 13.0% · USD ex-work 32.0% · 61 projects marked partial · **1,768 files unread** (too large, zip/rar, `.xls`/`.xlsb`, image-only PDFs, corrupt workbooks, connector-truncated sheets).
+
+**What it says about reuse:**
+- Strict key (full description + dimension): 3,878 clusters, **0 in 3+ distinct tenders.**
+- Dimension-only key: 1,945 keys, 211 in 2+ tenders, 36 in 3+ — **but not trustworthy yet**: bare numbers ("200", "300", "100") are not dimensions and pollute the key (spread ×19,895 for "200"). Genuine sizes are tight (3000×800×250 ×1.05; 600×900 ×1.26; 450×600 ×1.25). The key must drop single-number "dimensions" and be re-measured before any figure is quoted.
+- 107 of 243 projects with priced SAR rows have **zero** sized rows; 93 have ≥50%. Dimension coverage is bimodal by estimator/workbook. Sizes usually live in drawings or inside rate formulas, not in the BOQ.
+- Unpriced rows name their own cause verbatim ("missing dimensions", "missing drawings", "pls supply the size") — direct support for the intake gate.
+- Conclusion for the goal: history-based auto-fill will cover a **small, size-annotated slice**; the intake gate is the better-supported capability. This is a reading of the numbers, not yet a decision.
+
+**Findings the merge must handle** (all recorded as seen, none fixed): wrong-project / misnamed files in many shards (a file's own project reference must be checked against its folder); printed totals that don't reconcile (formula ranges, double counts, SAR-headed columns holding USD, AED/EUR); `Marie/` and `Projects/` hold copies of project-folder files (duplicates matched by name/size, not re-read); `OM25019` "Bill Nr 2K" duplicates the Turtle Bay BOQ, `FA26058` Tabuk is an unchanged copy of Abqiq (count once); `FA26036` sizes are W×D×H and its second rate column headed SAR holds US$; hidden whole-project / other-trade sheets (`OM25014` PVT pivot, `NI25008` civil, `OM25020` AED) must be excluded; `status` vocabulary differs per shard (`done`/`partial`/`read`/`complete`). Price paths are often target-total repricing, not cost-built (`FA25097`: SAR 4.48M → 2.59M → 2.88M → 2.30M by cutting rates ~20%; `OM26028` −42%, `AB25170` −50% at one revision) — rates there are not a cost reference. Only fixed multiplier found anywhere: `FA26084` to-sales is exactly 2.00× internal.
+
+**Open, in order:**
+1. Clean the match key and re-measure (local, no agents).
+2. Second pass over the 61 partial projects and the 1,768 unread files — **not started; needs Mo's go-ahead.** Long sheets the connector truncates at ~1,250 rows (`OM25014` Internal Signage ~10,298 rows, `NI25008` rows 435–787, `FA26102` Etimad bills, `AH25062`, `FA25142`) can only be captured from a **downloaded** file — Mo's decision, an action on his OneDrive data. Rule to rule on: shard `b` (2026) skipped whole-bill client forms for other trades and gave exact twins `lines:0`.
+3. Reconcile `price_book_submissions` against the folder tree (`FA26034` has five contractor folders, the register four) and decide whether to read the 2025 register (`Project List.xlsx`, never read).
+4. Merge hygiene listed above; then the stage-2 schema if the numbers justify it.
+
+**Memory tooling note:** claude-mem was signed out 2026-12-12 18:11Z to 2026-12-14 ~07:20Z, so this pass's session was **not** recorded there — these project files are the only record. It is working again.
+
+## 2026-12-12 — Price memory stage 1, part 3: the 2026 register (branch `feat/price-book-register-2026` on top of part 2, commit `eed6293`, **not deployed**)
+
+`20261212120000_price_book_register_2026.sql` turns `PHC DATA/2026/Project List.xlsx` (sheet "2026", read 2026-12-12) into `price_book_tenders` + `price_book_submissions`: **100 tender codes and 120 (code × main contractor) rows**, with each row's workflow dates. The arithmetic: 102 register rows, minus the 4 excluded, plus the 2 that reuse a serial under a second owner prefix.
+
+**Three facts in the register decided the schema, and a later ingest will hit all three again.**
+- **The serial is not unique.** `FA26033`/`OM26033` and `AB26094`/`FA26094` each share one across owner prefixes. The key is the full code; `serial` is indexed with `year` for lookups and carries a comment saying so.
+- **The unit of record is (code × contractor).** Ten of 102 projects were quoted to 2–5 main contractors at once (`FA26088` has five). `variant_index` 0 is the register's own row; 1..n are its sub-rows. One approved price per quotation already forbids folding them into one record, so these become N pricing files later, and their spread is a contractor factor, never N pieces of evidence.
+- **The year comes from the register, not the folder** (`OM24189` sits under 2025).
+
+**The exclusion is enforced, not omitted.** Mo named nine projects on 2026-12-12 to be treated as non-existent. `price_book_excluded` holds all nine — four inside the 2026 register (`OM26020`, `AH26025`, `OM26075-FA`, `AH26085`), four older codes (`AB25096`, `AN23149-FA`, `BA24127`, `OM25167`) and one with no code at all (*Khobar Office Villa (Jadeite)*) — and `trg_price_book_tenders_excluded` refuses the code on insert. **If you ingest 2025, or re-read 2026, you do not need to remember the list: the database does.** Register rows 20, 25, 75 and 85 are missing for this reason and no other.
+
+**Read access is the pricing loop's, not the pipeline's** — `can_read_commercial_cost() OR is_pricer()` — because the register names every competitor PHC quoted. A test asserts the supplier role sees zero rows.
+
+**Not built, and a reader will look for it:** no file manifest, no folder crawl, no prices. `price_book_lines` and `price_book_line_prices` (design §6) come with the extraction pass, stage 2. The register is the spine they hang off.
+
+The ingest is replayable (`ON CONFLICT DO NOTHING`), and the generator that produced the INSERT block is not in the repo — a correction is a new migration, not an edit to this one.
+
+Checks: `price_book_register_2026.test.sql` **13/13**, all 65 pgTAP files pass. No TypeScript touched. No user flow or page changes, so `docs/USER_GUIDE.md` is untouched by design. Migration carries `NOT APPLIED REMOTELY`. (A note on part 2's entry below: it says "all 65 pgTAP files" when the suite was 64 at that moment — this part's test is the 65th.)
+
 ## 2026-12-12 — Price memory stage 1, part 2: the intake gate's four completions (branch `feat/intake-gate-completions` on top of part 1, commit `0911ae7`, **not deployed**)
 
 **Everything named in part 1's finding is now closed**, in `20261212110000_intake_gate_causes_and_escalation.sql` plus the four screens that feed it:
