@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — Price book tables for the RFQ pricer (branch `feat/price-book-lines`, migration `20261214100000`, not deployed)
+
+Nothing visible yet. The archive's supplier costs (USD ex-works) get their own tables, with the 3.75 SAR exchange rate stored as a dated decision. A cleaning script turns the 74,481 extracted rows into 8,945 deduplicated lines from 232 tenders; it ran on a local database only. Readable by pricers and cost readers; a supplier sees nothing.
+
 ## 2026-12-14 — Intake review chips and the Need Information dialog are live
 
 Frontend deployed from `main` `04f7a94`: the intake review reasons (#447) now show in the approvals inbox. Generated database types refreshed (PR #452). Decided: supplier costs in US dollars convert to riyals at the fixed 3.75 rate, with the quote date kept.
