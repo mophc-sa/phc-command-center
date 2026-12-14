@@ -1,5 +1,11 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-14 — RFQ pricer step 5: learning loop and scoreboard (branch `feat/price-book-scoreboard` on step 4, migration `20261214130000`, **not deployed**)
+
+Trigger `internal_prices_zzzz_price_book_capture` (AFTER UPDATE OF status, to `gm_approved`) writes `price_book_decisions` per line from `pricing_selling_grid` (supplier unit = materials/qty, so the screen price when chosen), `pricing_file_lines.built_selling_price`/qty and `price_book_revision_bands`. Runs as the approver: a non-cost approver captures nothing (shortcut comment). Wrapped in an exception block, so a failure is a WARNING and the approval stands; pgTAP proves it with no FX rate. Table: SELECT for cost readers/pricers, no write grants. `price_book_scoreboard(_months)` and `price_book_promotion(_months)` are INVOKER; the panel is `PriceBookScoreboard` on `/pricing/settings`. pgTAP `price_book_decisions.test.sql` (12). Not built: extraction accuracy, intake completeness and AI-vs-human corrections from the spec's scoreboard list.
+
+Also fixed on #453 and merged forward: `price_book_lines.test.sql` picked its fixture by tender code and counted all prices, which broke with the archive loaded locally.
+
 ## 2026-12-14 — rfq_pricer redaction (on `feat/rfq-pricer-agent`, migration `20261214115000`)
 
 Mo decided "strip names first" for the NDA question. `price_book_vocabulary` (materialized: words in ≥8 distinct tenders' descriptions) and `price_book_redact(text[])` (SECURITY DEFINER, service_role only). The loader sends all free text through it in one call per chunk; an rpc error throws and a length mismatch returns AI_INPUT_INVALID, so nothing raw is sent. `load.sql` ends with `REFRESH MATERIALIZED VIEW public.price_book_vocabulary`; before the load only numbers pass. Locally 402 words qualify. Arabic is mostly removed (archive rarely repeats it). pgTAP `price_book_redaction.test.sql` (7), Deno +2 (153).

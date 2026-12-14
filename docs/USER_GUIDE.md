@@ -764,7 +764,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 | **Pricing queue** `/pricing` | Every open pricing file: its state, who owes the next step, days waiting and the deal's value. Zayed opens on *Estimation & finance*, Kalas on *Set selling price (GM)*. A pricer can open a file by hand for a deal whose RFQ came in before pricing files existed. |
 | **Pricing file** `/pricing/<id>` | One file per deal. Six tabs follow the work: Package, Supplier, Cost review, Selling price, Approval, Quotations. The history at the bottom lists every move. |
 | **Quotations** `/quotations` | Unchanged. |
-| **Pricing settings** `/pricing/settings` | Installation rate card (by type, with a start date), logistics rates, the installation fallback % (10% of materials until changed) and the default margin (25% on price until changed), the margin floor (whatever floor the system already holds from the margin rules; changed here), and the extras catalog (empty until filled). Estimation and finance edit the rates and the catalog. The default margin and the margin floor are changed by Kalas or finance. Everyone else here reads. |
+| **Pricing settings** `/pricing/settings` | Installation rate card (by type, with a start date), logistics rates, the installation fallback % (10% of materials until changed) and the default margin (25% on price until changed), the margin floor (whatever floor the system already holds from the margin rules; changed here), and the extras catalog (empty until filled). Estimation and finance edit the rates and the catalog. The default margin and the margin floor are changed by Kalas or finance. Everyone else here reads. At the bottom, *How good is the band?* *(2026-12-14, not live yet)*: every approved price keeps, per line, the supplier's unit cost, Kalas's unit selling price and the historical range shown then. Per month and sign family it shows how often the supplier fell inside the range and within ±15% of its middle, the typical bias, how often the selling price fell inside, files won and lost, and the hours from opening the file to the approved price. Below it, which families qualify to have a rate pre-filled (none does yet; nothing pre-fills). |
 
 **The pricing file, tab by tab**
 
@@ -1269,6 +1269,7 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - **Not live.** It needs migrations `20261214100000`, `20261214110000` and `20261214120000`, the archive loaded into the price book, and the `ai-orchestrator` function deployed. Until then the panel shows *No evidence* on every line.
 - The archive is COSUN quotes from 2025 and 2026 only, priced in USD and converted at 3.75 SAR. Lines with no recognisable size or sign family (about two thirds of the archive) are never compared.
 - A line with a past selling price is rarer than one with a cost, so the selling range is often empty.
+- The scoreboard counts only prices approved after this ships; it starts empty. Won and lost are read from the deal today, so a deal won later moves its month's figures. Extraction accuracy, the share of lines complete at intake, and AI-versus-human corrections (named in the spec) are not counted yet.
 - **What the AI is shown:** before a line and its past lines go to the AI provider, any word that does not appear in at least 8 past tenders is replaced by "…", so project, building and client names stay in-house. Sizes, numbers and units are kept. Arabic text is mostly removed for now, because the archive rarely repeats Arabic words.
 
 ### Sales definitions (2026-11-18, Omar's CRM review)
@@ -1987,4 +1988,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-14 · historical comparables on Cost review, AI text redaction (branch feat/rfq-pricer-ui) · previous: clarification email draft, 2026-12-14 -->
+<!-- last reviewed 2026-12-14 · price-book scoreboard in Pricing settings (branch feat/price-book-scoreboard) · previous: historical comparables on Cost review, 2026-12-14 -->

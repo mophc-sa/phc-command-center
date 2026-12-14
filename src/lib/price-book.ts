@@ -36,6 +36,44 @@ export async function listRevisionBands(revisionId: string): Promise<RevisionBan
   return (data ?? []) as RevisionBand[];
 }
 
+/** One month and sign family of the learning loop (RFQ pricer step 5). Percentages, null when nothing to count. */
+export type ScoreboardRow = {
+  month: string;
+  family: string;
+  lines: number;
+  files: number;
+  banded: number;
+  cost_inside_pct: number | null;
+  within_15_pct: number | null;
+  median_bias_pct: number | null;
+  selling_banded: number;
+  selling_inside_pct: number | null;
+  files_won: number;
+  files_lost: number;
+  median_hours_to_price: number | null;
+};
+
+export type PromotionRow = {
+  family: string;
+  lines: number;
+  deals: number;
+  within_15_pct: number;
+  median_bias_pct: number;
+  promoted: boolean;
+};
+
+export async function listScoreboard(): Promise<ScoreboardRow[]> {
+  const { data, error } = await supabase.rpc("price_book_scoreboard" as never);
+  if (error) throw error;
+  return (data ?? []) as ScoreboardRow[];
+}
+
+export async function listPromotion(): Promise<PromotionRow[]> {
+  const { data, error } = await supabase.rpc("price_book_promotion" as never);
+  if (error) throw error;
+  return (data ?? []) as PromotionRow[];
+}
+
 /** The agent works on chunks of this many lines; a chunk's entity is its first line. */
 export const PRICER_CHUNK = 5;
 
