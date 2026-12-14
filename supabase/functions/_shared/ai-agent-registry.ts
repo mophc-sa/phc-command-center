@@ -1738,6 +1738,103 @@ async function loadImportRoutingReviewerContext(
 }
 
 // ---------------------------------------------------------------------------
+// rfq_pricer — one chunk of a BOQ revision (the entity is the chunk's first
+// line), each line with its SQL comparables. Supplier cost is commercial, so
+// access is the database's own pricer / cost-reader test, not a role list.
+// ---------------------------------------------------------------------------
+
+export const RFQ_PRICER_CHUNK = 5;
+const RFQ_PRICER_BUDGET = 11_000; // under MAX_CONTEXT_CHARS (12 000)
+
+async function checkPricerAccess(
+  svc: SupabaseClient,
+  _entityType: EntityType,
+  _entityId: string,
+  userId: string,
+): Promise<AgentAccessResult> {
+  const [pricer, cost] = await Promise.all([
+    svc.rpc("is_pricer", { _user_id: userId }),
+    svc.rpc("can_read_commercial_cost", { _user_id: userId }),
+  ]);
+  return pricer.data === true || cost.data === true
+    ? { ok: true }
+    : { ok: false, code: "AI_RECORD_ACCESS_DENIED", message: "Only pricers and cost readers may use the price book." };
+}
+
+type PricerComparable = { line_id: string; description: string; quote_year: number; area_ratio: number; scaled_rate_usd: number };
+
+export async function loadRfqPricerContext(
+  svc: SupabaseClient,
+  _entityType: EntityType,
+  entityId: string,
+): Promise<AgentContextResult> {
+  const { data: start } = await svc.from("boq_lines").select("id, revision_id").eq("id", entityId).maybeSingle().throwOnError();
+  if (!start) return { ok: false, code: "AI_INPUT_INVALID", message: "BOQ line not found." };
+  const { data: all } = await svc.from("boq_lines")
+    .select("id, line_number, sign_type, description, dimensions, material, mounting, illumination, quantity, unit")
+    .eq("revision_id", start.revision_id)
+    .order("sort_order", { ascending: true, nullsFirst: false })
+    .order("line_number", { ascending: true, nullsFirst: false })
+    .order("id", { ascending: true })
+    .throwOnError();
+  const rows = all ?? [];
+  const at = rows.findIndex((r) => r.id === entityId);
+  const chunk = rows.slice(at, at + RFQ_PRICER_CHUNK);
+
+  const lines = await Promise.all(chunk.map(async (r) => {
+    const { data: attrRows } = await svc.rpc("price_book_boq_line_attributes", { _boq_line_id: r.id }).throwOnError();
+    const a = (attrRows ?? [])[0] ?? null;
+    let comparables: PricerComparable[] = [];
+    if (a && a.family !== "other" && Number(a.face_area_m2) > 0) {
+      const { data } = await svc.rpc("price_book_comparables", {
+        _family: a.family, _mount: a.mount, _illuminated: a.illuminated, _face_area_m2: a.face_area_m2, _uom_class: a.uom_class,
+      }).throwOnError();
+      comparables = (data ?? []) as PricerComparable[];
+    }
+    return { r, a, comparables };
+  }));
+
+  // Tender codes are left out: the model needs what the sign was, not whose project it was.
+  const build = (descLen: number, perLine: number) => JSON.stringify({
+    chunk: { first_line: at + 1, lines: chunk.length, of: rows.length },
+    lines: lines.map(({ r, a, comparables }) => ({
+      boq_line_id: r.id,
+      line_number: r.line_number,
+      text: squash([r.sign_type, r.description].filter(Boolean).join(" — "), 300),
+      size: squash(r.dimensions, 80) || null,
+      material: squash(r.material, 120) || null,
+      mounting: squash(r.mounting, 60) || null,
+      illumination: squash(r.illumination, 60) || null,
+      quantity: r.quantity,
+      unit: r.unit,
+      derived: a ? { family: a.family, mount: a.mount, illuminated: a.illuminated, face_area_m2: a.face_area_m2, uom_class: a.uom_class } : null,
+      comparables: comparables.slice(0, perLine).map((c) => ({
+        id: `${r.id}:${c.line_id}`,
+        text: squash(c.description, descLen),
+        year: c.quote_year,
+        area_ratio: c.area_ratio,
+        cost_usd_scaled: c.scaled_rate_usd,
+      })),
+    })),
+  });
+  let perLine = 5;
+  let contextText = build(160, perLine);
+  for (const n of [100, 60]) if (contextText.length > RFQ_PRICER_BUDGET) contextText = build(n, perLine);
+  while (contextText.length > RFQ_PRICER_BUDGET && perLine > 1) contextText = build(60, --perLine);
+
+  const sourceIds = lines.flatMap(({ r, comparables }) => comparables.slice(0, perLine).map((c) => `${r.id}:${c.line_id}`));
+  const manifest: ContextManifest = {
+    fields_loaded: ["boq_lines.sign_type", "boq_lines.description", "boq_lines.dimensions", "boq_lines.material",
+      "boq_lines.mounting", "boq_lines.illumination", "boq_lines.quantity", "boq_lines.unit",
+      "price_book_lines.description", "price_book_lines.quote_year", "price_book_line_prices.rate_usd"],
+    record_counts: { boq_lines: chunk.length, price_book_lines: sourceIds.length },
+    source_entity_types: ["boq_lines", "price_book_lines"],
+    redacted_identifiers: { boq_line_id: redactId(entityId) },
+  };
+  return { ok: true, contextText, manifest, recordCount: chunk.length + sourceIds.length, sourceIds };
+}
+
+// ---------------------------------------------------------------------------
 // Registry
 // ---------------------------------------------------------------------------
 
@@ -2014,5 +2111,18 @@ export const AGENT_REGISTRY: Record<AgentKey, AgentDefinition> = {
     maxContextRecords: 1,
     allowProviderFallback: true,
     serviceCallable: true,
+  },
+  rfq_pricer: {
+    key: "rfq_pricer",
+    allowedEntityTypes: AGENT_ENTITY_ALLOWLIST.rfq_pricer,
+    hasRole: AGENT_ROLE_CHECK.rfq_pricer,
+    checkAccess: checkPricerAccess,
+    loadContext: (svc, entityType, entityId) => loadRfqPricerContext(svc, entityType, entityId),
+    buildPrompt: AGENT_PROMPT_BUILDERS.rfq_pricer,
+    outputSchema: AGENT_OUTPUT_SCHEMAS.rfq_pricer,
+    outputType: AGENT_OUTPUT_TYPES.rfq_pricer,
+    // 5 lines + up to 5 comparables each, the comparables being one-line excerpts.
+    maxContextRecords: RFQ_PRICER_CHUNK * 6,
+    allowProviderFallback: true,
   },
 } satisfies Record<AgentKey, AgentDefinition>;
