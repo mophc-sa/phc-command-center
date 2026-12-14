@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-14 — Same lines in other contractors' files (branch `feat/contractor-variant-lines`, not deployed)
+
+A project quoted to several contractors is one deal per contractor. On a pricing file's Cost review tab, the lines identical to a line in another contractor's file for the same project now show that file's supplier and selling price per unit, flagged when the supplier price differs. `pricing_file_variant_lines(_file_id)`, cost readers only (through the selling grid). Needs migration `20261214140000`.
+
 ## 2026-12-14 — Intake review chips and the Need Information dialog are live
 
 Frontend deployed from `main` `04f7a94`: the intake review reasons (#447) now show in the approvals inbox. Generated database types refreshed (PR #452). Decided: supplier costs in US dollars convert to riyals at the fixed 3.75 rate, with the quote date kept.

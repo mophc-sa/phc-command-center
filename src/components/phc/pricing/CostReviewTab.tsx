@@ -22,6 +22,7 @@ import {
 import { canEditLineCost } from "@/lib/pricing-access";
 import { INSTALL_TYPES, INSTALL_TYPE_LABEL } from "@/lib/boq-import";
 import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
+import { VariantLinesPanel } from "@/components/phc/pricing/VariantLinesPanel";
 import type { PricingTabProps } from "@/components/phc/pricing/types";
 import { ReturnLinesDialog } from "@/components/phc/pricing/ReturnLinesDialog";
 import { QuoteCheckPanel } from "@/components/phc/pricing/QuoteCheckPanel";
@@ -154,6 +155,7 @@ export function CostReviewTab({ file, rights, onChanged }: PricingTabProps) {
           onReturn={canSendBack && requestsKnown ? (preset) => { setReturnPreset(preset); setReturnOpen(true); } : undefined}
         />
       ) : null}
+      <VariantLinesPanel fileId={file.file_id} lines={gridRows} />
       <Panel title={pick(TEXT.title, lang)} subtitle={pick(TEXT.sub, lang)}>
         <Table>
           <TableHeader>
