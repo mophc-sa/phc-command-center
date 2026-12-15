@@ -8,7 +8,8 @@ export type PastedEmail =
   | { kind: "text"; text: string }
   | { kind: "invalid" };
 
-const OUTLOOK_HOST = /^(outlook\.office(365)?\.com)$/i;
+// outlook.cloud.microsoft is Outlook on the web's newer address (2026-12-16: links from it were refused).
+const OUTLOOK_HOST = /^(outlook\.office(365)?\.com|outlook\.cloud\.microsoft)$/i;
 const MIN_TEXT = 40;
 export const MAX_PASTED_TEXT = 20_000;
 
@@ -20,7 +21,8 @@ function spellings(raw: string): string[] {
 }
 
 export function parsePastedEmail(input: string): PastedEmail {
-  const s = (input ?? "").trim();
+  // Pasting from some apps wraps the link in <…> or quotes.
+  const s = (input ?? "").trim().replace(/^[<"']+|[>"']+$/g, "");
   if (/^https?:\/\//i.test(s) && !/\s/.test(s)) {
     let url: URL;
     try { url = new URL(s); } catch { return { kind: "invalid" }; }
@@ -28,7 +30,8 @@ export function parsePastedEmail(input: string): PastedEmail {
     const fromQuery = url.searchParams.get("ItemID") ?? url.searchParams.get("itemid");
     const path = url.pathname.split("/").filter(Boolean);
     const at = path.findIndex((p) => p === "id" || p === "read");
-    let raw = fromQuery ?? (at >= 0 ? path[at + 1] : null);
+    // An item (AAMk…) or conversation (AAQk…) id may also sit in its own segment, without /id/.
+    let raw = fromQuery ?? (at >= 0 ? path[at + 1] : null) ?? path.find((p) => /^AA[MQ]k/.test(p)) ?? null;
     if (!raw) return { kind: "invalid" };
     try { raw = decodeURIComponent(raw); } catch { return { kind: "invalid" }; }
     const ids = spellings(raw);

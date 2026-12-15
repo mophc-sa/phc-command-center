@@ -1366,7 +1366,7 @@ A project now has a responsible salesperson, shown at the top of the project pag
 ### Read email into New Intake (2026-12-16)
 
 - **One email at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). The AI suggesting requests from your inbox is the next step — not built yet.
-- **Outlook on the web links only.** A desktop Outlook email has no link: copy its text instead. Text pasted this way has no attachments — add the files with the file field.
+- **Outlook on the web links only** (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft — the last refused until the 2026-12-16 fix). A desktop Outlook email has no link: copy its text instead. Text pasted this way has no attachments — add the files with the file field.
 - **Links in the email are never downloaded**; they are kept in the notes with an expiry warning.
 - **At most 10 attachments of 25 MB each**; inline images and attached emails are skipped.
 - **Your Outlook must be connected.** If it needs reconnecting, the box says so.
@@ -2120,4 +2120,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-16 · Outlook category PHC Pricing creates a request in the review queue (branch feat/mail-category-pricing) · previous: New Intake reads one email, 0cd29e7 -->
+<!-- last reviewed 2026-12-16 · email links from outlook.cloud.microsoft accepted (branch fix/outlook-link-hosts) · previous: Outlook category PHC Pricing, 7dc580c -->
