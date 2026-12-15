@@ -53,6 +53,11 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
 
   const pasted = parsePastedEmail(typeof payload.input === "string" ? payload.input : "");
   if (pasted.kind === "invalid") {
+    // The host and path shape (ids masked) say which link format to support next; never the id or text.
+    try {
+      const u = new URL(String(payload.input ?? "").trim().replace(/^[<"']+|[>"']+$/g, ""));
+      log({ outcome: "link_refused", host: u.hostname, path: u.pathname.split("/").filter(Boolean).slice(0, 4).map((x) => x.length > 20 ? "…" : x).join("/") });
+    } catch { log({ outcome: "input_refused" }); }
     return err("Paste the email's Outlook link, or copy the email's text | الصق رابط الإيميل من Outlook أو انسخ نص الإيميل", 400);
   }
 

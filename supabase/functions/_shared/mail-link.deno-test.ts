@@ -35,3 +35,16 @@ Deno.test("file links skip trackers, socials and PHC's own site", () => {
   assertEquals(fileLinks(body), ["https://wetransfer.com/downloads/abc123", "https://drive.google.com/file/d/xyz/view"]);
   assertEquals(fileLinks(null), []);
 });
+
+// 2026-12-16: Mo's paste was refused — Outlook on the web now lives on outlook.cloud.microsoft.
+Deno.test("outlook.cloud.microsoft links are read", () => {
+  assertEquals(parsePastedEmail("https://outlook.cloud.microsoft/mail/inbox/id/AAQkADAwATM3ZmYAZS1lZDM1LTJhZjc%3D").kind, "conversation");
+  assertEquals(parsePastedEmail("https://outlook.cloud.microsoft/mail/0/sentitems/id/AAMkAGI2THVSAAA1234567890%3D").kind, "message");
+  assertEquals(parsePastedEmail("https://outlook.cloud.microsoft/mail/deeplink/read/AAMkAGI2THVSAAA1234567890%3D?ui=en-US").kind, "message");
+});
+
+Deno.test("a link wrapped in brackets or quotes, or with the id outside an /id/ segment, is read", () => {
+  assertEquals(parsePastedEmail("<https://outlook.office.com/mail/id/AAMkAGI2THVSAAA1234567890%3D>").kind, "message");
+  assertEquals(parsePastedEmail("\"https://outlook.office.com/mail/inbox/AAQkADAwATM3ZmYAZS1lZDM1LTJhZjc%3D\"").kind, "conversation");
+  assertEquals(parsePastedEmail("https://outlook.cloud.microsoft.evil.example/mail/id/AAMkAGI2THVSAAA1234567890").kind, "invalid");
+});
