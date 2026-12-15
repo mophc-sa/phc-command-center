@@ -1012,6 +1012,34 @@ thread makes it clear.
 Return a JSON object with exactly: category, confidence, summary_en,
 summary_ar, request.`.trim();
 
+// mail_inbox_scan (2026-12-16): nobody chose this email — it sits in a salesperson's
+// inbox and the system is deciding whether to SUGGEST it as a request. Same fields
+// as mail_request_read; the difference is that "not a pricing request" is the
+// expected answer for most mail and then request is null.
+// A replacement that must land: a silent no-op here would ship the wrong prompt.
+const swap = (text: string, from: string, to: string) => {
+  if (!text.includes(from)) throw new Error(`mail_inbox_scan prompt: "${from.slice(0, 40)}" not found in mail_request_read`);
+  return text.replace(from, to);
+};
+const MAIL_INBOX_SCAN_INSTRUCTIONS = [
+  ["AGENT: mail_request_read", "AGENT: mail_inbox_scan"],
+  ["A PHC salesperson chose this email to enter as a new pricing request.",
+    "This conversation is in a PHC salesperson's inbox; nobody chose it. Decide whether a client is asking PHC to price a project. " +
+    "Most mail is not: answer \"general\" (or the fitting category) with request null, and use \"rfq\" / \"quotation_request\" only when a client " +
+    "really asks for a price or sends tender documents — a colleague's \"proceed with pricing\" forward counts. A person will see your answer as a suggestion and decide."],
+  ["request: ALWAYS an object (the person chose this email to enter it), with\nevery key below present.",
+    "request: an object with every key below present for \"rfq\" and \"quotation_request\"; null for every other category."],
+].reduce((text, [from, to]) => swap(text, from, to), MAIL_REQUEST_READ_INSTRUCTIONS);
+
+export function buildMailInboxScanPrompt(context: string): BuiltPrompt {
+  return {
+    systemPrompt: `${BASE_SYSTEM_INSTRUCTIONS}\n\n${MAIL_INBOX_SCAN_INSTRUCTIONS}`,
+    userPrompt: delimitUntrustedContext("email", context),
+    version: PROMPT_VERSION,
+    schemaName: "mail_inbox_scan_output",
+  };
+}
+
 export function buildMailRequestReadPrompt(context: string): BuiltPrompt {
   return {
     systemPrompt: `${BASE_SYSTEM_INSTRUCTIONS}\n\n${MAIL_REQUEST_READ_INSTRUCTIONS}`,
@@ -1098,4 +1126,5 @@ export const AGENT_PROMPT_BUILDERS: Record<AgentKey, (context: string) => BuiltP
   rfq_pricer: buildRfqPricerPrompt,
   target_research: buildTargetResearchPrompt,
   mail_request_read: buildMailRequestReadPrompt,
+  mail_inbox_scan: buildMailInboxScanPrompt,
 };

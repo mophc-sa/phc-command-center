@@ -360,6 +360,18 @@ opens it, checks the fields, and presses **Approve & send to
 pricing** — Estimation is notified as usual. The category stays on the email
 in Outlook; the system makes one request per email however often it runs.
 
+**New 2026-12-16 — or let the AI suggest from your inbox.** If your Outlook is
+connected, **My Workspace** shows **Suggested from your inbox** under Daily 10.
+Every few minutes the system looks at your recent mail (last 3 days) whose
+subject looks like a pricing request, and the AI reads the whole conversation.
+What looks like an RFQ or a quotation request appears there with its subject,
+sender and a one-line summary. Press **Create request**: the conversation is
+read again, its files are copied, and **New Intake opens already filled** (blue
+fields, as above) — check, then save as usual. **Dismiss** removes a suggestion.
+Nothing is created until you save the form. The **Suggest from my inbox**
+switch is yours: turn it off and your inbox is not read and the current
+suggestions are cleared.
+
 To follow a request afterwards: open the deal (⌘K, its name or code) and read
 the Pricing card, or `/pricing` — state, next owner, due date, days waiting.
 
@@ -829,7 +841,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 | **Pricing queue** `/pricing` | Every open pricing file: its state, who owes the next step, days waiting and the deal's value. Zayed opens on *Estimation & finance*, Kalas on *Set selling price (GM)*. A pricer can open a file by hand for a deal whose RFQ came in before pricing files existed. |
 | **Pricing file** `/pricing/<id>` | One file per deal. Six tabs follow the work: Package, Supplier, Cost review, Selling price, Approval, Quotations. The history at the bottom lists every move. |
 | **Quotations** `/quotations` | Unchanged. |
-| **Pricing settings** `/pricing/settings` | Installation rate card (by type, with a start date), logistics rates, the installation fallback % (10% of materials until changed) and the default margin (25% on price until changed), the margin floor (whatever floor the system already holds from the margin rules; changed here), and the extras catalog (empty until filled). Estimation and finance edit the rates and the catalog. The default margin and the margin floor are changed by Kalas or finance. Everyone else here reads. At the bottom, *How good is the band?* *(2026-12-14, not live yet)*: every approved price keeps, per line, the supplier's unit cost, Kalas's unit selling price and the historical range shown then. Per month and sign family it shows how often the supplier fell inside the range and within ±15% of its middle, the typical bias, how often the selling price fell inside, files won and lost, and the hours from opening the file to the approved price. Below it, which families qualify to have a rate pre-filled (none does yet; nothing pre-fills). |
+| **Pricing settings** `/pricing/settings` | Installation rate card (by type, with a start date), logistics rates, the installation fallback % (10% of materials until changed) and the default margin (25% on price until changed), the margin floor (whatever floor the system already holds from the margin rules; changed here), and the extras catalog (empty until filled). Estimation and finance edit the rates and the catalog. The default margin and the margin floor are changed by Kalas or finance. Everyone else here reads. At the bottom, *How good is the band?* *(2026-12-14, live since the 2026-12-14 release; shows nothing until a BOQ is imported into the file)*: every approved price keeps, per line, the supplier's unit cost, Kalas's unit selling price and the historical range shown then. Per month and sign family it shows how often the supplier fell inside the range and within ±15% of its middle, the typical bias, how often the selling price fell inside, files won and lost, and the hours from opening the file to the approved price. Below it, which families qualify to have a rate pre-filled (none does yet; nothing pre-fills). |
 
 **The pricing file, tab by tab**
 
@@ -856,7 +868,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
    - Zayed can **send lines back to the supplier**. If the supplier answered through the portal, tick the lines that go back, give a new reply-by date, the reason (a cost note: sales and the supplier do not see it) and, if you want, a message the supplier sees. Only those lines reopen in the portal; the others keep their prices.
    - **Same lines in other contractors' files** *(2026-12-14)*: when the project is also quoted to another contractor (the deals linked in the master list as one project), the tab lists our lines that match theirs (same sign type, description and size, ignoring case and spacing), with the other file's supplier price and selling price per unit, and *Different* when the supplier priced the same item differently. Open their file from the name. One supplier ask and one price for the same item. It appears only when there is a match.
    - Kalas presses **Start the selling price**.
-   - **Historical comparables** *(2026-12-14, not live yet)*: under the supplier prices, each line shows what similar lines cost in our past tenders: the same sign family and mounting, a face area within ±25%, at most two years old, one line per tender. You see the low, middle and high supplier cost per unit in SAR, how many tenders and the newest year, and the line's supplier price with *Above the range* / *Below the range* when it falls outside. The selling price per unit is set against what we sold similar lines for. *Comparables* opens the past lines. **Review with AI** asks the assistant which past lines really match and where this line sits among them; it gives *Good evidence*, *Weak evidence* or *No evidence*, *Needs a supplier quote*, and the cost implied by the lines it chose. It never states a price of its own. This is evidence for Zayed and Kalas, not a price: on 2026 lines about one in five fell within ±15% of the middle. Only people who can see cost see it.
+   - **Historical comparables** *(2026-12-14, live since the 2026-12-14 release; shows nothing until a BOQ is imported into the file)*: under the supplier prices, each line shows what similar lines cost in our past tenders: the same sign family and mounting, a face area within ±25%, at most two years old, one line per tender. You see the low, middle and high supplier cost per unit in SAR, how many tenders and the newest year, and the line's supplier price with *Above the range* / *Below the range* when it falls outside. The selling price per unit is set against what we sold similar lines for. *Comparables* opens the past lines. **Review with AI** asks the assistant which past lines really match and where this line sits among them; it gives *Good evidence*, *Weak evidence* or *No evidence*, *Needs a supplier quote*, and the cost implied by the lines it chose. It never states a price of its own. This is evidence for Zayed and Kalas, not a price: on 2026 lines about one in five fell within ±15% of the middle. Only people who can see cost see it.
 4. **Selling price (Kalas sets it; Zayed sets the cost choices).**
    - Logistics inputs: containers, inland delivery, clearing agent, overhead %, cinema project. Line choices and these inputs need cost access: a delegate of Kalas who cannot see cost cannot set them.
    - Extras belong to the round (the BOQ revision): accept each suggestion (with its quantity and rate) or dismiss it with a reason, and add any catalog item by hand.
@@ -1370,12 +1382,23 @@ A project now has a responsible salesperson, shown at the top of the project pag
 
 ### Read email into New Intake (2026-12-16)
 
-- **One conversation at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). Fixed 2026-12-16: a link used to read only that one message, so a link to a reminder filled almost nothing and brought no files; now the whole thread is read (up to 25 messages, 10 files in all, the same file once). The AI suggesting requests from your inbox is the next step — not built yet.
+- **One conversation at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). Fixed 2026-12-16: a link used to read only that one message, so a link to a reminder filled almost nothing and brought no files; now the whole thread is read (up to 25 messages, 10 files in all, the same file once). The AI suggesting requests from your inbox is built (below).
 - **Outlook on the web links only** (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft — the last refused until the 2026-12-16 fix). A desktop Outlook email has no link: copy its text instead. Text pasted this way has no attachments — add the files with the file field.
 - **Links in the email are never downloaded**; they are kept in the notes with an expiry warning.
 - **At most 10 attachments of 25 MB each**; inline images and attached emails are skipped.
 - **Your Outlook must be connected.** If it needs reconnecting, the box says so.
 - Needs migration `20261216100000` and the `sales-os-api`, `ai-orchestrator` and `outlook-sync` deploys.
+
+### Suggestions from your inbox (2026-12-16)
+
+- **On by default for everyone with Outlook connected; each person can turn it off** (switch on the panel). Off clears the open suggestions and stops reading that inbox.
+- **Only mail from the last 3 days whose subject has a request word** (RFQ, quotation, tender, BOQ, pricing, تسعير, عرض سعر, مناقصة…) is read. A request with a plain subject ("Re: Tower") is **missed** — use the paste box or the category instead.
+- **At most two conversations read per mailbox every five minutes, 150 a day across everyone** (own quota, separate from info@). A busy day may delay suggestions.
+- **A suggestion needs the AI to say RFQ or quotation request with at least 60% confidence.** Anything else is dropped and keeps no text. Suggestions older than 14 days are not shown.
+- **A conversation you already pasted, or marked PHC Pricing, is not suggested again.**
+- **Private emails are skipped.** Files are copied only when you press **Create request**, not before.
+- **Nothing reaches pricing by itself:** you open it, check the fields and save; a reviewer approval still applies as for any intake.
+- Needs migration `20261216130000` and the `ai-orchestrator`, `sales-os-api` and `outlook-sync` deploys.
 
 ### Outlook category PHC Pricing (2026-12-16)
 
@@ -2125,4 +2148,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-16 · Read email reads the whole conversation and fills the whole form (branch feat/mail-read-whole-thread) · previous: outlook.cloud.microsoft links, 7a5ebee -->
+<!-- last reviewed 2026-12-16 · AI suggestions from your own inbox on My Workspace (branch feat/mail-inbox-suggestions) · previous: whole-thread read, 515ffa1 -->

@@ -18,7 +18,7 @@ import type { HandlerModule, SalesOsContext } from "../contracts.ts";
 import { json, err } from "../shared.ts";
 import { readGraphConfig } from "../../_shared/graph.ts";
 import { findMyMessage, type MyMessage, refreshAccess } from "../../_shared/graph-client.ts";
-import { copyAttachments, gatherThread, PRIVATE_SENSITIVITY, threadText } from "../../_shared/mail-request-core.ts";
+import { copyAttachments, gatherThread, mailFolder, PRIVATE_SENSITIVITY, threadText } from "../../_shared/mail-request-core.ts";
 import { capBody } from "../../_shared/info-mail.ts";
 import { fileLinks, parsePastedEmail } from "../../_shared/mail-link.ts";
 
@@ -141,7 +141,70 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
   });
 }
 
+// A suggestion from the inbox scan (info_mail via = 'scan'), opened by its owner: the thread is read
+// again from their Outlook, its files copied (once — a second open reuses them), and the AI's stored
+// fields returned in the same shape as outlook_read_request, so New Intake fills the same way.
+async function outlook_open_suggestion(payload: Record<string, unknown>, ctx: SalesOsContext) {
+  const { data: contributor, error: roleErr } = await ctx.asCaller.rpc("is_sales_contributor", { _user_id: ctx.caller.userId });
+  if (roleErr) return err("Could not verify your permissions", 500);
+  if (contributor !== true) return err("Your role cannot enter requests", 403);
+  const mailId = typeof payload.mailId === "string" && /^[0-9a-f-]{36}$/i.test(payload.mailId) ? payload.mailId : null;
+  if (!mailId) return err("Missing suggestion", 400);
+
+  const { data: row } = await ctx.svc.from("info_mail")
+    .select("id, category, summary, ai_fields, subject, from_name, from_email, received_at, web_link, conversation_id, status, inbox_item_id")
+    .eq("id", mailId).eq("via", "scan").eq("mailbox_owner", ctx.caller.userId).maybeSingle();
+  if (!row || row.status !== "new" || row.inbox_item_id) return err("This suggestion is no longer available | هذا الاقتراح لم يعد متاحًا", 404);
+
+  const a = await callerAccess(ctx);
+  if (!a.ok) return err(a.message, a.status);
+  let messages = 1;
+  let documents: Array<{ id: string; name: string }> = [];
+  let skipped: string[] = [];
+  let links: string[] = [];
+  if (row.conversation_id) {
+    const found = await findMyMessage(a.access, { kind: "conversation", ids: [row.conversation_id as string] });
+    if (!found.ok) {
+      log({ action: "open_suggestion", outcome: found.reason });
+      return found.reason === "not_found"
+        ? err("That conversation is no longer in your mailbox | المحادثة لم تعد في بريدك", 404)
+        : err("Outlook could not be reached", 502);
+    }
+    const thread = await gatherThread(a.access, found.message);
+    messages = thread.length;
+    links = fileLinks(threadText(thread));
+    // A second open reuses the files the first one copied.
+    const { data: have } = await ctx.svc.from("documents").select("id, original_filename")
+      .like("storage_path", `${mailFolder(mailId)}%`).eq("uploaded_by", ctx.caller.userId);
+    if (have && have.length) {
+      documents = have.map((d) => ({ id: d.id as string, name: d.original_filename as string }));
+    } else {
+      const files = await copyAttachments(ctx.svc, a.access, thread, mailId, ctx.caller.userId);
+      documents = files.kept;
+      skipped = files.skipped;
+      if (files.names.length) await ctx.svc.from("info_mail").update({ attachment_names: files.names.slice(0, 20) }).eq("id", mailId);
+    }
+  }
+  log({ action: "open_suggestion", outcome: "opened", messages, files: documents.length, skipped: skipped.length });
+  return json({
+    ok: true,
+    mailId,
+    aiRead: true,
+    category: row.category,
+    fields: row.ai_fields ?? null,
+    subject: row.subject,
+    fromName: row.from_name,
+    fromEmail: row.from_email,
+    receivedAt: row.received_at,
+    webLink: row.web_link,
+    messages,
+    documents,
+    skipped,
+    links,
+  });
+}
+
 export const mailRequestModule: HandlerModule = {
   name: "mail-request",
-  handlers: { outlook_read_request },
+  handlers: { outlook_read_request, outlook_open_suggestion },
 };

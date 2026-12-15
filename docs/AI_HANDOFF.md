@@ -1,5 +1,11 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-16 — AI suggestions from each person's inbox (Part 3; branch `feat/mail-inbox-suggestions`, migration `20261216130000`, not deployed)
+
+`outlook-sync`'s new scan pass (`scan-pass.ts`) reads each connected inbox (last 3 days, subject keyword prefilter, private mail skipped, ≤2 AI reads per mailbox per run), has agent `mail_inbox_scan` (service-only, own `inbox_scan` bucket 150/day) read the whole conversation and stores a suggestion (`info_mail.via='scan'`, `ai_fields`) only for rfq / quotation_request at ≥0.6 confidence; everything else is closed without text. My Workspace shows **Suggested from your inbox** (`InboxSuggestionsPanel`): **Create request** calls `sales-os-api outlook_open_suggestion` (re-reads the thread, copies files) and opens New Intake prefilled (`initialEmail`); **Dismiss**; a per-person switch (`mail_scan_get/set`) that clears suggestions when turned off. Nothing enters the pipeline until the person saves the form. pgTAP `mail_inbox_suggestions` 15/15 (+ the four neighbouring suites unchanged); Deno 174; bun 3600; tsc clean. Not tried against a real mailbox. Deploy: migration, `ai-orchestrator`, `sales-os-api`, `outlook-sync`, frontend.
+
+## 2026-12-16 — Read email: the whole conversation, the whole form (branch `feat/mail-read-whole-thread`, migration `20261216120000`, not deployed)
+
 ## 2026-12-16 — Released: Read email reads the whole conversation and fills the whole form (production)
 
 Mo's first live read (a link to a client reminder) filled almost nothing and brought no files: only the linked message was read. Now `gatherThread` (`_shared/mail-request-core.ts`, Graph `readMyThread`) reads the whole conversation oldest first — first message whole, later ones by `uniqueBody`, private ones dropped — for both the pasted link and the Outlook-category pass; `copyAttachments` takes files from every message (10 in all, each file once). `mail_request_read` has its own schema (`MailRequestReadOutputSchema`) covering the rest of the form, an 8 000-character text budget, and always returns the request; the form mapper and `info_mail_create_intake` (category path) fill the new fields, dropping values outside the lists. pgTAP 7/7 new; Deno 170; bun 3600. Deploy: migration, `ai-orchestrator`, `sales-os-api`, `outlook-sync`, frontend.

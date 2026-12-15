@@ -391,6 +391,21 @@ export async function readMyThread(access: string, conversationId: string, f: ty
   }
 }
 
+/** The caller's inbox since a date, newest first, headers only (no body). null = Graph unreachable. */
+export async function listMyInbox(access: string, sinceIso: string, top = 50, f: typeof fetch = fetch): Promise<MyMessage[] | null> {
+  const select = "id,internetMessageId,conversationId,subject,from,receivedDateTime,webLink,hasAttachments";
+  const url = `${GRAPH}/me/mailFolders/inbox/messages?$filter=${encodeURIComponent(`receivedDateTime ge ${sinceIso}`)}` +
+    `&$orderby=${encodeURIComponent("receivedDateTime desc")}&$select=${select}&$expand=${SENSITIVITY_EXPAND}&$top=${top}`;
+  try {
+    const res = await f(url, { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS) });
+    if (!res.ok) return null;
+    const j = await res.json() as { value?: Array<Record<string, unknown>> };
+    return (j.value ?? []).map(toMyMessage).filter((m): m is MyMessage => m !== null);
+  } catch {
+    return null;
+  }
+}
+
 export const PRICING_CATEGORY = "PHC Pricing";
 
 /** The caller's own messages carrying an Outlook category, newest first. null = Graph unreachable. */

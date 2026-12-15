@@ -2197,6 +2197,25 @@ export const AGENT_REGISTRY: Record<AgentKey, AgentDefinition> = {
     allowProviderFallback: true,
     serviceCallable: true,
   },
+  mail_inbox_scan: {
+    key: "mail_inbox_scan",
+    allowedEntityTypes: AGENT_ENTITY_ALLOWLIST.mail_inbox_scan,
+    hasRole: AGENT_ROLE_CHECK.mail_inbox_scan,
+    // Only the outlook-sync service, and only on a scan row (a person's inbox mail, read as a suggestion).
+    checkAccess: async (svc, _entityType, entityId, _userId, _roles, service) => {
+      const { data } = await svc.from("info_mail").select("via").eq("id", entityId).maybeSingle();
+      return service && (data as { via: string } | null)?.via === "scan"
+        ? { ok: true }
+        : { ok: false, code: "AI_RECORD_ACCESS_DENIED", message: "Not a scanned email." };
+    },
+    loadContext: (svc, entityType, entityId) => loadInfoMailContext(svc, entityType, entityId, 8000),
+    buildPrompt: AGENT_PROMPT_BUILDERS.mail_inbox_scan,
+    outputSchema: AGENT_OUTPUT_SCHEMAS.mail_inbox_scan,
+    outputType: AGENT_OUTPUT_TYPES.mail_inbox_scan,
+    maxContextRecords: 1,
+    allowProviderFallback: true,
+    serviceCallable: true,
+  },
   rfq_pricer: {
     key: "rfq_pricer",
     allowedEntityTypes: AGENT_ENTITY_ALLOWLIST.rfq_pricer,

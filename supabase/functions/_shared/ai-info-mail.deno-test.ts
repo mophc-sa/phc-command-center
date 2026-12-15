@@ -34,7 +34,7 @@ Deno.test("only a service call may run the triage", () => {
   assertEquals(a.hasRole([]), false);
   // The collector agents are the only service-callable ones: info@ triage, target research,
   // and mail_request_read for Outlook-category mail (its checkAccess keeps the service to via='category').
-  const SERVICE = new Set(["info_mail_triage", "target_research", "mail_request_read"]);
+  const SERVICE = new Set(["info_mail_triage", "target_research", "mail_request_read", "mail_inbox_scan"]);
   for (const [key, def] of Object.entries(AGENT_REGISTRY)) {
     if (!SERVICE.has(key)) assert(!def.serviceCallable, `${key} must not be service-callable`);
   }
@@ -109,8 +109,8 @@ Deno.test("the orchestrator's service caller is limited to serviceCallable agent
   // No admin provider override: the service caller has no roles at all.
   assert(src.includes("return { userId: profile.id as string, roles: [], service: true };"));
   assert(src.includes("const adminOverrideAllowed = isSystemAdmin(caller.roles);"));
-  // Service calls bill info@'s bucket, except research, which has its own.
-  assert(src.includes('? (request.agent === "target_research" ? "research" : "mailbox")'));
+  // Service calls bill info@'s bucket, except research and the inbox scan, which have their own.
+  assert(src.includes('request.agent === "target_research" ? "research" : request.agent === "mail_inbox_scan" ? "inbox_scan" : "mailbox"'));
   // One generic 401 for every authentication failure, service or user.
   assertEquals(src.match(/errorEnvelope\("AI_UNAUTHENTICATED"/g)?.length, 1);
 });
