@@ -344,6 +344,17 @@ New Intake there is a box **From an email — من إيميل**:
 If the email does not look like a pricing request, or the AI cannot read it,
 the box says so; the files are still copied and you fill the fields by hand.
 
+**New 2026-12-16 — or just mark the email in Outlook.** In Outlook (web or
+desktop), give the email the category **PHC Pricing** (right-click →
+Categorize; create the category once, spelled exactly *PHC Pricing*). Within
+about five minutes the system reads it from your mailbox, copies its
+attachments, has the AI fill the fields, and creates the request **as yours,
+in the review queue** (Intake → Pending review), type *JIH*, with the files
+attached and *BOQ received* ticked when a file looks like a BOQ. A reviewer
+opens it, checks the fields, and presses **Approve & send to
+pricing** — Estimation is notified as usual. The category stays on the email
+in Outlook; the system makes one request per email however often it runs.
+
 To follow a request afterwards: open the deal (⌘K, its name or code) and read
 the Pricing card, or `/pricing` — state, next owner, due date, days waiting.
 
@@ -1354,12 +1365,22 @@ A project now has a responsible salesperson, shown at the top of the project pag
 
 ### Read email into New Intake (2026-12-16)
 
-- **One email at a time, pasted by you.** Marking an email in Outlook so it goes to pricing by itself, and the AI suggesting requests from your inbox, are the next steps — not built yet.
+- **One email at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). The AI suggesting requests from your inbox is the next step — not built yet.
 - **Outlook on the web links only.** A desktop Outlook email has no link: copy its text instead. Text pasted this way has no attachments — add the files with the file field.
 - **Links in the email are never downloaded**; they are kept in the notes with an expiry warning.
 - **At most 10 attachments of 25 MB each**; inline images and attached emails are skipped.
 - **Your Outlook must be connected.** If it needs reconnecting, the box says so.
 - Needs migration `20261216100000` and the `sales-os-api`, `ai-orchestrator` and `outlook-sync` deploys.
+
+### Outlook category PHC Pricing (2026-12-16)
+
+- **A marked email still needs a reviewer's approval** before it reaches Estimation: the request lands in the review queue, not in pricing.
+- **Only emails received in the last 30 days**, and at most two new requests per mailbox every five minutes.
+- **The category name must be exactly *PHC Pricing*.** The system cannot create the category or change your email (it only reads your mailbox).
+- **Removing the category does not delete the request**; reject it in the review queue instead.
+- **Private emails are skipped**, as everywhere in Outlook sync.
+- **The fields are the AI's reading**, marked as such in the review panel: the reviewer checks them before approving. If the AI is unavailable, the request is still created from the subject and sender.
+- Needs migration `20261216110000` and the `ai-orchestrator`, `sales-os-api` and `outlook-sync` deploys.
 
 ### Save & send to pricing (2026-12-15)
 
@@ -2099,4 +2120,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-16 · New Intake reads one email and copies its attachments; Intake in the sales-team sidebar (branch feat/mail-request-read) · previous: Project Radar researcher, 2026-12-15 -->
+<!-- last reviewed 2026-12-16 · Outlook category PHC Pricing creates a request in the review queue (branch feat/mail-category-pricing) · previous: New Intake reads one email, 0cd29e7 -->

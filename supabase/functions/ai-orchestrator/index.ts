@@ -244,7 +244,7 @@ async function handleRequest(req: Request): Promise<Response> {
   if (!allowed) {
     return errorEnvelope("AI_AGENT_NOT_ALLOWED", "Your role cannot run this agent.", traceId, 403);
   }
-  const access = await agentDef.checkAccess(svc, entityType, entityId, caller.userId, caller.roles);
+  const access = await agentDef.checkAccess(svc, entityType, entityId, caller.userId, caller.roles, caller.service === true);
   if (!access.ok) {
     return errorEnvelope("AI_RECORD_ACCESS_DENIED", access.message, traceId, 403);
   }

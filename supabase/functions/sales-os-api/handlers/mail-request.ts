@@ -17,14 +17,12 @@
 import type { HandlerModule, SalesOsContext } from "../contracts.ts";
 import { json, err } from "../shared.ts";
 import { readGraphConfig } from "../../_shared/graph.ts";
-import { findMyMessage, getMyAttachmentBytes, listMyAttachments, type MyMessage, refreshAccess } from "../../_shared/graph-client.ts";
+import { findMyMessage, type MyMessage, refreshAccess } from "../../_shared/graph-client.ts";
+import { copyAttachments, PRIVATE_SENSITIVITY } from "../../_shared/mail-request-core.ts";
 import { capBody } from "../../_shared/info-mail.ts";
 import { fileLinks, parsePastedEmail } from "../../_shared/mail-link.ts";
 
 const env = (k: string) => Deno.env.get(k);
-const MAX_FILE_BYTES = 25 * 1024 * 1024; // the attachments bucket's own limit
-const MAX_FILES = 10;
-const PRIVATE = new Set(["1", "2"]); // PR_SENSITIVITY: personal, private
 const log = (o: Record<string, unknown>) => console.log(JSON.stringify({ fn: "sales-os-api", action: "outlook_read_request", ...o }));
 
 type Fields = Record<string, unknown> | null;
@@ -46,42 +44,6 @@ async function callerAccess(ctx: SalesOsContext): Promise<{ ok: true; access: st
   }
   if (tok.refresh) await ctx.svc.rpc("rotate_mail_refresh_token", { _user: ctx.caller.userId, _refresh_token: tok.refresh });
   return { ok: true, access: tok.access };
-}
-
-async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  return [...d].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** Copies each file into storage and the registry. Returns what was kept and what was not. */
-async function copyAttachments(ctx: SalesOsContext, access: string, m: MyMessage, mailId: string) {
-  const kept: Array<{ id: string; name: string }> = [];
-  const skipped: string[] = [];
-  if (!m.hasAttachments) return { kept, skipped, names: [] as string[] };
-  const listed = await listMyAttachments(access, m.id, MAX_FILE_BYTES, MAX_FILES);
-  if (!listed) return { kept, skipped, names: [] as string[] };
-  skipped.push(...listed.skipped);
-  for (const a of listed.files) {
-    const bytes = await getMyAttachmentBytes(access, m.id, a.id);
-    if (!bytes) { skipped.push(a.name); continue; }
-    const safe = a.name.replace(/[^\w.-]+/g, "_").slice(0, 150);
-    const path = `inbox_item/mail-${mailId}/${Date.now()}-${crypto.randomUUID().slice(0, 6)}-${safe}`;
-    const up = await ctx.svc.storage.from("attachments").upload(path, bytes, { contentType: a.contentType ?? undefined, upsert: false });
-    if (up.error) { skipped.push(a.name); continue; } // e.g. a type the bucket refuses
-    const { data: doc, error } = await ctx.svc.from("documents").insert({
-      storage_bucket: "attachments",
-      storage_path: path,
-      original_filename: a.name,
-      mime_type: a.contentType,
-      size_bytes: bytes.byteLength,
-      checksum: await sha256Hex(bytes),
-      notes: "From email",
-      uploaded_by: ctx.caller.userId,
-    }).select("id").single();
-    if (error || !doc) { skipped.push(a.name); continue; }
-    kept.push({ id: doc.id as string, name: a.name });
-  }
-  return { kept, skipped, names: [...listed.files.map((f) => f.name), ...listed.skipped] };
 }
 
 async function outlook_read_request(payload: Record<string, unknown>, ctx: SalesOsContext) {
@@ -108,7 +70,7 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
         : err("Outlook could not be reached", 502);
     }
     message = found.message;
-    if (message.sensitivity && PRIVATE.has(message.sensitivity)) return err("That email is marked private | هذا الإيميل خاص", 400);
+    if (message.sensitivity && PRIVATE_SENSITIVITY.has(message.sensitivity)) return err("That email is marked private | هذا الإيميل خاص", 400);
   }
 
   const body = capBody(message ? message.body : pasted.kind === "text" ? pasted.text : null);
@@ -129,7 +91,7 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
   if (insErr || !row) { log({ outcome: "insert_failed" }); return err("Could not read the email", 500); }
   const mailId = row.id as string;
 
-  const files = message && access ? await copyAttachments(ctx, access, message, mailId) : { kept: [], skipped: [], names: [] };
+  const files = message && access ? await copyAttachments(ctx.svc, access, message, mailId, ctx.caller.userId) : { kept: [], skipped: [], names: [] };
   if (files.names.length) await ctx.svc.from("info_mail").update({ attachment_names: files.names.slice(0, 20) }).eq("id", mailId);
 
   // The agent runs as the caller: their usage, their access check (owner of this row).

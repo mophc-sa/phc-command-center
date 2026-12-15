@@ -32,9 +32,11 @@ Deno.test("only a service call may run the triage", () => {
   assertEquals(a.hasRole(["sales_manager"]), false);
   assertEquals(a.hasRole(["system_admin"]), false);
   assertEquals(a.hasRole([]), false);
-  // The two collector agents (info@ triage, target research) are the only service-callable ones; no person runs either.
+  // The collector agents are the only service-callable ones: info@ triage, target research,
+  // and mail_request_read for Outlook-category mail (its checkAccess keeps the service to via='category').
+  const SERVICE = new Set(["info_mail_triage", "target_research", "mail_request_read"]);
   for (const [key, def] of Object.entries(AGENT_REGISTRY)) {
-    if (key !== "info_mail_triage" && key !== "target_research") assert(!def.serviceCallable, `${key} must not be service-callable`);
+    if (!SERVICE.has(key)) assert(!def.serviceCallable, `${key} must not be service-callable`);
   }
   assertEquals(AGENT_REGISTRY.target_research.allowedEntityTypes, ["research_items"]);
   assertEquals(AGENT_REGISTRY.target_research.hasRole(["system_admin"]), false);
