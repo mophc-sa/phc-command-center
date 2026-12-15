@@ -375,8 +375,13 @@ export function mapRows(
 
 /** Every sheet as rows of cells. SheetJS is loaded on demand so it stays out of the main bundle. */
 export async function readWorkbook(file: File): Promise<{ name: string; rows: unknown[][] }[]> {
+  return readWorkbookBuffer(await file.arrayBuffer());
+}
+
+/** The same from bytes already in memory (the in-system file viewer fetches a stored file). */
+export async function readWorkbookBuffer(buf: ArrayBuffer): Promise<{ name: string; rows: unknown[][] }[]> {
   const XLSX = await import("xlsx");
-  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  const wb = XLSX.read(buf, { type: "array" });
   return wb.SheetNames.map((name) => ({
     name,
     rows: XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, blankrows: false, defval: null, raw: true }),

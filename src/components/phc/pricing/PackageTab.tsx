@@ -1,19 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { DocumentsPanel } from "@/components/phc/DocumentsPanel";
 import { ActionDialog } from "@/components/phc/ActionDialog";
-import { StatusPill } from "@/components/phc/StatusPill";
-import { useI18n, formatNumber } from "@/lib/i18n";
-import { answerNeedsInfo, askNeedsInfo, attachRevision, deleteBoqLine, freezeBoq, listBoqLines, listDealRevisions } from "@/lib/pricing-actions";
+import { useI18n } from "@/lib/i18n";
+import { answerNeedsInfo, askNeedsInfo, attachRevision, freezeBoq, listBoqLines, listDealRevisions } from "@/lib/pricing-actions";
 import { canAnswerNeedsInfo, canEditPackage } from "@/lib/pricing-access";
 import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
 import { BoqImportDialog } from "@/components/phc/pricing/BoqImportDialog";
 import { BoqLineForm } from "@/components/phc/pricing/BoqLineForm";
-import { INSTALL_TYPE_LABEL } from "@/lib/boq-import";
+import { BoqSheet } from "@/components/phc/pricing/BoqSheet";
+import { listRevisionBands } from "@/lib/price-book";
 import type { PricingTabProps } from "@/components/phc/pricing/types";
 
 const TEXT = {
@@ -73,6 +72,14 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
     queryFn: () => listBoqLines(revisionId as string),
     enabled: revisionId != null,
   });
+  // Internal evidence for pricers only (the band functions withhold it from everyone else).
+  const seesEvidence = rights.is_pricer || rights.can_read_cost;
+  const bands = useQuery({
+    queryKey: ["price-book-bands", revisionId],
+    queryFn: () => listRevisionBands(revisionId as string),
+    enabled: revisionId != null && seesEvidence,
+  });
+  const estimates = useMemo(() => (seesEvidence && bands.data ? new Map(bands.data.map((b) => [b.boq_line_id, b])) : null), [seesEvidence, bands.data]);
   const current = (revisions.data ?? []).find((rv) => rv.id === revisionId) ?? null;
   const frozen = current?.frozen_at != null;
   const others = (revisions.data ?? []).filter((rv) => rv.id !== revisionId && rv.superseded_by == null);
@@ -150,39 +157,7 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
           {!revisionId ? (
             <p className="text-sm text-muted-foreground">{pick(TEXT.noRevision, lang)}</p>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>#</TableHead>
-                  <TableHead>{pick(TEXT.sign, lang)}</TableHead>
-                  <TableHead className="text-end">{pick(TEXT.qty, lang)}</TableHead>
-                  <TableHead>{pick(TEXT.install, lang)}</TableHead>
-                  <TableHead>{pick(TEXT.size, lang)}</TableHead>
-                  <TableHead>{pick(TEXT.screen, lang)}</TableHead>
-                  {editable && !frozen ? <TableHead /> : null}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(lines.data ?? []).map((l) => (
-                  <TableRow key={l.id}>
-                    <TableCell className="tabular-nums">{l.line_number ?? ""}</TableCell>
-                    <TableCell>
-                      <div className="font-medium">{l.sign_type}</div>
-                      {l.description ? <div className="text-xs text-muted-foreground">{l.description}</div> : null}
-                    </TableCell>
-                    <TableCell className="text-end tabular-nums">{formatNumber(l.quantity, lang)} {l.unit ?? ""}</TableCell>
-                    <TableCell>{l.install_type ? pick(INSTALL_TYPE_LABEL[l.install_type], lang) : "—"}</TableCell>
-                    <TableCell className="tabular-nums">{l.width_mm && l.height_mm ? `${l.width_mm} × ${l.height_mm}` : (l.dimensions ?? "—")}</TableCell>
-                    <TableCell>{l.has_screen ? <StatusPill>{pick(TEXT.yes, lang)}</StatusPill> : null}</TableCell>
-                    {editable && !frozen ? (
-                      <TableCell className="text-end">
-                        <Button size="sm" variant="ghost" onClick={() => void run(() => deleteBoqLine(file.file_id, l.id))}>{pick(TEXT.remove, lang)}</Button>
-                      </TableCell>
-                    ) : null}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <BoqSheet fileId={file.file_id} lines={lines.data ?? []} editable={editable && !frozen} estimates={estimates} onChanged={onChanged} />
           )}
 
           {editable ? <BoqLineForm fileId={file.file_id} onDone={onChanged} /> : null}
