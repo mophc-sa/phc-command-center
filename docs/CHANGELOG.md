@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-15 — Daily 10 target accounts (branch `feat/target-daily-10`, not deployed)
+
+Marie and Faisal get their ten best target accounts at the top of My Workspace every working morning (pg_cron, 05:00 Riyadh, Sun–Thu). Each row shows the priority score and its reasons, and opens a read-only card with every field and its source; one tap records the outcome, a note and the next date and logs the call. Unclosed picks carry over; an account called in the last 14 days is skipped. Sales Management → Follow-up & priorities shows each rep's last 14 days against the two-week test and a *Build today's lists* button. `scripts/targets/import.ts` turns the two target sheets (downloaded as .xlsx) into one SQL transaction run as a person; it also moves Abdelrahman's November targets to Marie and Faisal and cancels the November follow-ups never done. Needs migration `20261215100000`.
+
 ## 2026-12-14 — Historical comparables, AI review and the scoreboard are live; so are same lines in other contractors' files
 
 The price book (COSUN 2025–2026 archive, 9,029 lines from 232 tenders) is in production. Pricers and cost readers see historical comparables on Cost review, can run *Review with AI* (names are removed before anything reaches the AI provider), and Pricing settings shows the scoreboard, which fills as prices are approved.

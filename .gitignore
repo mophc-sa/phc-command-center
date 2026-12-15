@@ -76,3 +76,6 @@ graphify-out/
 # Price-memory archive pass: large intermediate data, not source
 price-memory-extract/
 graphify-out/
+
+# Daily 10 import output: holds names and phone numbers
+scripts/targets/out/

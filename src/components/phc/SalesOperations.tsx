@@ -21,6 +21,7 @@ import {
   type OppRow,
 } from "@/lib/sales-kpis";
 import { useI18n, formatCurrency, formatNumber, localeFor } from "@/lib/i18n";
+import { TargetDailySummary } from "@/components/phc/TargetDailyPanel";
 import { ManagerActions } from "@/components/phc/ManagerActions";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { ExecutiveDisclosure } from "@/components/phc/ExecutiveDisclosure";
@@ -623,6 +624,7 @@ export function SalesOperations() {
               {lang === "ar" ? "اسأل المساعد" : "Ask assistant"}
             </button>
       </div>
+      <TargetDailySummary />
       <ManagerActions
         attention={attention}
         stakeholdersByOpp={stakeholdersByOpp}
