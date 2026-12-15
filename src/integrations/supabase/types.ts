@@ -14219,10 +14219,6 @@ export type Database = {
         Args: { _mail_id: string }
         Returns: undefined
       }
-      mail_request_attach: {
-        Args: { _inbox_item_id: string; _mail_id: string }
-        Returns: undefined
-      }
       ingest_meeting: { Args: { _items: Json; _meeting: Json }; Returns: Json }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_commercial_manager: { Args: { _user_id: string }; Returns: boolean }
@@ -14267,6 +14263,10 @@ export type Database = {
         Returns: boolean
       }
       mail_refresh_token: { Args: { _user: string }; Returns: string }
+      mail_request_attach: {
+        Args: { _inbox_item_id: string; _mail_id: string }
+        Returns: undefined
+      }
       mark_all_notifications_read: {
         Args: Record<PropertyKey, never>
         Returns: number

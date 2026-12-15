@@ -3,6 +3,7 @@
 ## 2026-12-16 — New Intake reads one email (branch `feat/mail-request-read`, not deployed)
 
 Marie's stage 2, part 1. Paste an Outlook on the web link (or the email's text) into the new *From an email* box on New Intake and press **Read email**: `sales-os-api` `outlook_read_request` reads that one message from the caller's own connected mailbox, copies up to 10 file attachments (25 MB each) into the document registry, and the new `mail_request_read` agent (orchestrator, run as the caller, own rows only) fills the form in blue; **Confirm all** confirms every blue field. On save the email becomes the request's source (`mail_request_attach`) and its files link to the request and, when routed, the deal. Links in the email are listed in the notes with an expiry warning, never fetched. Migration `20261216100000`: `info_mail.via` (`info`/`link`) and `mailbox_owner`; routers' blanket read and every info@ path stay on `via = 'info'`. Also: **Intake** is back in the sales-team sidebar for Sales Manager, BD and sales ops — Marie could not see the review queue. pgTAP 8/8 new, supplier sweep 24/24, info_mailbox 49/49; bun 3598 pass; Deno 162 pass.
+
 ## 2026-12-15 — Released: Daily 10, researcher, save & send to pricing (production)
 
 The three 2026-12-15 entries below that say "not deployed" are history; all three are live on `lrfdtoexyeghrzynapyn` and agent.phc-sa.com.

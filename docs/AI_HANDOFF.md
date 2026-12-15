@@ -3,6 +3,7 @@
 ## 2026-12-16 — New Intake reads one email (branch `feat/mail-request-read`, migration `20261216100000`, **not deployed**)
 
 Mo moved Marie's stage 2 forward and widened it: read from each user's own mailbox, not only info@ (the info@ pass has never run — `INFO_MAILBOX` unset, `info_mailbox_state` empty). Decisions in DECISIONS 2026-12-16. Part 1 built here: paste link/text → `outlook_read_request` (sales-os-api, `handlers/mail-request.ts`) → `info_mail` row `via='link'` → attachments to `documents` → agent `mail_request_read` as the caller → form suggestions (`src/lib/mail-request-fields.ts`) → on save `mail_request_attach` + `linkDocument`. Parsing in `_shared/mail-link.ts` (new-Outlook `AAQk…` links are conversation ids: newest message of the thread is read). **Not built yet:** part 2, Outlook category *PHC Pricing* → auto intake + send; part 3, AI scan of each user's inbox → suggestions to confirm. **Deploy:** migration, `sales-os-api`, `ai-orchestrator` (new agent), `outlook-sync` (via filter), frontend. Also fixed: Intake missing from the sales-team sidebar (Marie's roles bd_manager+sales_manager+sales_ops+salesperson → reduced nav without `/lead-tender-inbox`).
+
 ## 2026-12-15 — Released: Daily 10, researcher, save & send to pricing (production)
 
 The three 2026-12-15 entries below that say "not deployed" are history; all three are live on `lrfdtoexyeghrzynapyn` and agent.phc-sa.com.
