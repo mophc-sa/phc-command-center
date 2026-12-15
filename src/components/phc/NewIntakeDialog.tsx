@@ -37,6 +37,11 @@ import {
   INBOX_LOCATIONS,
 } from "@/lib/inbox-actions";
 import { siteStageOptions } from "@/lib/project-tracking";
+import { attachEmailToIntake, readEmailRequest, type EmailRead } from "@/lib/mail-request-actions";
+import { intakeSuggestionsFromEmail } from "@/lib/mail-request-fields";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useEffect, useMemo, useState } from "react";
 
 // WHAT IS MANDATORY, AND WHY THAT LIST
 //
@@ -165,6 +170,33 @@ export function NewIntakeDialog({
   const fastTrack = canReviewIntake(roles);
   const { data: teamMembers = [] } = useQuery({ queryKey: ["team-members-min"], queryFn: listTeamMembers });
 
+  // Marie's stage 2: paste an email's Outlook link (or its text) and the form
+  // fills itself from it; its attachments are copied and tied to the request.
+  const [emailInput, setEmailInput] = useState("");
+  const [emailRead, setEmailRead] = useState<EmailRead | null>(null);
+  const [reading, setReading] = useState(false);
+  useEffect(() => { if (!open) { setEmailInput(""); setEmailRead(null); } }, [open]);
+  const emailSuggest = useMemo(
+    () => (emailRead ? intakeSuggestionsFromEmail(emailRead, t("intake_email_links_warning")) : null),
+    [emailRead, t],
+  );
+  const readEmail = async () => {
+    setReading(true);
+    try {
+      setEmailRead(await readEmailRequest(emailInput));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : t("error_generic"));
+    } finally {
+      setReading(false);
+    }
+  };
+  // Best effort after the save: the request exists whatever happens here.
+  const attachEmail = async (inboxItemId: string, opportunityId?: string | null) => {
+    if (!emailRead) return;
+    const ok = await attachEmailToIntake(emailRead, inboxItemId, opportunityId).catch(() => false);
+    if (!ok) toast.warning(t("intake_email_attach_failed"));
+  };
+
   // 249 companies and 741 projects: fetched once and matched in memory, so
   // there is no request per keystroke and no reason to make anyone guess.
   // `enabled: open` keeps the two reads off every page that mounts the header.
@@ -235,7 +267,38 @@ export function NewIntakeDialog({
         { title: t("intake_section_followup"), keys: ["followUpDate", "nextAction", "saabPortal", ...(fastTrack ? [] : ["hasBoq"]), "hasDrawings", "hasSpecs", "notes", ...(fastTrack ? [] : ["evidenceUrl"])] },
       ]}
       fields={newIntakeFields((k) => t(k as never), teamMembers, known, lang, fastTrack)}
-      suggest={(v) => known.lastByCompany.get(rankKey(v.companyName ?? "")) ?? null}
+      suggest={(v) => {
+        // The email wins over the company's last request; both stay blue until confirmed.
+        const last = known.lastByCompany.get(rankKey(v.companyName ?? "")) ?? null;
+        return last || emailSuggest ? { ...(last ?? {}), ...(emailSuggest ?? {}) } : null;
+      }}
+      headerSlot={
+        <div className="grid shrink-0 gap-2 rounded-lg border border-border bg-muted/20 p-3">
+          <label htmlFor="intake-email-source" className="text-sm font-semibold">{t("intake_email_label")}</label>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+            <Textarea
+              id="intake-email-source"
+              rows={2}
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              placeholder={t("intake_email_placeholder")}
+              disabled={reading}
+              className="min-h-11 flex-1"
+            />
+            <Button type="button" className="min-h-11" onClick={readEmail} disabled={reading || !emailInput.trim()}>
+              {reading ? t("intake_email_reading") : t("intake_email_read")}
+            </Button>
+          </div>
+          {emailRead ? (
+            <div role="status" className="grid gap-1 text-xs">
+              <p className="text-info">{t("intake_email_done").replace("{n}", String(emailRead.documents.length))}</p>
+              {!emailRead.aiRead ? <p className="text-warning">{t("intake_email_no_ai")}</p>
+                : !["rfq", "quotation_request"].includes(emailRead.category) ? <p className="text-warning">{t("intake_email_not_request")}</p> : null}
+              {emailRead.skipped.length ? <p className="text-muted-foreground">{t("intake_email_skipped").replace("{names}", emailRead.skipped.join(", "))}</p> : null}
+            </div>
+          ) : null}
+        </div>
+      }
       onSubmit={async (v) => {
         if (!v.sourceType) throw new Error(t("ibx_no_source"));
         // A percentage or nothing. The database rejects anything else anyway;
@@ -300,6 +363,7 @@ export function NewIntakeDialog({
           if (sendToPricing) {
             try {
               const routed = await approveIntakeForPricing(res.inboxItemId, v.pricingAssumption);
+              await attachEmail(res.inboxItemId, routed.routed === "rfq" ? routed.opportunityId : null);
               for (const key of ["pricing-files", "pricing-deal-file"]) qc.invalidateQueries({ queryKey: [key] });
               toast.success(t("intake_sent_to_pricing"));
               if (routed.routed === "rfq") void navigate({ to: "/opportunities/$id", params: { id: routed.opportunityId } });
@@ -310,6 +374,7 @@ export function NewIntakeDialog({
               // The request is saved; only the approval failed. Say so and leave
               // it in the review queue rather than re-opening the form.
               toast.error(t("intake_saved_not_sent") + (e instanceof Error ? `: ${e.message}` : ""));
+              await attachEmail(res.inboxItemId);
               void navigate({ to: "/lead-tender-inbox" });
               return;
             }
@@ -318,6 +383,7 @@ export function NewIntakeDialog({
           // Phase 2: the save no longer converts anything, so there is no
           // record to land on. It goes to the review queue and the message
           // says so — silently returning would look like nothing happened.
+          await attachEmail(res.inboxItemId);
           toast.success(t("intake_sent_for_review"));
           void navigate({ to: "/lead-tender-inbox" });
         } catch (e) {

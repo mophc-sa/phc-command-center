@@ -251,6 +251,9 @@ function salesTeamNav(manager: boolean, tenders: boolean): NavGroup[] {
         { kind: "link", to: "/accounts", key: "nav_customers", icon: Building2 },
         // BD / sales ops and the sales manager enter and follow tenders (Marie, 2026-11-22):
         // without this they could add a tender and never see it again.
+        // ... and they review intake: without it the review queue (and every
+        // request they entered) was reachable only by link (Marie, 2026-12-16).
+        ...(tenders ? [{ kind: "link" as const, to: "/lead-tender-inbox" as const, key: "nav_intake", icon: Mailbox }] : []),
         ...(tenders ? [{ kind: "link" as const, to: "/tenders" as const, key: "nav_tenders", icon: Gavel }] : []),
         { kind: "link", to: "/reports", key: "nav_reports", icon: LineChart },
         { kind: "button", action: "notifications", key: "nav_notifications", icon: Bell },

@@ -2160,6 +2160,25 @@ export const AGENT_REGISTRY: Record<AgentKey, AgentDefinition> = {
     allowProviderFallback: true,
     serviceCallable: true,
   },
+  mail_request_read: {
+    key: "mail_request_read",
+    allowedEntityTypes: AGENT_ENTITY_ALLOWLIST.mail_request_read,
+    hasRole: AGENT_ROLE_CHECK.mail_request_read,
+    // Only the person whose mailbox (or paste) the row came from.
+    checkAccess: async (svc, _entityType, entityId, userId) => {
+      const { data } = await svc.from("info_mail").select("mailbox_owner, via").eq("id", entityId).maybeSingle();
+      const row = data as { mailbox_owner: string | null; via: string } | null;
+      return row && row.via === "link" && row.mailbox_owner === userId
+        ? { ok: true }
+        : { ok: false, code: "AI_RECORD_ACCESS_DENIED", message: "Not your email." };
+    },
+    loadContext: (svc, entityType, entityId) => loadInfoMailContext(svc, entityType, entityId),
+    buildPrompt: AGENT_PROMPT_BUILDERS.mail_request_read,
+    outputSchema: AGENT_OUTPUT_SCHEMAS.mail_request_read,
+    outputType: AGENT_OUTPUT_TYPES.mail_request_read,
+    maxContextRecords: 1,
+    allowProviderFallback: true,
+  },
   target_research: {
     key: "target_research",
     allowedEntityTypes: AGENT_ENTITY_ALLOWLIST.target_research,
