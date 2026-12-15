@@ -1,5 +1,13 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-16 — Released: New Intake reads email + Outlook category PHC Pricing (production)
+
+- **Backend part 1 (#466, merged `0cd29e7`):** migration `20261216100000`; ai-orchestrator v54→v55, sales-os-api v84→v85, outlook-sync v10→v11 (source `3094855`).
+- **Backend part 2 (#467, merged `7dc580c`):** migration `20261216110000` (dry run listed only it; verified: `mail_category_apply` present, not executable by `authenticated`, via check includes `category`); ai-orchestrator v55→v56, sales-os-api v85→v86, outlook-sync v11→v12 (source `0b32223`, verify_jwt unchanged). Smoke without auth: 403 / 401 / 401.
+- **Frontend (`ee037c1`):** canary run 49531688615 → readiness 49534211761 (green) → production 49535144036. Cloudflare version `9a357966-2e7a-40a2-bde2-354b7c2cb5cd`; agent.phc-sa.com 200. Part 2 has no frontend change.
+- **Rollback:** frontend `wrangler rollback a8084cfb-d36c-4bed-95c6-590f718991f8`; functions to the previous versions above.
+- **Not verified:** the UI by a signed-in user, and the Graph category filter against a real mailbox — Marie's first tagged email is the test.
+
 ## 2026-12-16 — Outlook category *PHC Pricing* (branch `feat/mail-category-pricing`, migration `20261216110000`, **not deployed**)
 
 Part 2 of Marie's stage 2. Tagged mail → `outlook-sync/category-pass.ts` → `info_mail` `via='category'` → files via `_shared/mail-request-core.ts` → `mail_request_read` as the service (`checkAccess(…, service)`: service only on category rows) → `mail_category_apply` → pending-review request, the tagger's, JIH. Not auto-approved: approval routing is client-side (`approveIntakeForPricing`). **Deploy:** migration, `ai-orchestrator`, `sales-os-api` (shared core refactor), `outlook-sync`. No frontend change. **Next:** part 3, AI suggestions from each inbox. Untested against a real mailbox: the Graph `categories/any` filter (falls back to category-only on 400).
