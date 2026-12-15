@@ -246,7 +246,8 @@ BEGIN
       CROSS JOIN LATERAL public.target_priority(l.id) s
      WHERE l.owner_id = o.owner_id
        AND l.archived_at IS NULL
-       AND l.lead_stage::text NOT IN ('converted', 'rejected')
+       -- detected / duplicate_check = no person has reviewed it yet (agent finds wait in Discovery)
+       AND l.lead_stage::text NOT IN ('detected', 'duplicate_check', 'converted', 'rejected')
        AND l.converted_opportunity_id IS NULL
        AND l.duplicate_of IS NULL AND l.duplicate_of_lead_id IS NULL
        AND (l.next_touch_on IS NULL OR l.next_touch_on <= _d)

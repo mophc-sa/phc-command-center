@@ -3,7 +3,7 @@
 -- 3 salesperson without a list. Leads are entered as user 1, the way the sheet import runs.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(25);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -52,7 +52,13 @@ insert into public.leads (id, source, project_name, location, owner_id, company_
    null,'under_construction'),
   ('9d320000-0000-0000-0000-000000000002','import','td10 Recently called','Khobar','9d000000-0000-0000-0000-000000000002',
    '9d100000-0000-0000-0000-000000000002','under_construction');
+-- A lead nobody has reviewed yet (the research agent's 'detected'): same strong profile as the top lead.
+insert into public.leads (id, source, project_name, location, owner_id, company_id, project_stage_estimate) values
+  ('9d330000-0000-0000-0000-000000000001','import','td10 Unreviewed find','Riyadh','9d000000-0000-0000-0000-000000000001',
+   '9d100000-0000-0000-0000-000000000001','mep_finishing');
 reset role;
+-- Every other lead has been looked at by a person, as the sheet import's are ('research').
+update public.leads set lead_stage = 'research' where id::text like '9d3%' and id <> '9d330000-0000-0000-0000-000000000001';
 insert into public.activities (activity_type, status, occurred_at, company_id, owner_id)
 values ('call','logged', now() - interval '3 days','9d100000-0000-0000-0000-000000000002','9d000000-0000-0000-0000-000000000002');
 
@@ -85,6 +91,8 @@ select is((select lead_id::text from public.target_daily_picks
 select is((select count(*)::int from public.target_daily_picks where lead_id in
             ('9d300000-0000-0000-0000-000000000002','9d300000-0000-0000-0000-000000000003',
              '9d300000-0000-0000-0000-000000000005')), 0, 'Held leads are never picked');
+select is((select count(*)::int from public.target_daily_picks where lead_id = '9d330000-0000-0000-0000-000000000001'), 0,
+  'A lead no person has reviewed yet is never picked');
 select is((select count(*)::int from public.target_daily_picks where lead_id = '9d320000-0000-0000-0000-000000000002'),
   0, 'A company called in the last 14 days is not picked');
 
