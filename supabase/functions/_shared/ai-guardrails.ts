@@ -61,6 +61,7 @@ export const AGENT_ENTITY_ALLOWLIST: Record<AgentKey, readonly EntityType[]> = {
   daily_email_brief: ["my_email"],
   info_mail_triage: ["info_mail"],
   mail_request_read: ["info_mail"],
+  mail_inbox_scan: ["info_mail"],
   rfq_pricer: ["boq_lines"],
   target_research: ["research_items"],
 };
@@ -130,6 +131,7 @@ export const AGENT_ROLE_CHECK: Record<AgentKey, (roles: AppRole[]) => boolean> =
   target_research: () => false,
   // A person reads their own email into New Intake; ownership is checked per row in checkAccess.
   mail_request_read: (roles) => canCreateSalesRecords(roles),
+  mail_inbox_scan: () => false, // service calls only, like info_mail_triage
 };
 
 export function hasAgentRole(agent: AgentKey, roles: AppRole[]): boolean {

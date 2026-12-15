@@ -21,6 +21,7 @@ import { readGraphConfig } from "../_shared/graph.ts";
 import { deltaPage, getMessageDetail, initialDeltaUrl, refreshAccess } from "../_shared/graph-client.ts";
 import { syncInfoMailbox } from "./info-pass.ts";
 import { syncPricingCategory } from "./category-pass.ts";
+import { scanInbox } from "./scan-pass.ts";
 import {
   dealByName,
   domainOf,
@@ -88,6 +89,8 @@ async function syncMailbox(svc: Svc, cfg: ReturnType<typeof readGraphConfig>, us
 
   // Mail the person marked "PHC Pricing" becomes a request first: that is what they are waiting on.
   await syncPricingCategory(svc, tok.access, userId, { syncKey, started, budgetMs: TIME_BUDGET_MS });
+  // Then likely requests in the inbox become suggestions the person confirms (scan-pass.ts).
+  await scanInbox(svc, tok.access, userId, { syncKey, started, budgetMs: TIME_BUDGET_MS });
 
   // A fresh round (first connection, an expired token, or a new client added —
   // see 20261003110000) always looks back 30 days from now. Already-stored mail

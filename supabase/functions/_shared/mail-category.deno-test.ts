@@ -98,3 +98,47 @@ Deno.test("mail_request_read lists are the form's own lists", async () => {
       requirements: null, deadline: "2026-12-30", has_boq: true, has_drawings: null, has_specs: null } });
   assert(ok.success);
 });
+
+// 2026-12-16 part 3: the inbox scan.
+import { looksLikeRequest, scanKey } from "../outlook-sync/scan-pass.ts";
+import { listMyInbox } from "./graph-client.ts";
+import { buildMailInboxScanPrompt } from "./ai-prompts.ts";
+
+Deno.test("looksLikeRequest keeps RFQ-shaped subjects in both languages and drops the rest", () => {
+  for (const s of ["RFQ - Tower signage", "FW: Request for quotation", "Proceed with pricing", "طلب عرض سعر للوحات", "مناقصة جديدة", "BOQ rev2"]) assert(looksLikeRequest(s), s);
+  for (const s of ["Lunch on Thursday", "Your invoice is ready", "Weekly newsletter", "", null]) assert(!looksLikeRequest(s), String(s));
+});
+
+Deno.test("scanKey is one per person per conversation", () => {
+  assertEquals(scanKey("u1", { id: "g", conversationId: "c1", internetMessageId: "<m>" }), "scan:u1:c1");
+  assertEquals(scanKey("u1", { id: "g", conversationId: null, internetMessageId: "<m>" }), "scan:u1:<m>");
+  assert(scanKey("u1", { id: "g", conversationId: "c1", internetMessageId: null }) !== scanKey("u2", { id: "g", conversationId: "c1", internetMessageId: null }));
+});
+
+Deno.test("listMyInbox asks for the inbox since a date, newest first, without bodies; null when Graph fails", async () => {
+  let seen = "";
+  const ok = ((url: string) => {
+    seen = decodeURIComponent(url);
+    return Promise.resolve(new Response(JSON.stringify({ value: [{ id: "a", subject: "RFQ", receivedDateTime: "2026-12-15T00:00:00Z", hasAttachments: false }] })));
+  }) as unknown as typeof fetch;
+  const rows = await listMyInbox("tok", "2026-12-12T00:00:00Z", 50, ok);
+  assertEquals(rows?.map((r) => r.id), ["a"]);
+  assert(seen.includes("/me/mailFolders/inbox/messages") && seen.includes("receivedDateTime ge 2026-12-12T00:00:00Z") && seen.includes("receivedDateTime desc"));
+  assert(!seen.includes("body"));
+  assertEquals(await listMyInbox("tok", "x", 50, (() => Promise.resolve(new Response("", { status: 503 }))) as unknown as typeof fetch), null);
+});
+
+Deno.test("mail_inbox_scan: service only, scan rows only, no person role, own prompt", async () => {
+  const def = AGENT_REGISTRY.mail_inbox_scan;
+  assertEquals(def.serviceCallable, true);
+  assertEquals(def.hasRole(["sales_manager", "system_admin"]), false);
+  const rows = (via: string | null) => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: via ? { via } : null }) }) }) }) }) as unknown as SupabaseClient;
+  assertEquals((await def.checkAccess(rows("scan"), "info_mail", "m", "svc", [], true)).ok, true);
+  assertEquals((await def.checkAccess(rows("link"), "info_mail", "m", "svc", [], true)).ok, false);
+  assertEquals((await def.checkAccess(rows("scan"), "info_mail", "m", "u1", [], false)).ok, false);
+  // mail_request_read must not accept scan rows, nor the scan agent link rows.
+  assertEquals((await AGENT_REGISTRY.mail_request_read.checkAccess(rows("scan"), "info_mail", "m", "svc", [], true)).ok, false);
+  const p = buildMailInboxScanPrompt("{}").systemPrompt;
+  assert(p.includes("AGENT: mail_inbox_scan") && p.includes("nobody chose it") && p.includes("null for every other category"));
+  assert(!p.includes("ALWAYS an object"));
+});

@@ -18,6 +18,7 @@ import { runAiAgent } from "@/lib/ai-orchestrator-actions";
 import { DailyAssistantPanel } from "@/components/phc/DailyAssistantPanel";
 import { MyDayPanel } from "@/components/phc/MyDayPanel";
 import { TargetDailyPanel } from "@/components/phc/TargetDailyPanel";
+import { InboxSuggestionsPanel } from "@/components/phc/InboxSuggestionsPanel";
 import { TeamDayPanel } from "@/components/phc/TeamDayPanel";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { TodayPanel } from "@/components/phc/TodayPanel";
@@ -301,6 +302,7 @@ function WorkspacePage() {
       <div className="mx-auto max-w-7xl"><MyDayTabs /></div>
       {/* Daily 10 first: the calls for today come before the figures (spec 2026-12-15). */}
       <TargetDailyPanel />
+      <InboxSuggestionsPanel />
       {isSalesperson(roles) ? (
         <SalespersonDashboard uid={uid} user={user} />
       ) : (

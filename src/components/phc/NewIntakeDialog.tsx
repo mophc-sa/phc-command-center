@@ -157,11 +157,14 @@ export function NewIntakeDialog({
   open,
   onOpenChange,
   onSaved,
+  initialEmail,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   /** Optional: let the host refresh its own list instead of navigating away. */
   onSaved?: () => void;
+  /** An email already read (an inbox suggestion the person opened): the form starts filled from it. */
+  initialEmail?: EmailRead | null;
 }) {
   const { t, lang } = useI18n();
   const qc = useQueryClient();
@@ -175,7 +178,7 @@ export function NewIntakeDialog({
   const [emailInput, setEmailInput] = useState("");
   const [emailRead, setEmailRead] = useState<EmailRead | null>(null);
   const [reading, setReading] = useState(false);
-  useEffect(() => { if (!open) { setEmailInput(""); setEmailRead(null); } }, [open]);
+  useEffect(() => { if (!open) { setEmailInput(""); setEmailRead(null); } else if (initialEmail) setEmailRead(initialEmail); }, [open, initialEmail]);
   const emailSuggest = useMemo(
     () => (emailRead ? intakeSuggestionsFromEmail(emailRead, t("intake_email_links_warning")) : null),
     [emailRead, t],

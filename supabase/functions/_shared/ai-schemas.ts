@@ -53,6 +53,7 @@ export const AGENT_KEYS = [
   "target_research",
   // 2026-12-16 Marie stage 2 — one email a person pasted into New Intake, read into the form.
   "mail_request_read",
+  "mail_inbox_scan",
 ] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
 
@@ -894,6 +895,7 @@ export const AGENT_OUTPUT_SCHEMAS = {
   daily_email_brief: DailyEmailBriefOutputSchema,
   info_mail_triage: InfoMailTriageOutputSchema,
   mail_request_read: MailRequestReadOutputSchema,
+  mail_inbox_scan: MailRequestReadOutputSchema,
   meeting_notes_draft: MeetingNotesDraftOutputSchema,
   rfq_pricer: RfqPricerOutputSchema,
   target_research: TargetResearchOutputSchema,
@@ -925,6 +927,7 @@ export const AGENT_OUTPUT_TYPES = {
   rfq_pricer: "recommendation",
   target_research: "staged_classification",
   mail_request_read: "draft",
+  mail_inbox_scan: "draft",
 } as const satisfies Record<AgentKey, OutputType>;
 
 // ---------------------------------------------------------------------------

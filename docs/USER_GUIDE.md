@@ -360,6 +360,18 @@ opens it, checks the fields, and presses **Approve & send to
 pricing** — Estimation is notified as usual. The category stays on the email
 in Outlook; the system makes one request per email however often it runs.
 
+**New 2026-12-16 — or let the AI suggest from your inbox.** If your Outlook is
+connected, **My Workspace** shows **Suggested from your inbox** under Daily 10.
+Every few minutes the system looks at your recent mail (last 3 days) whose
+subject looks like a pricing request, and the AI reads the whole conversation.
+What looks like an RFQ or a quotation request appears there with its subject,
+sender and a one-line summary. Press **Create request**: the conversation is
+read again, its files are copied, and **New Intake opens already filled** (blue
+fields, as above) — check, then save as usual. **Dismiss** removes a suggestion.
+Nothing is created until you save the form. The **Suggest from my inbox**
+switch is yours: turn it off and your inbox is not read and the current
+suggestions are cleared.
+
 To follow a request afterwards: open the deal (⌘K, its name or code) and read
 the Pricing card, or `/pricing` — state, next owner, due date, days waiting.
 
@@ -1370,12 +1382,23 @@ A project now has a responsible salesperson, shown at the top of the project pag
 
 ### Read email into New Intake (2026-12-16)
 
-- **One conversation at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). Fixed 2026-12-16: a link used to read only that one message, so a link to a reminder filled almost nothing and brought no files; now the whole thread is read (up to 25 messages, 10 files in all, the same file once). The AI suggesting requests from your inbox is the next step — not built yet.
+- **One conversation at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). Fixed 2026-12-16: a link used to read only that one message, so a link to a reminder filled almost nothing and brought no files; now the whole thread is read (up to 25 messages, 10 files in all, the same file once). The AI suggesting requests from your inbox is built (below).
 - **Outlook on the web links only** (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft — the last refused until the 2026-12-16 fix). A desktop Outlook email has no link: copy its text instead. Text pasted this way has no attachments — add the files with the file field.
 - **Links in the email are never downloaded**; they are kept in the notes with an expiry warning.
 - **At most 10 attachments of 25 MB each**; inline images and attached emails are skipped.
 - **Your Outlook must be connected.** If it needs reconnecting, the box says so.
 - Needs migration `20261216100000` and the `sales-os-api`, `ai-orchestrator` and `outlook-sync` deploys.
+
+### Suggestions from your inbox (2026-12-16)
+
+- **On by default for everyone with Outlook connected; each person can turn it off** (switch on the panel). Off clears the open suggestions and stops reading that inbox.
+- **Only mail from the last 3 days whose subject has a request word** (RFQ, quotation, tender, BOQ, pricing, تسعير, عرض سعر, مناقصة…) is read. A request with a plain subject ("Re: Tower") is **missed** — use the paste box or the category instead.
+- **At most two conversations read per mailbox every five minutes, 150 a day across everyone** (own quota, separate from info@). A busy day may delay suggestions.
+- **A suggestion needs the AI to say RFQ or quotation request with at least 60% confidence.** Anything else is dropped and keeps no text. Suggestions older than 14 days are not shown.
+- **A conversation you already pasted, or marked PHC Pricing, is not suggested again.**
+- **Private emails are skipped.** Files are copied only when you press **Create request**, not before.
+- **Nothing reaches pricing by itself:** you open it, check the fields and save; a reviewer approval still applies as for any intake.
+- Needs migration `20261216130000` and the `ai-orchestrator`, `sales-os-api` and `outlook-sync` deploys.
 
 ### Outlook category PHC Pricing (2026-12-16)
 
@@ -2125,4 +2148,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-16 · Read email reads the whole conversation and fills the whole form (branch feat/mail-read-whole-thread) · previous: outlook.cloud.microsoft links, 7a5ebee -->
+<!-- last reviewed 2026-12-16 · AI suggestions from your own inbox on My Workspace (branch feat/mail-inbox-suggestions) · previous: whole-thread read, 515ffa1 -->
