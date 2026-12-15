@@ -847,7 +847,10 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 
 1. **Package (Zayed).**
    - Press *Start package review*, then tick the checklist: BOQ against the drawings, against the location plan, files complete.
-   - The deal's files are on the same tab. Enter the BOQ in one of three ways:
+   - The deal's files are on the same tab. **Open here** (the eye icon on a file) opens an Excel/CSV sheet, a PDF or an image inside the system without downloading it; other types are downloaded. *(2026-12-17)*
+   - **The BOQ is a sheet** *(2026-12-17)*: click a cell and type, Enter moves down, Tab moves across, Esc cancels, **Delete** clears a cell, tick the Screen / Floor cut cells with a click, paste a block copied from Excel (rows past the last line become new lines; a bad cell skips its row and names it), **Add row**, and the bin deletes a row. Every edit saves at once. It works in package review only and stops when the BOQ is frozen; a line a supplier has priced cannot be edited.
+   - **System estimate (internal)** columns beside each line *(2026-12-17, estimation and finance only)*: the cost per unit from similar lines in past tenders (2025–2026 archive), how many tenders, and cost × quantity, with a total for the lines that have evidence. It is evidence for you, not a price: it is never sent to a supplier and never written into a quote. About one line in five lands within ±15% of it.
+   - Enter the BOQ in one of three ways:
      - **Import from Excel:** choose the sheet, check which column is which, and see the rows with problems before anything is saved.
      - **Add lines by hand.**
      - **Use a revision already on the deal.**
@@ -1399,6 +1402,13 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - **Private emails are skipped.** Files are copied only when you press **Create request**, not before.
 - **Nothing reaches pricing by itself:** you open it, check the fields and save; a reviewer approval still applies as for any intake.
 - Needs migration `20261216130000` and the `ai-orchestrator`, `sales-os-api` and `outlook-sync` deploys.
+
+### BOQ sheet, file viewer and the system estimate (2026-12-17)
+
+- **The sheet edits the draft BOQ only**, in package review, for estimation and finance. A frozen BOQ, or a line a supplier priced, cannot be edited; a change after freezing opens a new revision as before.
+- **The estimate is weak evidence.** Measured on 2026 lines against 2025 and earlier: about 18% within ±15% of the middle, 52% inside the band. A line whose text names no sign family (for example *P-01 Main entrance sign*) gets no estimate. It does not fill any cost or price by itself.
+- **Open here** shows an Excel/CSV sheet (the first 500 rows and 40 columns; it says what is cut), a PDF or an image. Word and other types are downloaded. A password-protected workbook is not shown.
+- Needs migration `20261217100000` and the frontend deploy.
 
 ### Outlook category PHC Pricing (2026-12-16)
 
@@ -2148,4 +2158,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-16 · AI suggestions from your own inbox on My Workspace (branch feat/mail-inbox-suggestions) · previous: whole-thread read, 515ffa1 -->
+<!-- last reviewed 2026-12-17 · BOQ as a sheet, open files in the system, internal system estimate (branch feat/pricing-sheet) · previous: inbox suggestions, 3867937 -->

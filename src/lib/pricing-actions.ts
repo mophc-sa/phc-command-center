@@ -196,6 +196,9 @@ export const importBoqLines = (fileId: string, lines: BoqImportLine[], replace =
     _lines: lines,
     _replace: replace,
   });
+/** One line edited in place (the sheet): only the keys in the patch change; an empty value clears a nullable column. */
+export const updateBoqLine = (fileId: string, lineId: string, patch: Record<string, unknown>) =>
+  call<null>("pricing_boq_line_update", { _file_id: fileId, _line_id: lineId, _patch: patch });
 export const deleteBoqLine = (fileId: string, lineId: string) =>
   call<null>("pricing_boq_line_delete", { _file_id: fileId, _line_id: lineId });
 export const freezeBoq = (fileId: string, status: "verified" | "partially_verified", note: string) =>

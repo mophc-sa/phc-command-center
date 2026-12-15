@@ -15,7 +15,9 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { FileText, Trash2, Upload, History, Link2Off } from "lucide-react";
+import { Eye, FileText, Trash2, Upload, History, Link2Off } from "lucide-react";
+import { FileViewerDialog } from "@/components/phc/FileViewerDialog";
+import { viewKind } from "@/lib/file-viewer";
 import { Panel } from "@/components/phc/Panel";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { AttachmentLink } from "@/components/phc/AttachmentLink";
@@ -40,6 +42,7 @@ export function DocumentsPanel({ entity, title }: { entity: EntityRef; title?: s
   const fileRef = useRef<HTMLInputElement>(null);
   const [supersedeOf, setSupersedeOf] = useState<string | null>(null);
   const [showVersions, setShowVersions] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<EntityDocument | null>(null);
   const [busy, setBusy] = useState(false);
 
   const key = ["documents", entity.type, entity.id];
@@ -212,6 +215,17 @@ export function DocumentsPanel({ entity, title }: { entity: EntityRef; title?: s
                         </div>
 
                         <div className="flex shrink-0 items-center gap-1">
+                          {viewKind(d.original_filename, d.mime_type) !== "other" ? (
+                            <button
+                              type="button"
+                              title={t("doc_open_here")}
+                              aria-label={t("doc_open_here")}
+                              className="rounded p-1 text-muted-foreground hover:text-foreground"
+                              onClick={() => setViewing(d)}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             title={t("doc_versions")}
@@ -291,6 +305,13 @@ export function DocumentsPanel({ entity, title }: { entity: EntityRef; title?: s
           ) : null}
         </div>
       )}
+      <FileViewerDialog
+        open={viewing != null}
+        onOpenChange={(v) => { if (!v) setViewing(null); }}
+        storagePath={viewing?.storage_path ?? null}
+        name={viewing?.title ?? viewing?.original_filename ?? ""}
+        mime={viewing?.mime_type ?? null}
+      />
     </Panel>
   );
 }
