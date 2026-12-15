@@ -100,10 +100,10 @@ export const rateInForce = (r: Pick<InstallationRateRow, "effective_from" | "eff
 
 /**
  * Who may change a logistics row (logistics_rates_guard): default_margin_pct is the
- * GM's or finance's (can_set_margins); every other key, the install fallback % included, is a pricer's.
+ * GM's or finance's (can_set_margins); the express lane ceiling is the GM's alone (logistics_rates_guard); every other key, the install fallback % included, is a pricer's.
  */
 export const canEditLogisticsKey = (key: LogisticsRateKey, r: PricingRights): boolean =>
-  key === "default_margin_pct" ? canSetGlobalMargins(r) : canEditCostRates(r);
+  key === "express_max_file_value_sar" ? r.is_gm : key === "default_margin_pct" ? canSetGlobalMargins(r) : canEditCostRates(r);
 
 /** A stable catalog code from the English name: lower case, words joined by _, 2-40 characters (the table's CHECK ^[a-z_]{2,40}$). */
 export const catalogCodeFrom = (name: string): string =>
