@@ -1,6 +1,10 @@
 # CHANGELOG — PHC Command Center
 
-## 2026-12-16 — New Intake reads one email (branch `feat/mail-request-read`, not deployed)
+## 2026-12-16 — Outlook category *PHC Pricing* → request in the review queue (branch `feat/mail-category-pricing`, not deployed)
+
+Marie's stage 2, part 2. Mark an email **PHC Pricing** in Outlook: every five minutes `outlook-sync` (new `category-pass.ts`, before the client-mail delta) lists each connected mailbox's tagged mail of the last 30 days (`listMyCategorized`, Mail.Read), stores up to two new ones a run as `info_mail` `via = 'category'` with `mailbox_owner`, copies their files (shared `_shared/mail-request-core.ts`, also used by `outlook_read_request`), has `mail_request_read` read them as the service, and `mail_category_apply` (service only) creates the request once — the tagger's, pending review, type JIH, BOQ ticked from file names, files linked. `info_mail_create_intake` now owns `mailbox_owner` mail to that person and writes `email_placeholder` for non-info@ mail. Migration `20261216110000`. pgTAP 14/14 new; mail_request_read, info_mailbox, supplier sweep green; Deno 165 pass.
+
+## 2026-12-16 — New Intake reads one email (merged `0cd29e7`; backend deployed, frontend release of `ee037c1` in progress)
 
 Marie's stage 2, part 1. Paste an Outlook on the web link (or the email's text) into the new *From an email* box on New Intake and press **Read email**: `sales-os-api` `outlook_read_request` reads that one message from the caller's own connected mailbox, copies up to 10 file attachments (25 MB each) into the document registry, and the new `mail_request_read` agent (orchestrator, run as the caller, own rows only) fills the form in blue; **Confirm all** confirms every blue field. On save the email becomes the request's source (`mail_request_attach`) and its files link to the request and, when routed, the deal. Links in the email are listed in the notes with an expiry warning, never fetched. Migration `20261216100000`: `info_mail.via` (`info`/`link`) and `mailbox_owner`; routers' blanket read and every info@ path stay on `via = 'info'`. Also: **Intake** is back in the sales-team sidebar for Sales Manager, BD and sales ops — Marie could not see the review queue. pgTAP 8/8 new, supplier sweep 24/24, info_mailbox 49/49; bun 3598 pass; Deno 162 pass.
 

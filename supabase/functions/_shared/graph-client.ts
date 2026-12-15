@@ -366,6 +366,36 @@ export async function findMyMessage(
   return { ok: false, reason: unreachable ? "unreachable" : "not_found" };
 }
 
+export const PRICING_CATEGORY = "PHC Pricing";
+
+/** The caller's own messages carrying an Outlook category, newest first. null = Graph unreachable. */
+export async function listMyCategorized(
+  access: string,
+  category: string,
+  sinceIso: string,
+  top = 10,
+  f: typeof fetch = fetch,
+): Promise<MyMessage[] | null> {
+  const byCategory = `categories/any(c:c eq '${category.replace(/'/g, "''")}')`;
+  const get = (filter: string) =>
+    f(`${GRAPH}/me/messages?$filter=${encodeURIComponent(filter)}&$select=${READ_SELECT}&$expand=${SENSITIVITY_EXPAND}&$top=${top}`, {
+      headers: { Authorization: `Bearer ${access}`, Prefer: 'outlook.body-content-type="text"' },
+      signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS),
+    });
+  try {
+    let res = await get(`${byCategory} and receivedDateTime ge ${sinceIso}`);
+    // Some mailboxes refuse the combined filter as too complex; the date is then checked here.
+    if (res.status === 400) res = await get(byCategory);
+    if (!res.ok) return null;
+    const j = await res.json() as { value?: Array<Record<string, unknown>> };
+    return (j.value ?? []).map(toMyMessage).filter((m): m is MyMessage => m !== null)
+      .filter((m) => String(m.receivedAt ?? "") >= sinceIso)
+      .sort((a, b) => String(b.receivedAt ?? "").localeCompare(String(a.receivedAt ?? "")));
+  } catch {
+    return null;
+  }
+}
+
 export type MyAttachment = { id: string; name: string; contentType: string | null; size: number };
 
 /** File attachments only (no inline images, no attached emails), largest-first cut at `max`. */

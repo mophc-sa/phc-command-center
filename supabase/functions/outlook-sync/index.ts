@@ -8,6 +8,7 @@
 // function compares it through outlook_sync_key_matches (service role only).
 //
 // For each active connection: refresh the token, then for Inbox and Sent Items
+// turn mail marked "PHC Pricing" into a request (category-pass.ts), then
 // follow the Graph delta round from where it stopped (or from 30 days before
 // the connection), keep only mail about a known client, and bind it to a deal.
 // Rules: ../_shared/mail-capture.ts. Graph calls: ../_shared/graph-client.ts.
@@ -19,6 +20,7 @@ import { serviceClient } from "../_shared/supabase.ts";
 import { readGraphConfig } from "../_shared/graph.ts";
 import { deltaPage, getMessageDetail, initialDeltaUrl, refreshAccess } from "../_shared/graph-client.ts";
 import { syncInfoMailbox } from "./info-pass.ts";
+import { syncPricingCategory } from "./category-pass.ts";
 import {
   dealByName,
   domainOf,
@@ -65,13 +67,13 @@ export async function handleSync(req: Request): Promise<Response> {
   let stored = 0;
   for (const c of conns ?? []) {
     if (Date.now() - started > TIME_BUDGET_MS) break;
-    stored += await syncMailbox(svc, cfg, c.user_id, started);
+    stored += await syncMailbox(svc, cfg, c.user_id, started, key);
   }
   log({ outcome: "done", mailboxes: (conns ?? []).length, stored });
   return text(200, "ok");
 }
 
-async function syncMailbox(svc: Svc, cfg: ReturnType<typeof readGraphConfig>, userId: string, started: number) {
+async function syncMailbox(svc: Svc, cfg: ReturnType<typeof readGraphConfig>, userId: string, started: number, syncKey: string) {
   const { data: refresh } = await svc.rpc("mail_refresh_token", { _user: userId });
   if (typeof refresh !== "string" || !refresh) return 0;
   const tok = await refreshAccess(cfg, refresh);
@@ -83,6 +85,9 @@ async function syncMailbox(svc: Svc, cfg: ReturnType<typeof readGraphConfig>, us
     return 0;
   }
   if (tok.refresh) await svc.rpc("rotate_mail_refresh_token", { _user: userId, _refresh_token: tok.refresh });
+
+  // Mail the person marked "PHC Pricing" becomes a request first: that is what they are waiting on.
+  await syncPricingCategory(svc, tok.access, userId, { syncKey, started, budgetMs: TIME_BUDGET_MS });
 
   // A fresh round (first connection, an expired token, or a new client added —
   // see 20261003110000) always looks back 30 days from now. Already-stored mail
