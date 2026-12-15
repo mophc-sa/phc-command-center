@@ -1,8 +1,10 @@
 # CHANGELOG — PHC Command Center
 
-## 2026-12-16 — Read email: the whole conversation, the whole form (branch `feat/mail-read-whole-thread`, migration `20261216120000`, not deployed)
+## 2026-12-16 — Released: Read email reads the whole conversation and fills the whole form (production)
 
 Mo's first live read (a link to a client reminder) filled almost nothing and brought no files: only the linked message was read. Now `gatherThread` (`_shared/mail-request-core.ts`, Graph `readMyThread`) reads the whole conversation oldest first — first message whole, later ones by `uniqueBody`, private ones dropped — for both the pasted link and the Outlook-category pass; `copyAttachments` takes files from every message (10 in all, each file once). `mail_request_read` has its own schema (`MailRequestReadOutputSchema`) covering the rest of the form, an 8 000-character text budget, and always returns the request; the form mapper and `info_mail_create_intake` (category path) fill the new fields, dropping values outside the lists. pgTAP 7/7 new; Deno 170; bun 3600. Deploy: migration, `ai-orchestrator`, `sales-os-api`, `outlook-sync`, frontend.
+**Release record:** #470 merged `515ffa1`. Migration `20261216120000` (dry run listed only it). ai-orchestrator v56→v57, sales-os-api v87→v88, outlook-sync v12→v13 (source `d9ac94c`, verify_jwt unchanged; unauthenticated calls 403/401/401). Frontend: canary 49542183286 → readiness 49542560337 (first attempt failed on a 503 and a registry 429 in the runner; re-run green) → production 49544344674; Cloudflare version `c5dc1578-5b07-4eb2-8830-4a32a702c60f`, agent.phc-sa.com 200. Rollback: frontend `9a357966-2e7a-40a2-bde2-354b7c2cb5cd`; functions to the previous versions. Not verified: a signed-in read of a real thread after the release.
+
 
 ## 2026-12-16 — Released: New Intake reads email + Outlook category PHC Pricing (production)
 
