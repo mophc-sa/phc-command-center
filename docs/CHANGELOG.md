@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-17 — Released: BOQ sheet, in-system file viewer, internal estimate column (production)
+
+PR #474 (merge `76876a9`). Migration `20261217100000` applied (`pricing_boq_line_update`: authenticated can execute, anon cannot). No function deploys. Frontend: canary `0eae3fdb-bf8c-404a-bf6b-7560735aef39` (run 49561183186); Production Readiness run 49561666327 success; production run 49562883454 success, version `61b9018b-4c2e-47c6-b806-d699c59d4f28`, previous `d4950026-6cf4-4354-8777-34dd4f8d6010`. agent.phc-sa.com returns 200. Rollback: `wrangler rollback d4950026-6cf4-4354-8777-34dd4f8d6010` (the migration only adds a function). Not checked: the sheet and viewer in a browser; production `boq_lines` = 0, so the estimate columns are empty until a BOQ exists.
+
 ## 2026-12-17 — BOQ as a sheet, files open in the system, internal estimate column (branch `feat/pricing-sheet`, migration `20261217100000`, not deployed)
 
 `pricing_boq_line_update(file, line, patch)` edits one BOQ line in place (estimation/finance, package review, refused when the revision is frozen or a supplier quote prices the line; whitelisted columns, audited; pgTAP 14/14). `BoqSheet` (Package tab) is the editable grid: cell editing, keyboard moves, paste from Excel (`src/lib/boq-sheet.ts`, 10 tests), add/delete row, plus the internal **system estimate** columns from `price_book_revision_bands` for pricers (never a supplier price). `FileViewerDialog` opens xlsx/csv (SheetJS, 500×40 cap), PDF and images from a document row's eye icon (`src/lib/file-viewer.ts`, 3 tests). bun 3616; Deno 174; tsc and eslint clean. **Not built:** the tender fast lane (auto price from the 2025–2026 archive, Zayed's review only) — decision recorded, design pending because it touches the figure_set_by seal, the propose gate and the state machine.

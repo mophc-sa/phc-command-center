@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-17 — Released: BOQ sheet, file viewer, internal estimate column (production)
+
+#474 is live: migration `20261217100000`, frontend `61b9018b-4c2e-47c6-b806-d699c59d4f28` (previous `d4950026-6cf4-4354-8777-34dd4f8d6010`). Details in CHANGELOG. The entry below that says "not deployed" is history. Open: PR #475 (tender express lane, built by the `pricing-express` session) awaits Mo's decision on the SAR 500,000 cap and its own release approval; it must merge `main` first.
+
 ## 2026-12-17 — BOQ as a sheet, files open in the system, internal estimate column (branch `feat/pricing-sheet`, migration `20261217100000`, not deployed)
 
 `pricing_boq_line_update(file, line, patch)` edits one BOQ line in place (estimation/finance, package review, refused when the revision is frozen or a supplier quote prices the line; whitelisted columns, audited; pgTAP 14/14). `BoqSheet` (Package tab) is the editable grid: cell editing, keyboard moves, paste from Excel (`src/lib/boq-sheet.ts`, 10 tests), add/delete row, plus the internal **system estimate** columns from `price_book_revision_bands` for pricers (never a supplier price). `FileViewerDialog` opens xlsx/csv (SheetJS, 500×40 cap), PDF and images from a document row's eye icon (`src/lib/file-viewer.ts`, 3 tests). bun 3616; Deno 174; tsc and eslint clean. **Not built:** the tender fast lane (auto price from the 2025–2026 archive, Zayed's review only) — decision recorded, design pending because it touches the figure_set_by seal, the propose gate and the state machine.
