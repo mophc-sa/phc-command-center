@@ -147,6 +147,9 @@ BEGIN
     EXECUTE format('GRANT ALL ON public.%I TO service_role', t);
     EXECUTE format($p$CREATE POLICY research_manager_read ON public.%I FOR SELECT TO authenticated
       USING (public.has_app_access(auth.uid()) AND public.is_pipeline_operator(auth.uid()))$p$, t);
+    -- The session boundary every public table carries (supplier_isolation_sweep).
+    EXECUTE format($p$CREATE POLICY audit_session_boundary ON public.%I AS RESTRICTIVE FOR ALL TO authenticated
+      USING ((SELECT public.has_app_access(auth.uid()))) WITH CHECK ((SELECT public.has_app_access(auth.uid())))$p$, t);
   END LOOP;
 END $$;
 
@@ -169,6 +172,9 @@ RETURNS text LANGUAGE sql IMMUTABLE SET search_path = public, pg_temp AS $$
     '\s(ال)?(مشروع|مشاريع|مرحله)(?=\s)', ' ', 'g'),
     '\s+', ' ', 'g')), '');
 $$;
+-- Used only inside the service-side research functions; no client needs it.
+REVOKE ALL ON FUNCTION public.normalize_project_key(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.normalize_project_key(text) TO service_role;
 COMMENT ON FUNCTION public.normalize_project_key(text) IS
   'Project name only, Arabic letters folded (أإآ→ا, ة→ه, ى→ي), filler words dropped. Finds possible duplicates; never merges.';
 
