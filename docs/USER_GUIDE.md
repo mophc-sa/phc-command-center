@@ -893,7 +893,7 @@ Marie's *PHC Quotation List* is the master record of every quotation. The system
 | **Knowledge Search** `/knowledge` | Semantic search across indexed project knowledge. |
 | **Reference Library** `/reference-library` | Past PHC project references for proposals. |
 | **Vendors** `/vendors` | Supplier records. Pricing and internal ratings are restricted. |
-| **Project Radar** `/discovery` | Early market signals before an RFQ exists. |
+| **Project Radar** `/discovery` | Early market signals before an RFQ exists, sorted by Daily 10 priority; the nightly researcher's finds wait here for Accept or Reject. |
 
 ### Admin — الإدارة
 
@@ -1141,6 +1141,17 @@ Every working morning (Sunday–Thursday, 05:00 Riyadh) the system puts your ten
 
 The sales and BD managers see each rep's last 14 days on **Sales Management → Follow-up & priorities**, with **Build today's lists** if the morning run did not happen. The test: 60% of each list closed on 7 of 10 days and 3 meetings per rep within two weeks.
 
+### Project Radar finds — الباحث *(2026-12-15, branch feat/target-research)*
+
+Every working night the system searches Google News and Google (through Apify) for Saudi contract awards: hotels, malls, hospitals, towers and the big owners. Each headline that names a project becomes a **find** on **Project Radar** (`/discovery`), marked *Research*. It names companies and projects only, never people, and it never opens the articles.
+
+1. Open **Project Radar → Research**. Each find shows the headline links (publisher and date), a *Possible duplicate of …* warning when a similar lead or deal exists, and *Early* when the project was only just awarded. An early find is kept, and returns when signage timing arrives.
+2. **Accept**: pick the project stage and type the main contractor (both required). If the system recognises a company on file, confirm it or choose *No, not this company*. An accepted find becomes a normal lead and can reach a Daily 10.
+3. **Reject**: pick a reason (*No signage scope, Duplicate, Not in Saudi Arabia, Too small, Other*) and add a note. The reasons tell us which searches to switch off.
+4. A find nobody reviews in 30 days is archived. At most 5 new finds a day, and the search pauses while more than 25 wait for review.
+
+Every lead on Project Radar now shows one score, the Daily 10 **Priority**, with its reasons on hover, and the list is sorted by it. Finished or not-yet-started projects show *outside the Daily 10* instead of a number.
+
 ### Sales Manager — مدير المبيعات
 
 1. Open **Command Center** and start with **Today's actions** — the five cards are your day: call, meet, answer email, chase the team, decide.
@@ -1260,12 +1271,19 @@ A project now has a responsible salesperson, shown at the top of the project pag
 
 ## 10. Current limitations
 
+### Project Radar finds (2026-12-15)
+
+- **A find is a headline, not a verified project.** The stage, contractor and city come from one headline; check them before accepting.
+- **The search list is edited in the database for now** (`research_queries`); there is no screen for it yet.
+- **Too-early finds all come back after about ten months**, whatever the project type.
+- **Duplicates are flagged, never merged.** If a find is the same project as an existing lead, reject it as *Duplicate*.
+
 ### Daily 10 (2026-12-15)
 
 - **Only Marie and Faisal get a list.** Others see nothing; adding a rep is a database change for now.
 - **The card is read-only.** Corrections to a phone, a person or a LinkedIn profile are made on the account or contact page, or in the next sheet import.
 - **The target sheets are loaded by a one-off import**, not synced. A new sheet version needs the import run again (it fills blanks and never overwrites what a person entered).
-- **No research agent yet.** Finding new projects and contacts from Google, LinkedIn and project-news sites comes after the two-week test.
+- **The researcher finds companies and projects, not people.** LinkedIn is still a search link only; contacts are added by a person.
 
 ### Intake review queue (2026-12-12)
 
@@ -2048,4 +2066,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-15 · Daily 10 target accounts on My Workspace (branch feat/target-daily-10) · previous: Save & send to pricing, 2026-12-15 -->
+<!-- last reviewed 2026-12-15 · Project Radar researcher finds and one priority score (branch feat/target-research) · previous: Daily 10 target accounts, 2026-12-15 -->

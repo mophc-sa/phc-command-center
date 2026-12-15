@@ -1,5 +1,14 @@
 # Current Task — PHC Command Center
 
+## بند جارٍ — باحث العملاء (التصميم `docs/superpowers/specs/2026-12-15-target-research-design.md`، الفرع `feat/target-research`)
+
+- [x] الهجرة `20261215110000` (الجداول، دفتر الإنفاق، الإدخال، القبول، الجدولة، قائمة البحث) + pgTAP (32) — محليًا.
+- [x] الوكيل `target_research` في المنسّق (حصة `research` مستقلة) + المجمّع `research-collect` + اختبارات Deno (13).
+- [x] Project Radar: درجة واحدة مرتبة، روابط الخبر، قبول/رفض بأسباب + اختبارات.
+- [ ] Mo: دمج #461 ثم هذا الفرع، `db push`، ضبط `APIFY_TOKEN`، نشر `research-collect` و`ai-orchestrator` والواجهة، `bun run gen:types`.
+- [ ] Mo: مراجعة صفوف `research_queries` ثم `research_settings.active = true`؛ مراقبة أول تشغيل.
+- [ ] بعد 4 أسابيع: إيقاف كل بحث بلا اكتشاف مقبول (عرض SQL لكل مصدر وبحث).
+
 ## بند جارٍ — إدخال طلب التسعير بخطوة واحدة (ملاحظات ميري، 2026-12-15)
 
 - [x] المرحلة 1: زر «حفظ وإرسال للتسعير» للمراجعين، الموعد ينتقل لملف التسعير، جرس للتقدير (فرع `feat/intake-one-click`، migration `20261215120000`، غير منشور).

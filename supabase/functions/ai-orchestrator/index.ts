@@ -470,8 +470,9 @@ async function handleRequest(req: Request): Promise<Response> {
     return await skip("AI_NOT_CONFIGURED", "AI service is not configured.", 200);
   }
   const { config } = providerResolution;
+  // Research has its own daily bucket, so it can never starve info@ triage.
   const usageKind = caller.service
-    ? "mailbox"
+    ? (request.agent === "target_research" ? "research" : "mailbox")
     : entityType === "import_batches" || entityType === "import_rows" ? "import" : "interactive";
   const { data: reserved, error: usageError } = await svc.rpc("reserve_ai_usage", { _user: caller.userId, _kind: usageKind });
   if (usageError || !reserved) return await fail("AI_USAGE_LIMIT", "AI usage could not be reserved or the daily limit was reached.", 429);

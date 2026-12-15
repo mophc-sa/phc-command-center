@@ -61,3 +61,6 @@ verify_jwt = false
 # 20261003100000_outlook_capture.sql), which the cron job reads when it runs.
 [functions.outlook-sync]
 verify_jwt = false
+
+[functions.research-collect]
+verify_jwt = false

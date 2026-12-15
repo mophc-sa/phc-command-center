@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-15 — Target researcher and one score on Project Radar (branch `feat/target-research`, not deployed)
+
+Every working night `research-collect` searches Google News (free) and Google through Apify for Saudi contract awards, stores each new headline once (one story from ten publishers is one item), and has the `target_research` agent name the project and the companies, never people. A find appears on Project Radar as *Research*, with its headline links, a possible-duplicate warning and an *Early* note; **Accept** needs the stage and the contractor, **Reject** takes a reason code. Spend is reserved before every Apify run and every AI call and stops at $150 a month; at most 5 finds a day; research is off until Mo switches it on. Project Radar now shows one score, the Daily 10 priority, and sorts by it. Needs migration `20261215110000`, the `research-collect` and `ai-orchestrator` deploys and `APIFY_TOKEN`.
+
 ## 2026-12-15 — Save & send to pricing (branch `feat/intake-one-click`, not deployed)
 
 From Marie's feedback: entering an RFQ took about 5 minutes against under a minute by email, she could not find the request afterwards, and Zayed was never told. A BD or Sales Manager's New Intake now saves and approves in one step and lands on the deal. It asks for type and deadline instead of contact and phone, and for the pricing assumption when no BOQ is ticked. Migration `20261215120000`: a pricing file takes the RFQ's deadline as `due_at` (kept in step, open files backfilled), and opening a file sends Estimation a bell with the due date. pgTAP 7/7 new; pricing_files, file_links and quotation suites still pass; bun 3573 pass.
