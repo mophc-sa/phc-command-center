@@ -320,6 +320,30 @@ before. Salespeople see the form unchanged and their requests still go to the
 review queue. If the save works but the approval is refused, the message says
 so and the request waits in the review queue — it is not saved twice.
 
+**Changed 2026-12-16 — the form fills itself from the email.** At the top of
+New Intake there is a box **From an email — من إيميل**:
+
+1. In Outlook on the web, open the RFQ email (or Faisal's "proceed with
+   pricing" forward) and copy its link from the address bar. In desktop
+   Outlook, select the email's text and copy it instead.
+2. Paste it in the box and press **Read email — اقرأ الإيميل**. Your Outlook
+   must be connected (Settings → Outlook); the system reads only that one
+   email, from your own mailbox.
+3. The form fills in blue: company, contact, phone, project, client reference,
+   deadline, date received, BOQ / drawings received (from the attachment
+   names), and scope in the notes. Check them, change what is wrong, then
+   **Confirm all** (or ✓ one by one).
+4. The email's **attachments are copied into the system** (up to 10 files,
+   25 MB each) and attached to the request — and to the deal when it goes to
+   pricing — so Zayed opens them there. Files too large or of a refused type
+   are named under the box.
+5. **Links** in the email (WeTransfer, Drive…) are not downloaded: they go into
+   the notes with a warning that they may expire. Download them soon.
+6. Press **Save & send to pricing** as before.
+
+If the email does not look like a pricing request, or the AI cannot read it,
+the box says so; the files are still copied and you fill the fields by hand.
+
 To follow a request afterwards: open the deal (⌘K, its name or code) and read
 the Pricing card, or `/pricing` — state, next owner, due date, days waiting.
 
@@ -482,7 +506,7 @@ hide a record from the deadline queue.
 
 ### Step 4 — Work the JIH stages
 
-> **Since 2026-11-18 (images 21–28):** the deal page shows a seven-step path — **Qualified → RFQ → Pricing → Submitted → Negotiation → Verbal award → Signed**. **Update stage** asks for the new stage, effective date, a reason, the stage's own fields, and the next action with its follow-up date. **Set contractor hold** keeps the stage and resumes to it. **Close as lost / Cancelled** records outcome, reason, competitor and decision date; reminders stop, history stays. A closed deal shows **Reopen (requires reason)**. On an RFQ at *RFQ received*, **Start pricing** moves it to *Pricing*. Tabs: Summary · Activity · Quotations (with the contractor package: unique value vs total quoted) · Handover (readiness: contract, payment schedule, retention, PM). The sales team sidebar is: Dashboard (manager: Command Center; salesperson: My dashboard), My Day (Tasks · Calendar · Meetings · Approvals, plus **Record meeting** — type rough notes and press **AI draft notes** to get notes, decisions and actions to edit before saving), Opportunities, Quotations, Customers, Reports, Settings (manager and coordinator: Import · Access · Audit log). A new opportunity can be **linked to an existing package** when another contractor is quoting the same project.
+> **Since 2026-11-18 (images 21–28):** the deal page shows a seven-step path — **Qualified → RFQ → Pricing → Submitted → Negotiation → Verbal award → Signed**. **Update stage** asks for the new stage, effective date, a reason, the stage's own fields, and the next action with its follow-up date. **Set contractor hold** keeps the stage and resumes to it. **Close as lost / Cancelled** records outcome, reason, competitor and decision date; reminders stop, history stays. A closed deal shows **Reopen (requires reason)**. On an RFQ at *RFQ received*, **Start pricing** moves it to *Pricing*. Tabs: Summary · Activity · Quotations (with the contractor package: unique value vs total quoted) · Handover (readiness: contract, payment schedule, retention, PM). The sales team sidebar is: Dashboard (manager: Command Center; salesperson: My dashboard), My Day (Tasks · Calendar · Meetings · Approvals, plus **Record meeting** — type rough notes and press **AI draft notes** to get notes, decisions and actions to edit before saving), Opportunities, Quotations, Customers, **Intake** and **Tenders** (Sales Manager, BD and sales ops — Intake since 2026-12-16, so the review queue is one click away), Reports, Settings (manager and coordinator: Import · Access · Audit log). A new opportunity can be **linked to an existing package** when another contractor is quoting the same project.
 
 Open the opportunity. Use **Advance Stage** to move it. The system only offers legal next
 steps — you cannot skip backwards or jump illegally.
@@ -1328,9 +1352,18 @@ A project now has a responsible salesperson, shown at the top of the project pag
 
 ## 10. Current limitations
 
+### Read email into New Intake (2026-12-16)
+
+- **One email at a time, pasted by you.** Marking an email in Outlook so it goes to pricing by itself, and the AI suggesting requests from your inbox, are the next steps — not built yet.
+- **Outlook on the web links only.** A desktop Outlook email has no link: copy its text instead. Text pasted this way has no attachments — add the files with the file field.
+- **Links in the email are never downloaded**; they are kept in the notes with an expiry warning.
+- **At most 10 attachments of 25 MB each**; inline images and attached emails are skipped.
+- **Your Outlook must be connected.** If it needs reconnecting, the box says so.
+- Needs migration `20261216100000` and the `sales-os-api`, `ai-orchestrator` and `outlook-sync` deploys.
+
 ### Save & send to pricing (2026-12-15)
 
-- **The email is still typed in by hand.** The form does not read the RFQ email or its attachments yet; download the files or paste the link. Forwarding the email to info@ to fill the form is the next step, not built.
+- **Fixed 2026-12-16:** the form now reads the RFQ email and copies its attachments (box *From an email* at the top of New Intake). See the limits under *Read email* below.
 - **The bell is the only signal to Estimation.** No email is sent to the pricer; Estimation has to open the system to see it.
 - **A reviewer's own entries skip the second review.** Requests a BD or Sales Manager enters and sends are approved by the same person (decision 2026-12-15).
 - **An RFQ saved without a deadline still defaults its due date to today** on the older paths (manual convert), so its file shows as due today. The one-step save requires the deadline.
@@ -2066,4 +2099,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-15 · Project Radar researcher finds and one priority score (branch feat/target-research) · previous: Daily 10 target accounts, 2026-12-15 -->
+<!-- last reviewed 2026-12-16 · New Intake reads one email and copies its attachments; Intake in the sales-team sidebar (branch feat/mail-request-read) · previous: Project Radar researcher, 2026-12-15 -->

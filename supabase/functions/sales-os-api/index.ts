@@ -19,6 +19,7 @@ import { meetingsSyncModule } from "./handlers/meetings-sync.ts";
 import { firefliesModule } from "./handlers/fireflies.ts";
 import { outlookModule } from "./handlers/outlook.ts";
 import { infoMailModule } from "./handlers/info-mail.ts";
+import { mailRequestModule } from "./handlers/mail-request.ts";
 import { calendarFeedModule } from "./handlers/calendar-feed.ts";
 import { pipelineModule } from "./handlers/pipeline.ts";
 import { supplierPortalModule } from "./handlers/supplier-portal.ts";
@@ -44,6 +45,7 @@ const registry = createHandlerRegistry([
   firefliesModule,
   outlookModule,
   infoMailModule,
+  mailRequestModule,
   supplierPortalModule,
 ]);
 

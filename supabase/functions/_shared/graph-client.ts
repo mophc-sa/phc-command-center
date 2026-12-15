@@ -293,3 +293,126 @@ export async function forwardMailboxMessage(
     return { ok: false, status: 502 };
   }
 }
+
+// ---- One email a person points at (New Intake, "read email") ---------------
+
+export type MyMessage = {
+  id: string;
+  internetMessageId: string | null;
+  conversationId: string | null;
+  subject: string | null;
+  fromEmail: string | null;
+  fromName: string | null;
+  receivedAt: string | null;
+  body: string | null;
+  webLink: string | null;
+  sensitivity: string | null;
+  hasAttachments: boolean;
+};
+
+const READ_SELECT = "id,internetMessageId,conversationId,subject,from,receivedDateTime,body,webLink,hasAttachments";
+
+function toMyMessage(j: Record<string, unknown>): MyMessage | null {
+  if (typeof j.id !== "string") return null;
+  const from = (j.from as { emailAddress?: { address?: string; name?: string } } | undefined)?.emailAddress;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const props = (j.singleValueExtendedProperties as Array<{ id?: string; value?: string }> | undefined) ?? [];
+  return {
+    id: j.id,
+    internetMessageId: str(j.internetMessageId),
+    conversationId: str(j.conversationId),
+    subject: str(j.subject),
+    fromEmail: str(from?.address)?.toLowerCase() ?? null,
+    fromName: str(from?.name),
+    receivedAt: str(j.receivedDateTime),
+    // The whole body, quoted history included: a forwarded RFQ ("proceed with
+    // pricing") carries the client's request below the forward.
+    body: str((j.body as { content?: string } | undefined)?.content),
+    webLink: str(j.webLink),
+    sensitivity: props.find((p) => /0x0*36$/i.test(p.id ?? ""))?.value ?? null,
+    hasAttachments: j.hasAttachments === true,
+  };
+}
+
+/**
+ * The caller's own message by item id, or the newest message of a conversation.
+ * Each spelling is tried in turn; 404 on all of them is "not_found".
+ */
+export async function findMyMessage(
+  access: string,
+  target: { kind: "message" | "conversation"; ids: string[] },
+  f: typeof fetch = fetch,
+): Promise<{ ok: true; message: MyMessage } | { ok: false; reason: "not_found" | "unreachable" }> {
+  const headers = { Authorization: `Bearer ${access}`, Prefer: 'outlook.body-content-type="text"' };
+  let unreachable = false;
+  for (const id of target.ids) {
+    const url = target.kind === "message"
+      ? `${GRAPH}/me/messages/${encodeURIComponent(id)}?$select=${READ_SELECT}&$expand=${SENSITIVITY_EXPAND}`
+      : `${GRAPH}/me/messages?$filter=${encodeURIComponent(`conversationId eq '${id.replace(/'/g, "''")}'`)}` +
+        `&$select=${READ_SELECT}&$expand=${SENSITIVITY_EXPAND}&$top=25`;
+    try {
+      const res = await f(url, { headers, signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS) });
+      if (res.status === 404 || res.status === 400) continue;
+      if (!res.ok) { unreachable = true; continue; }
+      const j = await res.json() as Record<string, unknown> & { value?: Array<Record<string, unknown>> };
+      const rows = target.kind === "message" ? [j] : (j.value ?? []);
+      const newest = rows.map(toMyMessage).filter((m): m is MyMessage => m !== null)
+        .sort((a, b) => String(b.receivedAt ?? "").localeCompare(String(a.receivedAt ?? "")))[0];
+      if (newest) return { ok: true, message: newest };
+    } catch {
+      unreachable = true;
+    }
+  }
+  return { ok: false, reason: unreachable ? "unreachable" : "not_found" };
+}
+
+export type MyAttachment = { id: string; name: string; contentType: string | null; size: number };
+
+/** File attachments only (no inline images, no attached emails), largest-first cut at `max`. */
+export async function listMyAttachments(
+  access: string,
+  messageId: string,
+  maxBytes: number,
+  max = 10,
+  f: typeof fetch = fetch,
+): Promise<{ files: MyAttachment[]; skipped: string[] } | null> {
+  try {
+    const res = await f(
+      `${GRAPH}/me/messages/${encodeURIComponent(messageId)}/attachments?$select=id,name,contentType,size,isInline`,
+      { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS) },
+    );
+    if (!res.ok) return null;
+    const j = await res.json() as { value?: Array<Record<string, unknown>> };
+    const files: MyAttachment[] = [];
+    const skipped: string[] = [];
+    for (const a of j.value ?? []) {
+      const name = typeof a.name === "string" ? a.name.slice(0, 200) : "";
+      if (!name || typeof a.id !== "string") continue;
+      if (a["@odata.type"] !== "#microsoft.graph.fileAttachment" || a.isInline === true) continue;
+      const size = typeof a.size === "number" ? a.size : 0;
+      if (size > maxBytes || files.length >= max) { skipped.push(name); continue; }
+      files.push({ id: a.id, name, contentType: typeof a.contentType === "string" ? a.contentType : null, size });
+    }
+    return { files, skipped };
+  } catch {
+    return null;
+  }
+}
+
+export async function getMyAttachmentBytes(
+  access: string,
+  messageId: string,
+  attachmentId: string,
+  f: typeof fetch = fetch,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  try {
+    const res = await f(
+      `${GRAPH}/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}/$value`,
+      { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS) },
+    );
+    if (!res.ok) return null;
+    return new Uint8Array(await res.arrayBuffer());
+  } catch {
+    return null;
+  }
+}
