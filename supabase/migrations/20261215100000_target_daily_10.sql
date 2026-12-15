@@ -44,6 +44,10 @@ ALTER TABLE public.target_daily_owners ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Daily 10 owners readable by sales" ON public.target_daily_owners;
 CREATE POLICY "Daily 10 owners readable by sales" ON public.target_daily_owners
   FOR SELECT TO authenticated USING (public.is_sales_contributor((SELECT auth.uid())));
+-- The session boundary every public table carries (supplier_isolation_sweep).
+DROP POLICY IF EXISTS audit_session_boundary ON public.target_daily_owners;
+CREATE POLICY audit_session_boundary ON public.target_daily_owners AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((SELECT public.has_app_access(auth.uid()))) WITH CHECK ((SELECT public.has_app_access(auth.uid())));
 REVOKE ALL ON public.target_daily_owners FROM anon;
 REVOKE INSERT, UPDATE, DELETE ON public.target_daily_owners FROM authenticated;
 GRANT SELECT ON public.target_daily_owners TO authenticated;
@@ -104,6 +108,12 @@ DROP POLICY IF EXISTS "Own runs or pipeline managers" ON public.target_daily_run
 CREATE POLICY "Own runs or pipeline managers" ON public.target_daily_runs
   FOR SELECT TO authenticated
   USING (owner_id = (SELECT auth.uid()) OR public.is_pipeline_operator((SELECT auth.uid())));
+DROP POLICY IF EXISTS audit_session_boundary ON public.target_daily_picks;
+CREATE POLICY audit_session_boundary ON public.target_daily_picks AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((SELECT public.has_app_access(auth.uid()))) WITH CHECK ((SELECT public.has_app_access(auth.uid())));
+DROP POLICY IF EXISTS audit_session_boundary ON public.target_daily_runs;
+CREATE POLICY audit_session_boundary ON public.target_daily_runs AS RESTRICTIVE FOR ALL TO authenticated
+  USING ((SELECT public.has_app_access(auth.uid()))) WITH CHECK ((SELECT public.has_app_access(auth.uid())));
 -- Writes only through the functions below.
 REVOKE ALL ON public.target_daily_picks, public.target_daily_runs FROM anon;
 REVOKE INSERT, UPDATE, DELETE ON public.target_daily_picks, public.target_daily_runs FROM authenticated;
@@ -132,7 +142,7 @@ DECLARE
   _won boolean := false; _quoted boolean := false;
   _hold text;
 BEGIN
-  IF auth.uid() IS NOT NULL AND NOT public.is_sales_contributor(auth.uid()) THEN
+  IF auth.uid() IS NOT NULL AND NOT (public.has_app_access(auth.uid()) AND public.is_sales_contributor(auth.uid())) THEN
     RAISE EXCEPTION 'Not allowed | غير مسموح' USING ERRCODE = 'insufficient_privilege';
   END IF;
 
@@ -324,7 +334,8 @@ DECLARE
   _next date := _next_touch_on;
   _activity uuid;
 BEGIN
-  IF _uid IS NULL THEN
+  -- Refuse an account outside the app (a supplier) before looking anything up.
+  IF _uid IS NULL OR NOT public.has_app_access(_uid) THEN
     RAISE EXCEPTION 'Sign in required | يلزم تسجيل الدخول' USING ERRCODE = 'insufficient_privilege';
   END IF;
   SELECT * INTO p FROM public.target_daily_picks WHERE id = _pick_id FOR UPDATE;
