@@ -124,12 +124,19 @@ test.describe("operational UX regression", () => {
       await dialog.locator("#phone").fill("0501234567");
       await dialog.locator("#sourceType").click();
       await page.getByRole("option").first().click();
+      // bd_manager can review intake, so the form is the one-step "Save & send
+      // to pricing" (2026-12-15): request type and deadline are required, and an
+      // unticked BOQ needs the pricing assumption before anything is written.
+      await dialog.locator("#requestType").click();
+      await page.getByRole("option").filter({ hasText: "JIH" }).first().click();
+      await dialog.locator("#deadline").fill("2026-12-30");
+      await dialog.locator("#pricingAssumption").fill("Synthetic unit rate per sign type");
       let rejectedWrites = 0;
       await page.route("**/rest/v1/**", async route => {
         if (route.request().method() === "POST") { rejectedWrites++; await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ message: "Synthetic save unavailable" }) }); }
         else await route.continue();
       });
-      await dialog.getByRole("button", { name: lang === "ar" ? "إضافة" : "Add", exact: true }).click();
+      await dialog.getByRole("button", { name: lang === "ar" ? "حفظ وإرسال للتسعير" : "Save & send to pricing", exact: true }).click();
       await expect.poll(() => rejectedWrites).toBeGreaterThan(0);
       await expect(dialog.getByRole("alert")).toBeVisible();
       await expect(dialog.locator("#projectName")).toHaveValue("Synthetic UX Project");
