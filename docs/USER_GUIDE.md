@@ -2175,4 +2175,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-17 · pricing express lane: automatic price from the price book, one review screen (branch claude/pricing-express-lane-497b92, builds on feat/pricing-sheet) · previous: BOQ as a sheet, b493234 -->
+<!-- last reviewed 2026-12-17 · pricing express lane: automatic price from the price book, one review screen (branch claude/pricing-express-lane-497b92, on main b493234) · previous: BOQ as a sheet, b493234 -->
