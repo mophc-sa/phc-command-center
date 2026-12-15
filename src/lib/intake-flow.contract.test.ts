@@ -286,8 +286,20 @@ describe("a single intake form, routed by its own fields", () => {
     const src = await fs.readFile("src/components/phc/NewIntakeDialog.tsx", "utf8");
     expect(src).toContain("intake_sent_for_review");
     expect(src).toContain('to: "/lead-tender-inbox"');
-    // And it must not pretend a conversion happened.
+    // And it must not pretend a conversion happened: the save itself routes nothing.
     expect(src).not.toContain('res.routed === "rfq"');
+  });
+
+  // Marie, 2026-12-15: a reviewer's save is also the approval, so it lands on
+  // the deal it created instead of the queue they would have to approve from.
+  test("a reviewer's save sends to pricing and lands on the deal", async () => {
+    const fs = await import("fs/promises");
+    const src = await fs.readFile("src/components/phc/NewIntakeDialog.tsx", "utf8");
+    expect(src).toContain("const fastTrack = canReviewIntake(roles)");
+    expect(src).toContain("approveIntakeForPricing(res.inboxItemId, v.pricingAssumption)");
+    expect(src).toContain('to: "/opportunities/$id", params: { id: routed.opportunityId }');
+    // The no-BOQ check runs before the save, so a refusal leaves nothing behind.
+    expect(src.indexOf("intake_needs_assumption")).toBeLessThan(src.indexOf("createInboxItemAndRoute({"));
   });
 
   test("the inbox page and the shell header share one form component", async () => {

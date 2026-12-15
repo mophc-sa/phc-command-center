@@ -24,8 +24,12 @@ import { ActionDialog, type DialogField } from "@/components/phc/ActionDialog";
 import { useI18n } from "@/lib/i18n";
 import { countReferences } from "@/lib/reference-hint";
 import { listTeamMembers } from "@/lib/opportunity-actions";
+import { useAuth } from "@/hooks/useSupabaseAuth";
+import { canReviewIntake } from "@/lib/roles";
 import {
+  approveIntakeForPricing,
   createInboxItemAndRoute,
+  trackForRequestType,
   INBOX_SOURCE_TYPES,
   INTAKE_REQUEST_TYPES,
   INBOX_RFQ_FROM,
@@ -51,11 +55,17 @@ import { siteStageOptions } from "@/lib/project-tracking";
 // Email is deliberately NOT required. Plenty of contractor site contacts have a
 // phone and no address, and a required email teaches people to type
 // x@x.com -- which is worse than an empty column, because it looks like data.
+//
+// FAST TRACK (Marie, 2026-12-15): someone who may approve intake (BD / Sales
+// Manager) saves and sends to pricing in one step. For them the list changes:
+// the RFQ email rarely names a contact or a phone, and the next person is
+// Zayed, who needs the type (it decides the track) and the deadline instead.
 export function newIntakeFields(
   t: (k: string) => string,
   teamMembers: any[],
   known: { companies: string[]; projects: string[]; references: string[] } = { companies: [], projects: [], references: [] },
   lang: "en" | "ar" = "en",
+  fastTrack = false,
 ): DialogField[] {
   return [
     { key: "sourceType", type: "select", label: t("ibx_source_type"), required: true, options: INBOX_SOURCE_TYPES.map((s) => ({ value: s, label: t(`src_${s}`) })) },
@@ -73,11 +83,11 @@ export function newIntakeFields(
         const n = countReferences(known.references, v);
         return n === 0 ? null : t("ibx_company_references").replace("{n}", String(n));
       } },
-    { key: "contactName", type: "text", label: t("ibx_contact_name"), required: true },
+    { key: "contactName", type: "text", label: t("ibx_contact_name"), required: !fastTrack },
     // Who the contact is, not just their name (manager feedback 2026-10-19):
     // a procurement manager and a site engineer are different calls.
     { key: "contactTitle", type: "text", label: t("ibx_contact_title") },
-    { key: "phone", type: "phone", label: t("label_phone"), required: true },
+    { key: "phone", type: "phone", label: t("label_phone"), required: !fastTrack },
     { key: "email", type: "text", label: t("email") },
     // Every "other" carries somewhere to say what it was. Required, because an
     // unexplained "other" is the same dead end as the closed list it replaced.
@@ -88,7 +98,7 @@ export function newIntakeFields(
     // route to the tender board — the split is commercial, not structural: a
     // government/owner pre-award tender has no appointed contractor to quote
     // to yet, which is a different job from chasing a contractor who is bidding.
-    { key: "requestType", type: "select", label: t("ibx_request_type"), options: [{ value: "", label: "—" }, ...INTAKE_REQUEST_TYPES.map((r) => ({ value: r, label: t(`ibx_request_type_${r}`) }))] },
+    { key: "requestType", type: "select", label: t("ibx_request_type"), required: fastTrack, options: [{ value: "", label: "—" }, ...INTAKE_REQUEST_TYPES.map((r) => ({ value: r, label: t(`ibx_request_type_${r}`) }))] },
     { key: "projectName", type: "autocomplete", label: t("label_project"), required: true,
       suggestions: known.projects, knownHint: t("ibx_project_known") },
     // Project Number intentionally omitted — auto-generated server-side
@@ -111,7 +121,7 @@ export function newIntakeFields(
     // request, it's now a later-stage field set by Finance
     // (opportunities/rfqs.estimated_value, gated by can_edit_total_value —
     // see canEditTotalValue in src/lib/roles.ts), not captured at intake.
-    { key: "deadline", type: "date", label: t("ibx_deadline") },
+    { key: "deadline", type: "date", label: t("ibx_deadline"), required: fastTrack },
     // What arrived with the request. Booleans, not a document registry — the
     // document layer is a later phase; the review gate only needs to know
     // whether the package is complete enough to price.
@@ -127,6 +137,9 @@ export function newIntakeFields(
     { key: "hasBoq", type: "checkbox", label: t("ibx_has_boq") },
     { key: "hasDrawings", type: "checkbox", label: t("ibx_has_drawings") },
     { key: "hasSpecs", type: "checkbox", label: t("ibx_has_specs") },
+    // Approving with no BOQ needs the assumption the price rests on (trigger
+    // protect_intake_review). Asked here so the one step does not fail after save.
+    ...(fastTrack ? [{ key: "pricingAssumption", type: "textarea" as const, label: t("rev_pricing_assumption"), placeholder: t("rev_pricing_assumption_hint") }] : []),
     { key: "notes", type: "textarea", label: t("wf_notes") },
     { key: "evidenceUrl", type: "file_or_url", label: t("ibx_evidence_url"), folder: "inbox" },
     { key: "assignedOwnerId", type: "select", label: t("ibx_assigned_owner"), options: [{ value: "", label: "—" }, ...teamMembers.filter(isAssignableTeamMember).map((p: any) => ({ value: p.id, label: p.full_name || p.email }))] },
@@ -148,6 +161,8 @@ export function NewIntakeDialog({
   const { t, lang } = useI18n();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const { roles } = useAuth();
+  const fastTrack = canReviewIntake(roles);
   const { data: teamMembers = [] } = useQuery({ queryKey: ["team-members-min"], queryFn: listTeamMembers });
 
   // 249 companies and 741 projects: fetched once and matched in memory, so
@@ -209,15 +224,17 @@ export function NewIntakeDialog({
       // Twenty fields. Losing them to a closed tab is the reported defect.
       draftId="intake"
       description={t("intake_routes_itself")}
-      submitLabel={t("crm_add")}
+      submitLabel={fastTrack ? t("intake_save_send_pricing") : t("crm_add")}
       progressive
       sections={[
-        { title: t("ibx_new_item"), keys: ["sourceType", "requestType", "projectName", "companyName", "contactName", "contactTitle", "phone", "assignedOwnerId"] },
-        { title: t("intake_section_contact"), keys: ["dateReceived", "email", "rfqFrom", "rfqFromOther", "clientRfqReference", "internalRfqReference"] },
-        { title: t("intake_section_project"), keys: ["clientOwner", "mainContractor", "consultant", "scopeType", "scopeTypeOther", "locationCity", "locationOther", "projectStage", "completionPct", "deadline"] },
-        { title: t("intake_section_followup"), keys: ["followUpDate", "nextAction", "saabPortal", "hasBoq", "hasDrawings", "hasSpecs", "notes", "evidenceUrl"] },
+        { title: t("ibx_new_item"), keys: fastTrack
+          ? ["sourceType", "requestType", "projectName", "companyName", "deadline", "evidenceUrl", "hasBoq", "pricingAssumption", "contactName", "phone", "assignedOwnerId"]
+          : ["sourceType", "requestType", "projectName", "companyName", "contactName", "contactTitle", "phone", "assignedOwnerId"] },
+        { title: t("intake_section_contact"), keys: [...(fastTrack ? ["contactTitle"] : []), "dateReceived", "email", "rfqFrom", "rfqFromOther", "clientRfqReference", "internalRfqReference"] },
+        { title: t("intake_section_project"), keys: ["clientOwner", "mainContractor", "consultant", "scopeType", "scopeTypeOther", "locationCity", "locationOther", "projectStage", "completionPct", ...(fastTrack ? [] : ["deadline"])] },
+        { title: t("intake_section_followup"), keys: ["followUpDate", "nextAction", "saabPortal", ...(fastTrack ? [] : ["hasBoq"]), "hasDrawings", "hasSpecs", "notes", ...(fastTrack ? [] : ["evidenceUrl"])] },
       ]}
-      fields={newIntakeFields((k) => t(k as never), teamMembers, known, lang)}
+      fields={newIntakeFields((k) => t(k as never), teamMembers, known, lang, fastTrack)}
       suggest={(v) => known.lastByCompany.get(rankKey(v.companyName ?? "")) ?? null}
       onSubmit={async (v) => {
         if (!v.sourceType) throw new Error(t("ibx_no_source"));
@@ -226,6 +243,12 @@ export function NewIntakeDialog({
         const pct = v.completionPct?.trim();
         if (pct && !/^\d{1,3}$/.test(pct)) throw new Error(t("ibx_completion_invalid"));
         if (pct && Number(pct) > 100) throw new Error(t("ibx_completion_invalid"));
+        const sendToPricing = fastTrack && trackForRequestType(v.requestType as never) !== "none";
+        // Checked before the save: failing after it would leave a saved request
+        // behind and a retry would enter it twice.
+        if (sendToPricing && v.hasBoq !== "true" && !v.pricingAssumption?.trim()) {
+          throw new Error(t("intake_needs_assumption"));
+        }
         try {
           const res = await createInboxItemAndRoute({
             sourceType: v.sourceType as never,
@@ -273,6 +296,24 @@ export function NewIntakeDialog({
           }
           onSaved?.();
           onOpenChange(false);
+
+          if (sendToPricing) {
+            try {
+              const routed = await approveIntakeForPricing(res.inboxItemId, v.pricingAssumption);
+              for (const key of ["pricing-files", "pricing-deal-file"]) qc.invalidateQueries({ queryKey: [key] });
+              toast.success(t("intake_sent_to_pricing"));
+              if (routed.routed === "rfq") void navigate({ to: "/opportunities/$id", params: { id: routed.opportunityId } });
+              else if (routed.routed === "tender") void navigate({ to: "/tenders" });
+              else void navigate({ to: "/lead-tender-inbox" });
+              return;
+            } catch (e) {
+              // The request is saved; only the approval failed. Say so and leave
+              // it in the review queue rather than re-opening the form.
+              toast.error(t("intake_saved_not_sent") + (e instanceof Error ? `: ${e.message}` : ""));
+              void navigate({ to: "/lead-tender-inbox" });
+              return;
+            }
+          }
 
           // Phase 2: the save no longer converts anything, so there is no
           // record to land on. It goes to the review queue and the message
