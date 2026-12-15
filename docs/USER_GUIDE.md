@@ -1129,6 +1129,18 @@ with its kind (Risk, Follow-through, Data gap, Engagement).
 Type and the project name, paste the email link into Evidence, save. You'll be on the
 opportunity page with the follow-up already scheduled. Don't go looking for the Inbox first.
 
+### Daily 10 — العشرة اليومية *(2026-12-15, Marie and Faisal)*
+
+Every working morning (Sunday–Thursday, 05:00 Riyadh) the system puts your ten best target accounts at the top of **My Workspace**, best first.
+
+1. Each row shows the rank, the **Priority** score and why: timing (how far the site is), past client or quoted before, size, whether the buyer is known, and the name's weight. *Thin data* means the score rests on little evidence: check the card before calling.
+2. Press the project name to open its card: project, contractor, owner, key person, mobile, company number, website, completion % with its date, location, contract value (the whole package, not ours) and photos. Every value links to where it came from. *Not verified* means the sheet had no checked value; nothing is guessed.
+3. **LinkedIn:** if there is no profile yet, *Find procurement on LinkedIn* opens a LinkedIn search. The system does not read LinkedIn.
+4. Call, then tap the outcome (**Spoke, No answer, Meeting booked, Sent profile, Wrong contact, Not relevant**), add a note and the next date (filled in for you; change it if needed). This logs the call on the account. *Not relevant* rests the account for 180 days unless you pick a date.
+5. Anything you don't close stays on tomorrow's list marked **Carried over**, and the list is topped up to ten. An account you called in the last 14 days is not picked again.
+
+The sales and BD managers see each rep's last 14 days on **Sales Management → Follow-up & priorities**, with **Build today's lists** if the morning run did not happen. The test: 60% of each list closed on 7 of 10 days and 3 meetings per rep within two weeks.
+
 ### Sales Manager — مدير المبيعات
 
 1. Open **Command Center** and start with **Today's actions** — the five cards are your day: call, meet, answer email, chase the team, decide.
@@ -1247,6 +1259,13 @@ A project now has a responsible salesperson, shown at the top of the project pag
   finishing); the completion percentage follows. The list is provisional until Omar confirms it.
 
 ## 10. Current limitations
+
+### Daily 10 (2026-12-15)
+
+- **Only Marie and Faisal get a list.** Others see nothing; adding a rep is a database change for now.
+- **The card is read-only.** Corrections to a phone, a person or a LinkedIn profile are made on the account or contact page, or in the next sheet import.
+- **The target sheets are loaded by a one-off import**, not synced. A new sheet version needs the import run again (it fills blanks and never overwrites what a person entered).
+- **No research agent yet.** Finding new projects and contacts from Google, LinkedIn and project-news sites comes after the two-week test.
 
 ### Intake review queue (2026-12-12)
 
@@ -2029,4 +2048,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-15 · Save & send to pricing, pricing-file due date and Estimation bell (branch feat/intake-one-click) · previous: same lines in other contractors' files on Cost review, 2026-12-14 -->
+<!-- last reviewed 2026-12-15 · Daily 10 target accounts on My Workspace (branch feat/target-daily-10) · previous: Save & send to pricing, 2026-12-15 -->
