@@ -1,5 +1,17 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-15 — Released: Daily 10, researcher, save & send to pricing (production)
+
+The three 2026-12-15 entries below that say "not deployed" are history; all three are live on `lrfdtoexyeghrzynapyn` and agent.phc-sa.com.
+
+- **#463 save & send to pricing:** migration `20261215120000` pushed (3 triggers present, 8 of 9 open files got `due_at`); merged `9884211`; Cloudflare version `c4552aba-9d7e-4c93-aecf-7ccf1044e999`.
+- **#461 Daily 10 + #462 researcher:** fixed the supplier-isolation sweep (boundary policies on 7 tables, `has_app_access` checks in `target_priority`/`target_pick_close`, `normalize_project_key` revoked from clients) and lint; merged `3f3637d`, `d66b8f2`. Migrations `20261215100000` and `20261215110000` pushed with `--include-all` after a dry run listed exactly those two. Verified: 69 research queries, 2 Daily 10 owners, 4 cron jobs, 7 boundary policies.
+- **Functions (deployed by name):** `ai-orchestrator` v52 → v53; `research-collect` v1 (new, `verify_jwt` false; POST without the key → 403). `APIFY_TOKEN` set by Mo (checked by name only). `research_settings.active = true` (cap $150/month, 5 leads/day); first fetch 00:30 UTC.
+- **Target import `targets-2026-12`:** 75 projects from the two sheets (rehearsed in an aborted transaction first), all owned; 224 November follow-ups cancelled. Output kept in gitignored `scripts/targets/out/`.
+- **Frontend:** canary run 49519307257 → readiness 49521492441 (green) → production run 49522358200; Cloudflare version `a8084cfb-d36c-4bed-95c6-590f718991f8` from `d66b8f2`; site returns 200.
+- **Rollback:** frontend `wrangler rollback c4552aba-9d7e-4c93-aecf-7ccf1044e999`; `ai-orchestrator` back to v52; researcher off with `update research_settings set active = false`.
+- **Open:** Mo runs `bun run gen:types`; check the first research fetch tomorrow; Marie's stage 2 (forward to info@) after a week of use.
+
 ## 2026-12-15 — Target researcher and one score on Project Radar (branch `feat/target-research`, not deployed)
 
 Every working night `research-collect` searches Google News (free) and Google through Apify for Saudi contract awards, stores each new headline once (one story from ten publishers is one item), and has the `target_research` agent name the project and the companies, never people. A find appears on Project Radar as *Research*, with its headline links, a possible-duplicate warning and an *Early* note; **Accept** needs the stage and the contractor, **Reject** takes a reason code. Spend is reserved before every Apify run and every AI call and stops at $150 a month; at most 5 finds a day; research is off until Mo switches it on. Project Radar now shows one score, the Daily 10 priority, and sorts by it. Needs migration `20261215110000`, the `research-collect` and `ai-orchestrator` deploys and `APIFY_TOKEN`.
