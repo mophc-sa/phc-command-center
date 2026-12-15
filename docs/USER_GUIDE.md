@@ -327,13 +327,18 @@ New Intake there is a box **From an email — من إيميل**:
    pricing" forward) and copy its link from the address bar. In desktop
    Outlook, select the email's text and copy it instead.
 2. Paste it in the box and press **Read email — اقرأ الإيميل**. Your Outlook
-   must be connected (Settings → Outlook); the system reads only that one
-   email, from your own mailbox.
-3. The form fills in blue: company, contact, phone, project, client reference,
-   deadline, date received, BOQ / drawings received (from the attachment
-   names), and scope in the notes. Check them, change what is wrong, then
-   **Confirm all** (or ✓ one by one).
-4. The email's **attachments are copied into the system** (up to 10 files,
+   must be connected (Settings → Outlook). The system reads **the whole
+   conversation** that email belongs to, from your own mailbox — a link to a
+   reminder or a "proceed" reply still finds the client's original request
+   earlier in the thread. The box says how many messages it read.
+3. The form fills in blue: request type, company, contact and title, phone,
+   project, who sent the RFQ, owner, main contractor, consultant, client
+   reference, scope type, city, project stage, deadline, date received, BOQ /
+   drawings / specs received; the scope and the client's other requirements
+   (site visit, samples, submission format…) go into the notes. Check them,
+   change what is wrong, then **Confirm all** (or ✓ one by one).
+4. The **attachments of every message in the conversation are copied into
+   the system** (up to 10 files,
    25 MB each) and attached to the request — and to the deal when it goes to
    pricing — so Zayed opens them there. Files too large or of a refused type
    are named under the box.
@@ -1365,7 +1370,7 @@ A project now has a responsible salesperson, shown at the top of the project pag
 
 ### Read email into New Intake (2026-12-16)
 
-- **One email at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). The AI suggesting requests from your inbox is the next step — not built yet.
+- **One conversation at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). Fixed 2026-12-16: a link used to read only that one message, so a link to a reminder filled almost nothing and brought no files; now the whole thread is read (up to 25 messages, 10 files in all, the same file once). The AI suggesting requests from your inbox is the next step — not built yet.
 - **Outlook on the web links only** (outlook.office.com, outlook.office365.com, outlook.cloud.microsoft — the last refused until the 2026-12-16 fix). A desktop Outlook email has no link: copy its text instead. Text pasted this way has no attachments — add the files with the file field.
 - **Links in the email are never downloaded**; they are kept in the notes with an expiry warning.
 - **At most 10 attachments of 25 MB each**; inline images and attached emails are skipped.
@@ -2120,4 +2125,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-16 · email links from outlook.cloud.microsoft accepted (branch fix/outlook-link-hosts) · previous: Outlook category PHC Pricing, 7dc580c -->
+<!-- last reviewed 2026-12-16 · Read email reads the whole conversation and fills the whole form (branch feat/mail-read-whole-thread) · previous: outlook.cloud.microsoft links, 7a5ebee -->

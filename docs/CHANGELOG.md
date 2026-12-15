@@ -1,5 +1,18 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-16 — Read email: the whole conversation, the whole form (branch `feat/mail-read-whole-thread`, migration `20261216120000`, not deployed)
+
+Mo's first live read (a link to a client reminder) filled almost nothing and brought no files: only the linked message was read. Now `gatherThread` (`_shared/mail-request-core.ts`, Graph `readMyThread`) reads the whole conversation oldest first — first message whole, later ones by `uniqueBody`, private ones dropped — for both the pasted link and the Outlook-category pass; `copyAttachments` takes files from every message (10 in all, each file once). `mail_request_read` has its own schema (`MailRequestReadOutputSchema`) covering the rest of the form, an 8 000-character text budget, and always returns the request; the form mapper and `info_mail_create_intake` (category path) fill the new fields, dropping values outside the lists. pgTAP 7/7 new; Deno 170; bun 3600. Deploy: migration, `ai-orchestrator`, `sales-os-api`, `outlook-sync`, frontend.
+
+## 2026-12-16 — Released: New Intake reads email + Outlook category PHC Pricing (production)
+
+- **Backend part 1 (#466, merged `0cd29e7`):** migration `20261216100000`; ai-orchestrator v54→v55, sales-os-api v84→v85, outlook-sync v10→v11 (source `3094855`).
+- **Backend part 2 (#467, merged `7dc580c`):** migration `20261216110000` (dry run listed only it; verified: `mail_category_apply` present, not executable by `authenticated`, via check includes `category`); ai-orchestrator v55→v56, sales-os-api v85→v86, outlook-sync v11→v12 (source `0b32223`, verify_jwt unchanged). Smoke without auth: 403 / 401 / 401.
+- **Frontend (`ee037c1`):** canary run 49531688615 → readiness 49534211761 (green) → production 49535144036. Cloudflare version `9a357966-2e7a-40a2-bde2-354b7c2cb5cd`; agent.phc-sa.com 200. Part 2 has no frontend change.
+- **Fix #469 (merged `7a5ebee`):** Outlook links from `outlook.cloud.microsoft` were refused; sales-os-api v86→v87 (source `b9f76a4`).
+- **Rollback:** frontend `wrangler rollback a8084cfb-d36c-4bed-95c6-590f718991f8`; functions to the previous versions above.
+- **Not verified:** the UI by a signed-in user, and the Graph category filter against a real mailbox — Marie's first tagged email is the test.
+
 ## 2026-12-16 — Outlook category *PHC Pricing* → request in the review queue (branch `feat/mail-category-pricing`, not deployed)
 
 Marie's stage 2, part 2. Mark an email **PHC Pricing** in Outlook: every five minutes `outlook-sync` (new `category-pass.ts`, before the client-mail delta) lists each connected mailbox's tagged mail of the last 30 days (`listMyCategorized`, Mail.Read), stores up to two new ones a run as `info_mail` `via = 'category'` with `mailbox_owner`, copies their files (shared `_shared/mail-request-core.ts`, also used by `outlook_read_request`), has `mail_request_read` read them as the service, and `mail_category_apply` (service only) creates the request once — the tagger's, pending review, type JIH, BOQ ticked from file names, files linked. `info_mail_create_intake` now owns `mailbox_owner` mail to that person and writes `email_placeholder` for non-info@ mail. Migration `20261216110000`. pgTAP 14/14 new; mail_request_read, info_mailbox, supplier sweep green; Deno 165 pass.

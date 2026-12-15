@@ -328,6 +328,7 @@ export async function loadInfoMailContext(
   svc: SupabaseClient,
   _entityType: EntityType,
   entityId: string,
+  textChars = INFO_MAIL_TEXT,
 ): Promise<AgentContextResult> {
   const { data } = await svc
     .from("info_mail")
@@ -351,8 +352,8 @@ export async function loadInfoMailContext(
     text: (m.body_text ?? "").slice(0, n),
   });
   // Quotes and line breaks double in JSON; shorten the text until it fits.
-  let contextText = build(INFO_MAIL_TEXT);
-  for (const n of [4000, 2500, 1000]) if (contextText.length > INFO_MAIL_BUDGET) contextText = build(n);
+  let contextText = build(textChars);
+  for (const n of [6000, 4000, 2500, 1000]) if (n < textChars && contextText.length > INFO_MAIL_BUDGET) contextText = build(n);
   return {
     ok: true,
     contextText,
@@ -2173,7 +2174,8 @@ export const AGENT_REGISTRY: Record<AgentKey, AgentDefinition> = {
       const ok = service ? row?.via === "category" : row?.via === "link" && row.mailbox_owner === userId;
       return ok ? { ok: true } : { ok: false, code: "AI_RECORD_ACCESS_DENIED", message: "Not your email." };
     },
-    loadContext: (svc, entityType, entityId) => loadInfoMailContext(svc, entityType, entityId),
+    // A whole thread (see _shared/mail-request-core.ts threadText): more text than one info@ email.
+    loadContext: (svc, entityType, entityId) => loadInfoMailContext(svc, entityType, entityId, 8000),
     buildPrompt: AGENT_PROMPT_BUILDERS.mail_request_read,
     outputSchema: AGENT_OUTPUT_SCHEMAS.mail_request_read,
     outputType: AGENT_OUTPUT_TYPES.mail_request_read,

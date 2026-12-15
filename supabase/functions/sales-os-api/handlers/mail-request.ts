@@ -18,7 +18,7 @@ import type { HandlerModule, SalesOsContext } from "../contracts.ts";
 import { json, err } from "../shared.ts";
 import { readGraphConfig } from "../../_shared/graph.ts";
 import { findMyMessage, type MyMessage, refreshAccess } from "../../_shared/graph-client.ts";
-import { copyAttachments, PRIVATE_SENSITIVITY } from "../../_shared/mail-request-core.ts";
+import { copyAttachments, gatherThread, PRIVATE_SENSITIVITY, threadText } from "../../_shared/mail-request-core.ts";
 import { capBody } from "../../_shared/info-mail.ts";
 import { fileLinks, parsePastedEmail } from "../../_shared/mail-link.ts";
 
@@ -62,6 +62,7 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
   }
 
   let message: MyMessage | null = null;
+  let thread: MyMessage[] = [];
   let access: string | null = null;
   if (pasted.kind !== "text") {
     const a = await callerAccess(ctx);
@@ -76,18 +77,22 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
     }
     message = found.message;
     if (message.sensitivity && PRIVATE_SENSITIVITY.has(message.sensitivity)) return err("That email is marked private | هذا الإيميل خاص", 400);
+    // The link may land on a reply ("any update?"): the request and its files are earlier in the thread.
+    thread = await gatherThread(access, message);
   }
+  // The request's own headers are the first message's: who asked, and when.
+  const first = thread[0] ?? message;
 
-  const body = capBody(message ? message.body : pasted.kind === "text" ? pasted.text : null);
+  const body = message ? threadText(thread) : capBody(pasted.kind === "text" ? pasted.text : null);
   const webLink = message?.webLink && /^https:\/\/outlook\.office(365)?\.com\//.test(message.webLink) ? message.webLink : null;
   const { data: row, error: insErr } = await ctx.svc.from("info_mail").insert({
     graph_message_id: `link:${crypto.randomUUID()}`,
     internet_message_id: message?.internetMessageId ?? null,
     conversation_id: message?.conversationId ?? null,
-    from_email: message?.fromEmail ?? null,
-    from_name: message?.fromName?.slice(0, 200) ?? null,
-    subject: message?.subject?.slice(0, 500) ?? null,
-    received_at: message?.receivedAt ?? new Date().toISOString(),
+    from_email: first?.fromEmail ?? null,
+    from_name: first?.fromName?.slice(0, 200) ?? null,
+    subject: first?.subject?.slice(0, 500) ?? null,
+    received_at: first?.receivedAt ?? new Date().toISOString(),
     body_text: body,
     web_link: webLink,
     via: "link",
@@ -96,7 +101,7 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
   if (insErr || !row) { log({ outcome: "insert_failed" }); return err("Could not read the email", 500); }
   const mailId = row.id as string;
 
-  const files = message && access ? await copyAttachments(ctx.svc, access, message, mailId, ctx.caller.userId) : { kept: [], skipped: [], names: [] };
+  const files = message && access ? await copyAttachments(ctx.svc, access, thread, mailId, ctx.caller.userId) : { kept: [], skipped: [], names: [] };
   if (files.names.length) await ctx.svc.from("info_mail").update({ attachment_names: files.names.slice(0, 20) }).eq("id", mailId);
 
   // The agent runs as the caller: their usage, their access check (owner of this row).
@@ -116,7 +121,7 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
     ...(isRequest ? {} : { body_text: null }),
     triage_attempts: 1,
   }).eq("id", mailId);
-  log({ outcome: result ? "read" : "ai_unavailable", files: files.kept.length, skipped: files.skipped.length });
+  log({ outcome: result ? "read" : "ai_unavailable", messages: thread.length, files: files.kept.length, skipped: files.skipped.length });
 
   return json({
     ok: true,
@@ -124,10 +129,11 @@ async function outlook_read_request(payload: Record<string, unknown>, ctx: Sales
     aiRead: result !== null,
     category,
     fields: result?.request ?? null,
-    subject: message?.subject ?? null,
-    fromName: message?.fromName ?? null,
-    fromEmail: message?.fromEmail ?? null,
-    receivedAt: message?.receivedAt ?? null,
+    subject: first?.subject ?? null,
+    fromName: first?.fromName ?? null,
+    fromEmail: first?.fromEmail ?? null,
+    receivedAt: first?.receivedAt ?? null,
+    messages: thread.length,
     webLink,
     documents: files.kept,
     skipped: files.skipped,
