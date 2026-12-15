@@ -1,5 +1,16 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-15 — Target researcher + one score on Project Radar (branch `feat/target-research`, stacked on #461, migration `20261215110000`, **not deployed**)
+
+Mo asked for the system to find new clients beyond the sheet (R1–R6 in DECISIONS; Fable 5.2 reviewed the design, its 11 points are folded into the spec). Apify is in from the start (R6, Mo's call).
+
+- **DB (`20261215110000`):** `lead_priorities()` (Discovery's one score); `research_settings` (one row, **`active = false`** until Mo switches it on; cap $150, 5 leads/day, backlog 25, fetch cap 40), `research_queries` (43 seeded: 12 RSS + 12 Apify daily, 19 owner weekly, plus up to 30 won-client queries generated at push), `research_runs` (spend ledger: reserve → settle/release, advisory lock, refuses under $1 left), `research_items` (unique URL and title hash). Functions for service_role: `research_due_queries/store_items/limits/gate/claim/item_failed/ingest/archive_stale`, `research_reserve/settle/release/spend_month`, `target_pick_owner` (the import's owner rule, promoted; the import keeps its pg_temp copy for now), `normalize_project_key` (Arabic folding). `research_accept()` for people. `source_registry` rows `research:news`/`research:google` approved; `ai_usage_limits` row `research` (200). pg_cron `research-fetch` 00:30 UTC, `research-classify` */15 00–02, `research-archive` 03:00 — reuses the Vault `outlook_sync_key`. pgTAP `target_research.test.sql` 32/32, Daily 10 still 25/25.
+- **Agent `target_research`:** serviceCallable, entity `research_items`, headline + publisher + date only, strict schema with no person field; orchestrator bills it as `research`, not `mailbox`. `ai-info-mail.deno-test.ts` widened to allow it.
+- **Collector `supabase/functions/research-collect`** (`verify_jwt = false`): `collect.ts` is RPC-only and tested with fakes (13 Deno tests); Apify actor `apify~google-search-scraper`, one run for all due Google queries, leads enrichment forced off.
+- **UI:** Project Radar sorts by priority, shows Priority/hold label, a *Research* filter, `ResearchFindBlock` (links, possible duplicate, early), **Accept** (stage + contractor + confirm suggested company) and reject reason codes (`code: note`).
+- **Release (each Mo's approval):** merge #461 first, then this; `db push`; Mo sets `APIFY_TOKEN`; deploy `research-collect` and `ai-orchestrator`; frontend; `bun run gen:types`; Mo reviews `research_queries` and sets `research_settings.active = true`.
+- **Not verified:** no live Google News / Apify call was made (tests use fakes); the `site:` and `when:` behaviour and real headline quality are unmeasured until the first run.
+
 ## 2026-12-15 — Daily 10 target accounts (branch `feat/target-daily-10`, migration `20261215100000`, **not deployed**)
 
 Mo asked for target-account cards, a priority score, 10 a day for Marie, and a PHC research agent. CEO and engineering reviews (condensed) plus Fable 5.2 reframed it: November's 109 targets / 224 follow-ups had 0 completions, so v1 is the **Daily 10** as a test instrument; full card editing and the research agent wait for a two-week gate. Decisions D1–D7 in DECISIONS.md.

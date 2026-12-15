@@ -956,6 +956,48 @@ export function buildInfoMailTriagePrompt(context: string): BuiltPrompt {
   };
 }
 
+const TARGET_RESEARCH_INSTRUCTIONS = `
+AGENT: target_research (${PROMPT_VERSION})
+PHC designs, makes and installs wayfinding and signage in Saudi Arabia. Its
+buyers are the main and fit-out contractors of hotels, malls, hospitals,
+towers, offices, airports and mixed-use projects. The CONTEXT is one news
+headline with its publisher and date. Decide whether it names a Saudi
+building project PHC could sell signage to, and pull out the project and the
+companies. You do NOT search, open links or contact anyone; a person reviews
+every find.
+
+Name COMPANIES only. Never output a person's name, title, phone or email,
+even if the headline has one; ignore people entirely.
+
+- relevant: true only for a Saudi building project with interior or exterior fit-out
+- reason_code, exactly one:
+  "ok" (relevant), "not_ksa", "not_a_project" (sport, finance, opinion, people
+  news), "no_fitout_scope" (roads, water, power, pure infrastructure),
+  "completed" (already open or handed over), "too_early" (only announced,
+  planned or in design; set relevant false), "duplicate_story"
+- project_name: the project as named, string | null (<= 160)
+- owner_company: the developer or owner company | null
+- contractor_company: the main or fit-out contractor company | null
+- city: Saudi city | null
+- stage: one of early_planning, design_development, tender, awarded,
+  under_construction, excavation, structure, mep_finishing, near_handover,
+  completed, unknown | null. A contract award is "awarded".
+- confidence: "high" | "medium" | "low"; a headline alone is rarely "high"
+Never guess: a value the headline does not state is null.
+
+Return a JSON object with exactly: relevant, reason_code, project_name,
+owner_company, contractor_company, city, stage, confidence.
+`.trim();
+
+export function buildTargetResearchPrompt(context: string): BuiltPrompt {
+  return {
+    systemPrompt: `${BASE_SYSTEM_INSTRUCTIONS}\n\n${TARGET_RESEARCH_INSTRUCTIONS}`,
+    userPrompt: delimitUntrustedContext("news_headline", context),
+    version: PROMPT_VERSION,
+    schemaName: "target_research_output",
+  };
+}
+
 export const AGENT_PROMPT_BUILDERS: Record<AgentKey, (context: string) => BuiltPrompt> = {
   opportunity_evaluation: buildOpportunityEvaluationPrompt,
   old_data_classifier: buildOldDataClassifierPrompt,
@@ -980,4 +1022,5 @@ export const AGENT_PROMPT_BUILDERS: Record<AgentKey, (context: string) => BuiltP
   daily_email_brief: buildDailyEmailBriefPrompt,
   info_mail_triage: buildInfoMailTriagePrompt,
   rfq_pricer: buildRfqPricerPrompt,
+  target_research: buildTargetResearchPrompt,
 };

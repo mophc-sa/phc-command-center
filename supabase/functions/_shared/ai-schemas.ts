@@ -49,6 +49,8 @@ export const AGENT_KEYS = [
   "meeting_notes_draft",
   // 2026-12-14 RFQ pricer step 3 — judges historical comparables per BOQ line; never invents a figure.
   "rfq_pricer",
+  // 2026-12-15 target research — sorts one news headline into a project find; service calls only.
+  "target_research",
 ] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
 
@@ -79,6 +81,8 @@ export const ENTITY_TYPES = [
   "info_mail",
   // The first BOQ line of an rfq_pricer chunk: one output per chunk, so chunks never supersede each other.
   "boq_lines",
+  // One fetched headline — target_research, service calls only.
+  "research_items",
 ] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
@@ -794,6 +798,24 @@ export const InfoMailTriageOutputSchema = z
   .strict();
 export type InfoMailTriageOutput = z.infer<typeof InfoMailTriageOutputSchema>;
 
+// target_research: companies and projects only. No field can hold a person (D3, R2).
+export const RESEARCH_REASON_CODES = ["ok", "not_ksa", "not_a_project", "no_fitout_scope", "completed", "too_early", "duplicate_story"] as const;
+export const RESEARCH_PROJECT_STAGES = ["early_planning", "design_development", "tender", "awarded", "under_construction",
+  "excavation", "structure", "mep_finishing", "near_handover", "completed", "unknown"] as const;
+export const TargetResearchOutputSchema = z
+  .object({
+    relevant: z.boolean(),
+    reason_code: z.enum(RESEARCH_REASON_CODES),
+    project_name: nullableText(160),
+    owner_company: nullableText(160),
+    contractor_company: nullableText(160),
+    city: nullableText(160),
+    stage: z.enum(RESEARCH_PROJECT_STAGES).nullable(),
+    confidence: z.enum(["high", "medium", "low"]),
+  })
+  .strict();
+export type TargetResearchOutput = z.infer<typeof TargetResearchOutputSchema>;
+
 // Lookup used by the orchestrator to validate whichever agent ran, without a
 // switch statement scattered through the request-handling code.
 export const AGENT_OUTPUT_SCHEMAS = {
@@ -820,6 +842,7 @@ export const AGENT_OUTPUT_SCHEMAS = {
   info_mail_triage: InfoMailTriageOutputSchema,
   meeting_notes_draft: MeetingNotesDraftOutputSchema,
   rfq_pricer: RfqPricerOutputSchema,
+  target_research: TargetResearchOutputSchema,
 } as const satisfies Record<AgentKey, z.ZodType>;
 
 export const AGENT_OUTPUT_TYPES = {
@@ -846,6 +869,7 @@ export const AGENT_OUTPUT_TYPES = {
   info_mail_triage: "staged_classification",
   meeting_notes_draft: "draft",
   rfq_pricer: "recommendation",
+  target_research: "staged_classification",
 } as const satisfies Record<AgentKey, OutputType>;
 
 // ---------------------------------------------------------------------------

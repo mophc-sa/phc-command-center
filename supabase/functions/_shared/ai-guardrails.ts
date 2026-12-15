@@ -61,6 +61,7 @@ export const AGENT_ENTITY_ALLOWLIST: Record<AgentKey, readonly EntityType[]> = {
   daily_email_brief: ["my_email"],
   info_mail_triage: ["info_mail"],
   rfq_pricer: ["boq_lines"],
+  target_research: ["research_items"],
 };
 
 export function isEntityAllowedForAgent(agent: AgentKey, entityType: string | null | undefined): boolean {
@@ -124,6 +125,8 @@ export const AGENT_ROLE_CHECK: Record<AgentKey, (roles: AppRole[]) => boolean> =
   info_mail_triage: () => false,
   // Who may read supplier cost is decided per caller by is_pricer / can_read_commercial_cost in checkAccess.
   rfq_pricer: (roles) => roles.length > 0,
+  // No person runs it: research-collect calls it as a service (orchestrator, serviceCallable).
+  target_research: () => false,
 };
 
 export function hasAgentRole(agent: AgentKey, roles: AppRole[]): boolean {

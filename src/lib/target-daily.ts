@@ -113,6 +113,33 @@ export async function buildToday(): Promise<number> {
   return Number(data ?? 0);
 }
 
+export type LeadPriority = {
+  lead_id: string; score: number; parts: PickReason | null; confidence: PickReason["confidence"];
+  eligible: boolean; hold_reason: "completed" | "too_early" | "do_not_target" | null;
+};
+
+/** Discovery's one score: the Daily 10 priority for a page of leads. */
+export async function leadPriorities(ids: string[]): Promise<Map<string, LeadPriority>> {
+  if (ids.length === 0) return new Map();
+  const { data, error } = await supabase.rpc("lead_priorities" as never, { _ids: ids.slice(0, 500) } as never);
+  if (error) throw error;
+  return new Map(((data ?? []) as LeadPriority[]).map((p) => [p.lead_id, p]));
+}
+
+export function holdLabel(h: LeadPriority["hold_reason"], ar: boolean): string | null {
+  if (h === "completed") return ar ? "مكتمل — خارج العشرة" : "Completed — not picked";
+  if (h === "too_early") return ar ? "مبكر — خارج العشرة" : "Too early — not picked";
+  if (h === "do_not_target") return ar ? "لا تستهدف" : "Do not target";
+  return null;
+}
+
+/** Highest priority first; leads without a score last, then newest. */
+export function byPriority<T extends { id: string; created_at?: string | null }>(rows: T[], p: Map<string, LeadPriority>): T[] {
+  return [...rows].sort((a, b) =>
+    (p.get(b.id)?.score ?? -1) - (p.get(a.id)?.score ?? -1) ||
+    String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
+}
+
 export async function dailySummary(from: string, to: string): Promise<DailyRun[]> {
   const { data, error } = await supabase.rpc("target_daily_summary" as never, { _from: from, _to: to } as never);
   if (error) throw error;

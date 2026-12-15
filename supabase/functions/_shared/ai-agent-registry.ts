@@ -366,6 +366,38 @@ export async function loadInfoMailContext(
 }
 
 // ---------------------------------------------------------------------------
+// target_research — one fetched headline. Service calls only.
+// ---------------------------------------------------------------------------
+
+/** One research item: title, publisher, date. Only an item a collector run has claimed is sent. */
+export async function loadResearchItemContext(
+  svc: SupabaseClient,
+  _entityType: EntityType,
+  entityId: string,
+): Promise<AgentContextResult> {
+  const { data } = await svc
+    .from("research_items")
+    .select("id, title, publisher_host, published_at, status")
+    .eq("id", entityId)
+    .maybeSingle()
+    .throwOnError();
+  const r = data as { id: string; title: string; publisher_host: string | null; published_at: string | null; status: string } | null;
+  if (!r) return { ok: false, code: "AI_INPUT_INVALID", message: "No such item." };
+  if (r.status !== "claimed") return { ok: false, code: "AI_INPUT_INVALID", message: "Item not claimed." };
+  return {
+    ok: true,
+    contextText: JSON.stringify({ headline: squash(r.title, 500), publisher: squash(r.publisher_host, 200) || null, date: r.published_at }),
+    recordCount: 1,
+    manifest: {
+      fields_loaded: ["title", "publisher_host", "published_at"],
+      record_counts: { research_items: 1 },
+      source_entity_types: ["research_items"],
+      redacted_identifiers: { research_item_id: redactId(r.id) },
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Agent 1 — opportunity_evaluation
 // ---------------------------------------------------------------------------
 
@@ -2124,6 +2156,20 @@ export const AGENT_REGISTRY: Record<AgentKey, AgentDefinition> = {
     buildPrompt: AGENT_PROMPT_BUILDERS.info_mail_triage,
     outputSchema: AGENT_OUTPUT_SCHEMAS.info_mail_triage,
     outputType: AGENT_OUTPUT_TYPES.info_mail_triage,
+    maxContextRecords: 1,
+    allowProviderFallback: true,
+    serviceCallable: true,
+  },
+  target_research: {
+    key: "target_research",
+    allowedEntityTypes: AGENT_ENTITY_ALLOWLIST.target_research,
+    hasRole: AGENT_ROLE_CHECK.target_research,
+    // The service caller is authenticated by the orchestrator; the record is the headline itself.
+    checkAccess: async () => ({ ok: true }),
+    loadContext: (svc, entityType, entityId) => loadResearchItemContext(svc, entityType, entityId),
+    buildPrompt: AGENT_PROMPT_BUILDERS.target_research,
+    outputSchema: AGENT_OUTPUT_SCHEMAS.target_research,
+    outputType: AGENT_OUTPUT_TYPES.target_research,
     maxContextRecords: 1,
     allowProviderFallback: true,
     serviceCallable: true,

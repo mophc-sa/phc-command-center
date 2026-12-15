@@ -24,6 +24,9 @@ import {
 import { canManageSalesPipeline } from "@/lib/roles";
 import { ArchivedBadge } from "@/components/phc/RecordLifecycleMenu";
 import { humanize } from "@/lib/utils";
+import { byPriority, holdLabel, leadPriorities, reasonChips } from "@/lib/target-daily";
+import { ACCEPT_STAGES, REJECT_CODES, acceptFind, isResearchLead, rejectReason, researchOf } from "@/lib/target-research";
+import { ResearchFindBlock } from "@/components/phc/ResearchFind";
 
 export const Route = createFileRoute("/_authenticated/discovery")({
   head: () => ({ meta: [{ title: "Lead Intake — PHC" }, { name: "robots", content: "noindex" }] }),
@@ -44,7 +47,7 @@ function stageTone(s: LeadStage): "positive" | "attention" | "danger" | "muted" 
   return "neutral";
 }
 
-type Bucket = "all" | "new" | "review" | "qualified" | "converted" | "rejected";
+type Bucket = "all" | "new" | "review" | "qualified" | "converted" | "rejected" | "research";
 
 function bucketOf(stage: LeadStage): Bucket {
   if (stage === "converted") return "converted";
@@ -56,10 +59,11 @@ function bucketOf(stage: LeadStage): Bucket {
 
 function LeadIntakePage() {
   const { t, lang } = useI18n();
-  const { roles } = useAuth();
+  const { roles, user } = useAuth();
   const qc = useQueryClient();
   const [createOpen, setCreateOpen] = useState(false);
   const [rejectFor, setRejectFor] = useState<string | null>(null);
+  const [acceptFor, setAcceptFor] = useState<any | null>(null);
   const [bucket, setBucket] = useState<Bucket>("all");
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
@@ -73,26 +77,44 @@ function LeadIntakePage() {
       ).data ?? [],
   });
 
+  // One score on this page: the Daily 10 priority (research design R5, 2026-12-15).
+  const liveIds = useMemo(() => (leads as any[]).filter((l) => !l.archived_at).map((l) => l.id as string), [leads]);
+  const { data: priority = new Map() } = useQuery({
+    queryKey: ["lead-priorities", liveIds],
+    queryFn: () => leadPriorities(liveIds),
+    enabled: liveIds.length > 0,
+  });
+
+  // Names of the companies the searcher suggests, for the Accept dialog.
+  const suggestedIds = useMemo(() => [...new Set((leads as any[])
+    .map((l) => researchOf(l)?.suggestedCompanyId).filter((x): x is string => !!x))], [leads]);
+  const { data: companyNames = new Map<string, string>() } = useQuery({
+    queryKey: ["research-suggested-companies", suggestedIds],
+    queryFn: async () => new Map(((await supabase.from("companies").select("id, name").in("id", suggestedIds)).data ?? [])
+      .map((c: any) => [c.id as string, c.name as string])),
+    enabled: suggestedIds.length > 0,
+  });
+
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["leads"] });
   };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return leads
+    return byPriority(leads as any[], priority)
       .filter((l: any) => showArchived || !l.archived_at)
-      .filter((l: any) => bucket === "all" || bucketOf(l.lead_stage) === bucket)
+      .filter((l: any) => bucket === "all" || (bucket === "research" ? isResearchLead(l) : bucketOf(l.lead_stage) === bucket))
       .filter((l: any) =>
         !q ||
         (l.project_name && l.project_name.toLowerCase().includes(q)) ||
         (l.main_contractor_guess && l.main_contractor_guess.toLowerCase().includes(q)) ||
         (l.location && l.location.toLowerCase().includes(q)),
       );
-  }, [leads, bucket, query, showArchived]);
+  }, [leads, priority, bucket, query, showArchived]);
 
   const counts = useMemo(() => {
-    const c = { all: leads.length, new: 0, review: 0, qualified: 0, converted: 0, rejected: 0 } as Record<Bucket, number>;
-    for (const l of leads as any[]) c[bucketOf(l.lead_stage)]++;
+    const c = { all: leads.length, new: 0, review: 0, qualified: 0, converted: 0, rejected: 0, research: 0 } as Record<Bucket, number>;
+    for (const l of leads as any[]) { c[bucketOf(l.lead_stage)]++; if (isResearchLead(l)) c.research++; }
     return c;
   }, [leads]);
 
@@ -136,6 +158,7 @@ function LeadIntakePage() {
             { k: "qualified", label: `Qualified (${counts.qualified})` },
             { k: "converted", label: `Converted (${counts.converted})` },
             { k: "rejected", label: `Rejected (${counts.rejected})` },
+            { k: "research", label: `${lang === "ar" ? "الباحث" : "Research"} (${counts.research})` },
           ] as const).map((b) => (
             <button
               key={b.k}
@@ -164,6 +187,9 @@ function LeadIntakePage() {
             const ns = nextStage(l.lead_stage);
             const terminal = l.lead_stage === "converted" || l.lead_stage === "rejected";
             const canConvert = l.lead_stage === "human_review" || l.lead_stage === "scored";
+            const find = researchOf(l);
+            // A searcher find waiting for review moves only through Accept (stage + contractor).
+            const awaitingAccept = !!find && l.lead_stage === "detected" && !l.archived_at;
             return (
               <div key={l.id} className="rounded-xl border border-border/70 bg-surface/60 px-5 py-4">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
@@ -172,9 +198,17 @@ function LeadIntakePage() {
                       <span className="truncate text-sm font-medium text-foreground">{l.project_name}</span>
                       <StatusPill tone={stageTone(l.lead_stage)}>{humanize(l.lead_stage)}</StatusPill>
                       <ArchivedBadge archived={!!l.archived_at} />
-                      {l.lead_score != null ? (
-                        <StatusPill tone="muted">{t("lead_score")}: {l.lead_score}</StatusPill>
-                      ) : null}
+                      {priority.get(l.id) ? (() => {
+                        const p = priority.get(l.id)!;
+                        const hold = holdLabel(p.hold_reason, lang === "ar");
+                        return hold ? <StatusPill tone="muted">{hold}</StatusPill> : (
+                          <StatusPill tone="neutral" className="cursor-help">
+                            <span title={reasonChips(p.parts, lang === "ar").join(" · ")}>
+                              {lang === "ar" ? "الأولوية" : "Priority"} {p.score}{p.confidence === "low" ? (lang === "ar" ? " · بيانات ناقصة" : " · thin data") : ""}
+                            </span>
+                          </StatusPill>
+                        );
+                      })() : null}
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-3 text-xs text-muted-foreground">
                       <span>{t("lead_source")}: {l.source}</span>
@@ -184,8 +218,24 @@ function LeadIntakePage() {
                         <span className="num text-foreground" data-tabular="true">· {formatCurrency(l.estimated_value, lang, "SAR")}</span>
                       ) : null}
                     </div>
+                    {find ? <ResearchFindBlock find={find} ar={lang === "ar"} /> : null}
                   </div>
-                  {!terminal && canQualify ? (
+                  {awaitingAccept && (canQualify || l.owner_id === user?.id) ? (
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      <button
+                        onClick={() => setAcceptFor(l)}
+                        className="rounded-md border border-won/40 bg-won/10 px-2.5 py-1 text-xs font-medium text-won hover:bg-won/20"
+                      >
+                        {lang === "ar" ? "قبول" : "Accept"}
+                      </button>
+                      <button
+                        onClick={() => setRejectFor(l.id)}
+                        className="rounded-md border border-destructive/30 px-2.5 py-1 text-xs text-destructive hover:bg-destructive/10"
+                      >
+                        {t("lead_reject")}
+                      </button>
+                    </div>
+                  ) : !terminal && canQualify ? (
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
                       {ns ? (
                         <button
@@ -272,10 +322,16 @@ function LeadIntakePage() {
         title={t("lead_reject")}
         submitLabel={t("lead_reject")}
         destructive
-        fields={[{ key: "reason", type: "textarea", label: t("lead_reject_reason"), required: true }]}
+        fields={[
+          ...((leads as any[]).some((l) => l.id === rejectFor && isResearchLead(l))
+            ? [{ key: "code", type: "select" as const, label: lang === "ar" ? "السبب" : "Reason", required: true, defaultValue: "not_signage",
+                 options: REJECT_CODES.map((c) => ({ value: c.value, label: lang === "ar" ? c.ar : c.en })) }]
+            : []),
+          { key: "reason", type: "textarea", label: t("lead_reject_reason"), required: true },
+        ]}
         onSubmit={async (v) => {
           try {
-            await rejectLead(rejectFor!, v.reason);
+            await rejectLead(rejectFor!, v.code ? rejectReason(v.code, v.reason) : v.reason);
             toast.success(t("crm_saved"));
             refresh();
           } catch (e) {
@@ -283,6 +339,39 @@ function LeadIntakePage() {
 
           throw e;
         }
+        }}
+      />
+
+      <ActionDialog
+        recordId={acceptFor?.id ?? null}
+        open={!!acceptFor}
+        onOpenChange={(o) => !o && setAcceptFor(null)}
+        title={lang === "ar" ? "قبول الاكتشاف" : "Accept find"}
+        submitLabel={lang === "ar" ? "قبول" : "Accept"}
+        fields={acceptFor ? [
+          { key: "stage", type: "select", label: lang === "ar" ? "مرحلة المشروع" : "Project stage", required: true,
+            defaultValue: ACCEPT_STAGES.includes(acceptFor.project_stage_estimate) ? acceptFor.project_stage_estimate : "awarded",
+            options: ACCEPT_STAGES.map((s) => ({ value: s, label: humanize(s) })) },
+          { key: "contractor", type: "text", label: t("crm_main_contractor"), required: true,
+            defaultValue: acceptFor.main_contractor_guess ?? "" },
+          ...(researchOf(acceptFor)?.suggestedCompanyId && companyNames.get(researchOf(acceptFor)!.suggestedCompanyId!)
+            ? [{ key: "company", type: "select" as const, label: lang === "ar" ? "ربط بشركة مسجلة" : "Link to company on file",
+                 defaultValue: researchOf(acceptFor)!.suggestedCompanyId!,
+                 options: [
+                   { value: researchOf(acceptFor)!.suggestedCompanyId!, label: companyNames.get(researchOf(acceptFor)!.suggestedCompanyId!)! },
+                   { value: "none", label: lang === "ar" ? "لا، ليست هي" : "No, not this company" },
+                 ] }]
+            : []),
+        ] : []}
+        onSubmit={async (v) => {
+          try {
+            await acceptFind(acceptFor.id, v.stage, v.contractor, v.company && v.company !== "none" ? v.company : null);
+            toast.success(lang === "ar" ? "قُبل" : "Accepted");
+            refresh();
+          } catch (e) {
+            toast.error(t("toast_error") + (e instanceof Error ? `: ${e.message}` : ""));
+            throw e;
+          }
         }}
       />
     </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { TargetDailyGate, TargetDailyList } from "./TargetDailyPanel";
-import { defaultNextDate, gate, linkedinSearchUrl, reasonChips, safeUrl, type DailyPick, type DailyRun } from "@/lib/target-daily";
+import { byPriority, defaultNextDate, gate, holdLabel, linkedinSearchUrl, reasonChips, safeUrl, type DailyPick, type DailyRun, type LeadPriority } from "@/lib/target-daily";
 
 const pick = (over: Partial<DailyPick> = {}): DailyPick => ({
   pick_id: "p1", pick_date: "2026-12-15", rank: 1, score: 82,
@@ -37,6 +37,23 @@ describe("Daily 10 helpers", () => {
     const passing = [...Array(7)].map((_, i) => day(i, 6, i < 3 ? 1 : 0)).concat([day(7, 2), day(8, 1), day(9, 0)]);
     expect(gate(passing)[0]).toMatchObject({ days: 10, goodDays: 7, meetings: 3, pass: true });
     expect(gate(passing.map((r) => ({ ...r, meetings: 0 })))[0].pass).toBe(false);
+  });
+});
+
+describe("Discovery's one score", () => {
+  const p = (lead_id: string, score: number): LeadPriority =>
+    ({ lead_id, score, parts: null, confidence: "medium", eligible: true, hold_reason: null });
+  it("sorts by priority, unscored last and newest first among them", () => {
+    const rows = [
+      { id: "a", created_at: "2026-12-01" }, { id: "b", created_at: "2026-12-02" },
+      { id: "c", created_at: "2026-12-03" }, { id: "d", created_at: "2026-12-04" },
+    ];
+    const m = new Map([["a", p("a", 30)], ["b", p("b", 82)]]);
+    expect(byPriority(rows, m).map((r) => r.id)).toEqual(["b", "a", "d", "c"]);
+  });
+  it("names why a lead is held out", () => {
+    expect(holdLabel("completed", false)).toBe("Completed — not picked");
+    expect(holdLabel(null, true)).toBeNull();
   });
 });
 

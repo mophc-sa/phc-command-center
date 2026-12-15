@@ -1,5 +1,14 @@
 # Current Task — PHC Command Center
 
+## بند جارٍ — باحث العملاء (التصميم `docs/superpowers/specs/2026-12-15-target-research-design.md`، الفرع `feat/target-research`)
+
+- [x] الهجرة `20261215110000` (الجداول، دفتر الإنفاق، الإدخال، القبول، الجدولة، قائمة البحث) + pgTAP (32) — محليًا.
+- [x] الوكيل `target_research` في المنسّق (حصة `research` مستقلة) + المجمّع `research-collect` + اختبارات Deno (13).
+- [x] Project Radar: درجة واحدة مرتبة، روابط الخبر، قبول/رفض بأسباب + اختبارات.
+- [ ] Mo: دمج #461 ثم هذا الفرع، `db push`، ضبط `APIFY_TOKEN`، نشر `research-collect` و`ai-orchestrator` والواجهة، `bun run gen:types`.
+- [ ] Mo: مراجعة صفوف `research_queries` ثم `research_settings.active = true`؛ مراقبة أول تشغيل.
+- [ ] بعد 4 أسابيع: إيقاف كل بحث بلا اكتشاف مقبول (عرض SQL لكل مصدر وبحث).
+
 ## بند جارٍ — العشرة اليومية للعملاء المستهدفين (التصميم `docs/superpowers/specs/2026-12-15-target-daily-10-design.md`)
 
 - [x] الهجرة `20261215100000` + اختبار pgTAP (24) — محليًا.

@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-15 — Target researcher and one score on Project Radar (branch `feat/target-research`, not deployed)
+
+Every working night `research-collect` searches Google News (free) and Google through Apify for Saudi contract awards, stores each new headline once (one story from ten publishers is one item), and has the `target_research` agent name the project and the companies, never people. A find appears on Project Radar as *Research*, with its headline links, a possible-duplicate warning and an *Early* note; **Accept** needs the stage and the contractor, **Reject** takes a reason code. Spend is reserved before every Apify run and every AI call and stops at $150 a month; at most 5 finds a day; research is off until Mo switches it on. Project Radar now shows one score, the Daily 10 priority, and sorts by it. Needs migration `20261215110000`, the `research-collect` and `ai-orchestrator` deploys and `APIFY_TOKEN`.
+
 ## 2026-12-15 — Daily 10 target accounts (branch `feat/target-daily-10`, not deployed)
 
 Marie and Faisal get their ten best target accounts at the top of My Workspace every working morning (pg_cron, 05:00 Riyadh, Sun–Thu). Each row shows the priority score and its reasons, and opens a read-only card with every field and its source; one tap records the outcome, a note and the next date and logs the call. Unclosed picks carry over; an account called in the last 14 days is skipped. Sales Management → Follow-up & priorities shows each rep's last 14 days against the two-week test and a *Build today's lists* button. `scripts/targets/import.ts` turns the two target sheets (downloaded as .xlsx) into one SQL transaction run as a person; it also moves Abdelrahman's November targets to Marie and Faisal and cancels the November follow-ups never done. Needs migration `20261215100000`.

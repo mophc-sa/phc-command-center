@@ -32,9 +32,12 @@ Deno.test("only a service call may run the triage", () => {
   assertEquals(a.hasRole(["sales_manager"]), false);
   assertEquals(a.hasRole(["system_admin"]), false);
   assertEquals(a.hasRole([]), false);
+  // The two collector agents (info@ triage, target research) are the only service-callable ones; no person runs either.
   for (const [key, def] of Object.entries(AGENT_REGISTRY)) {
-    if (key !== "info_mail_triage") assert(!def.serviceCallable, `${key} must not be service-callable`);
+    if (key !== "info_mail_triage" && key !== "target_research") assert(!def.serviceCallable, `${key} must not be service-callable`);
   }
+  assertEquals(AGENT_REGISTRY.target_research.allowedEntityTypes, ["research_items"]);
+  assertEquals(AGENT_REGISTRY.target_research.hasRole(["system_admin"]), false);
 });
 
 Deno.test("the context is the one message, its text delimited and capped", async () => {
@@ -104,7 +107,8 @@ Deno.test("the orchestrator's service caller is limited to serviceCallable agent
   // No admin provider override: the service caller has no roles at all.
   assert(src.includes("return { userId: profile.id as string, roles: [], service: true };"));
   assert(src.includes("const adminOverrideAllowed = isSystemAdmin(caller.roles);"));
-  assert(/caller\.service\s*\?\s*"mailbox"/.test(src));
+  // Service calls bill info@'s bucket, except research, which has its own.
+  assert(src.includes('? (request.agent === "target_research" ? "research" : "mailbox")'));
   // One generic 401 for every authentication failure, service or user.
   assertEquals(src.match(/errorEnvelope\("AI_UNAUTHENTICATED"/g)?.length, 1);
 });
