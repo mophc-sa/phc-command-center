@@ -31,11 +31,7 @@ if (markerAt === -1) {
 const handWritten = before.slice(markerAt);
 console.log(`• preserving ${handWritten.split("\n").length} lines of hand-written types`);
 
-if (!process.env.SUPABASE_ACCESS_TOKEN) {
-  console.error("✗ SUPABASE_ACCESS_TOKEN is not set.");
-  process.exit(1);
-}
-
+// Auth: SUPABASE_ACCESS_TOKEN if set, otherwise the CLI's own `supabase login`.
 const generated = await $`bunx supabase@latest gen types typescript --project-id ${PROJECT_ID}`.text();
 if (!generated.includes("export type Database")) {
   console.error("✗ generator produced no Database type — refusing to overwrite.");

@@ -1947,6 +1947,7 @@ export type Database = {
           name: string
           next_action: string | null
           next_action_due: string | null
+          phone: string | null
           prequalification_note: string | null
           prequalification_status: string
           prequalification_updated_at: string | null
@@ -1980,6 +1981,7 @@ export type Database = {
           name: string
           next_action?: string | null
           next_action_due?: string | null
+          phone?: string | null
           prequalification_note?: string | null
           prequalification_status?: string
           prequalification_updated_at?: string | null
@@ -2012,6 +2014,7 @@ export type Database = {
           name?: string
           next_action?: string | null
           next_action_due?: string | null
+          phone?: string | null
           prequalification_note?: string | null
           prequalification_status?: string
           prequalification_updated_at?: string | null
@@ -6146,6 +6149,8 @@ export type Database = {
           archive_reason: string | null
           archived_at: string | null
           archived_by: string | null
+          company_id: string | null
+          contact_id: string | null
           converted_opportunity_id: string | null
           created_at: string
           created_by: string | null
@@ -6159,6 +6164,7 @@ export type Database = {
           lead_stage: Database["public"]["Enums"]["lead_stage"]
           location: string | null
           main_contractor_guess: string | null
+          next_touch_on: string | null
           owner_id: string | null
           project_name: string
           project_stage_estimate:
@@ -6181,6 +6187,8 @@ export type Database = {
           archive_reason?: string | null
           archived_at?: string | null
           archived_by?: string | null
+          company_id?: string | null
+          contact_id?: string | null
           converted_opportunity_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -6194,6 +6202,7 @@ export type Database = {
           lead_stage?: Database["public"]["Enums"]["lead_stage"]
           location?: string | null
           main_contractor_guess?: string | null
+          next_touch_on?: string | null
           owner_id?: string | null
           project_name: string
           project_stage_estimate?:
@@ -6215,6 +6224,8 @@ export type Database = {
           archive_reason?: string | null
           archived_at?: string | null
           archived_by?: string | null
+          company_id?: string | null
+          contact_id?: string | null
           converted_opportunity_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -6228,6 +6239,7 @@ export type Database = {
           lead_stage?: Database["public"]["Enums"]["lead_stage"]
           location?: string | null
           main_contractor_guess?: string | null
+          next_touch_on?: string | null
           owner_id?: string | null
           project_name?: string
           project_stage_estimate?:
@@ -6246,6 +6258,20 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "leads_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "contacts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "leads_converted_opportunity_id_fkey"
             columns: ["converted_opportunity_id"]
@@ -7427,6 +7453,138 @@ export type Database = {
         }
         Relationships: []
       }
+      price_book_decisions: {
+        Row: {
+          boq_line_id: string
+          cost_high_sar: number | null
+          cost_low_sar: number | null
+          cost_mid_sar: number | null
+          decided_at: string
+          family: string | null
+          file_id: string
+          id: string
+          internal_price_id: string
+          quantity: number | null
+          selling_high_sar: number | null
+          selling_low_sar: number | null
+          selling_mid_sar: number | null
+          selling_unit_sar: number | null
+          sign_type: string | null
+          supplier_unit_sar: number | null
+          tenders: number
+        }
+        ComputedFields: never
+        Insert: {
+          boq_line_id: string
+          cost_high_sar?: number | null
+          cost_low_sar?: number | null
+          cost_mid_sar?: number | null
+          decided_at?: string
+          family?: string | null
+          file_id: string
+          id?: string
+          internal_price_id: string
+          quantity?: number | null
+          selling_high_sar?: number | null
+          selling_low_sar?: number | null
+          selling_mid_sar?: number | null
+          selling_unit_sar?: number | null
+          sign_type?: string | null
+          supplier_unit_sar?: number | null
+          tenders?: number
+        }
+        Update: {
+          boq_line_id?: string
+          cost_high_sar?: number | null
+          cost_low_sar?: number | null
+          cost_mid_sar?: number | null
+          decided_at?: string
+          family?: string | null
+          file_id?: string
+          id?: string
+          internal_price_id?: string
+          quantity?: number | null
+          selling_high_sar?: number | null
+          selling_low_sar?: number | null
+          selling_mid_sar?: number | null
+          selling_unit_sar?: number | null
+          sign_type?: string | null
+          supplier_unit_sar?: number | null
+          tenders?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_book_decisions_boq_line_id_fkey"
+            columns: ["boq_line_id"]
+            isOneToOne: false
+            referencedRelation: "boq_line_costs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_boq_line_id_fkey"
+            columns: ["boq_line_id"]
+            isOneToOne: false
+            referencedRelation: "boq_lines"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_boq_line_id_fkey"
+            columns: ["boq_line_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_selling_grid"
+            referencedColumns: ["boq_line_id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_queue"
+            referencedColumns: ["file_id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_selling_grid"
+            referencedColumns: ["file_id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "pricing_selling_totals"
+            referencedColumns: ["file_id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_internal_price_id_fkey"
+            columns: ["internal_price_id"]
+            isOneToOne: false
+            referencedRelation: "commercial_review_queue"
+            referencedColumns: ["internal_price_id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_internal_price_id_fkey"
+            columns: ["internal_price_id"]
+            isOneToOne: false
+            referencedRelation: "internal_price_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "price_book_decisions_internal_price_id_fkey"
+            columns: ["internal_price_id"]
+            isOneToOne: false
+            referencedRelation: "internal_prices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       price_book_excluded: {
         Row: {
           code: string | null
@@ -7446,6 +7604,155 @@ export type Database = {
           excluded_on?: string
           label?: string
           note?: string | null
+        }
+        Relationships: []
+      }
+      price_book_fx_rates: {
+        Row: {
+          decided_on: string
+          effective_from: string
+          from_currency: string
+          note: string
+          rate: number
+          to_currency: string
+        }
+        ComputedFields: never
+        Insert: {
+          decided_on: string
+          effective_from: string
+          from_currency: string
+          note: string
+          rate: number
+          to_currency: string
+        }
+        Update: {
+          decided_on?: string
+          effective_from?: string
+          from_currency?: string
+          note?: string
+          rate?: number
+          to_currency?: string
+        }
+        Relationships: []
+      }
+      price_book_line_prices: {
+        Row: {
+          contractor: string | null
+          created_at: string
+          id: string
+          line_id: string
+          qty: number | null
+          rate_sar: number | null
+          rate_usd: number
+          revision: string | null
+          source_path: string
+          source_row: string | null
+          source_sheet: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contractor?: string | null
+          created_at?: string
+          id?: string
+          line_id: string
+          qty?: number | null
+          rate_sar?: number | null
+          rate_usd: number
+          revision?: string | null
+          source_path: string
+          source_row?: string | null
+          source_sheet?: string | null
+        }
+        Update: {
+          contractor?: string | null
+          created_at?: string
+          id?: string
+          line_id?: string
+          qty?: number | null
+          rate_sar?: number | null
+          rate_usd?: number
+          revision?: string | null
+          source_path?: string
+          source_row?: string | null
+          source_sheet?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "price_book_line_prices_line_id_fkey"
+            columns: ["line_id"]
+            isOneToOne: false
+            referencedRelation: "price_book_lines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      price_book_lines: {
+        Row: {
+          created_at: string
+          description: string
+          dimensions_text: string | null
+          face_area_m2: number | null
+          family: string
+          id: string
+          illuminated: boolean
+          item_key: string
+          material: string | null
+          mount: string
+          origin: string
+          quote_date: string | null
+          quote_year: number | null
+          size_a_m: number | null
+          size_b_m: number | null
+          size_c_m: number | null
+          supplier: string
+          tender_code: string
+          uom: string | null
+          uom_class: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          dimensions_text?: string | null
+          face_area_m2?: never
+          family: string
+          id?: string
+          illuminated: boolean
+          item_key: string
+          material?: string | null
+          mount: string
+          origin: string
+          quote_date?: string | null
+          quote_year?: number | null
+          size_a_m?: number | null
+          size_b_m?: number | null
+          size_c_m?: number | null
+          supplier: string
+          tender_code: string
+          uom?: string | null
+          uom_class: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          dimensions_text?: string | null
+          face_area_m2?: never
+          family?: string
+          id?: string
+          illuminated?: boolean
+          item_key?: string
+          material?: string | null
+          mount?: string
+          origin?: string
+          quote_date?: string | null
+          quote_year?: number | null
+          size_a_m?: number | null
+          size_b_m?: number | null
+          size_c_m?: number | null
+          supplier?: string
+          tender_code?: string
+          uom?: string | null
+          uom_class?: string
         }
         Relationships: []
       }
@@ -9142,6 +9449,202 @@ export type Database = {
         }
         Relationships: []
       }
+      research_items: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          fetched_at: string
+          id: string
+          lead_id: string | null
+          published_at: string | null
+          publisher_host: string | null
+          query_id: string | null
+          reason_code: string | null
+          retry_after: string | null
+          status: string
+          title: string
+          title_hash: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          fetched_at?: string
+          id?: string
+          lead_id?: string | null
+          published_at?: string | null
+          publisher_host?: string | null
+          query_id?: string | null
+          reason_code?: string | null
+          retry_after?: string | null
+          status?: string
+          title: string
+          title_hash: string
+          url: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          fetched_at?: string
+          id?: string
+          lead_id?: string | null
+          published_at?: string | null
+          publisher_host?: string | null
+          query_id?: string | null
+          reason_code?: string | null
+          retry_after?: string | null
+          status?: string
+          title?: string
+          title_hash?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "research_items_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "lead_review_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "research_items_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "research_items_query_id_fkey"
+            columns: ["query_id"]
+            isOneToOne: false
+            referencedRelation: "research_queries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      research_queries: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          kind: string
+          lang: string
+          last_run_at: string | null
+          query: string
+          rotation: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          kind: string
+          lang: string
+          last_run_at?: string | null
+          query: string
+          rotation?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          kind?: string
+          lang?: string
+          last_run_at?: string | null
+          query?: string
+          rotation?: string
+        }
+        Relationships: []
+      }
+      research_runs: {
+        Row: {
+          cost_usd: number | null
+          created_at: string
+          external_run_id: string | null
+          id: string
+          items: number | null
+          month: string
+          provider: string
+          query_id: string | null
+          reserved_usd: number
+          settled_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_usd?: number | null
+          created_at?: string
+          external_run_id?: string | null
+          id?: string
+          items?: number | null
+          month?: string
+          provider: string
+          query_id?: string | null
+          reserved_usd: number
+          settled_at?: string | null
+          status?: string
+        }
+        Update: {
+          cost_usd?: number | null
+          created_at?: string
+          external_run_id?: string | null
+          id?: string
+          items?: number | null
+          month?: string
+          provider?: string
+          query_id?: string | null
+          reserved_usd?: number
+          settled_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "research_runs_query_id_fkey"
+            columns: ["query_id"]
+            isOneToOne: false
+            referencedRelation: "research_queries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      research_settings: {
+        Row: {
+          active: boolean
+          ai_call_estimate_usd: number
+          apify_run_max_usd: number
+          daily_lead_cap: number
+          fetch_cap: number
+          id: boolean
+          monthly_cap_usd: number
+          review_backlog_max: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          ai_call_estimate_usd?: number
+          apify_run_max_usd?: number
+          daily_lead_cap?: number
+          fetch_cap?: number
+          id?: boolean
+          monthly_cap_usd?: number
+          review_backlog_max?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          ai_call_estimate_usd?: number
+          apify_run_max_usd?: number
+          daily_lead_cap?: number
+          fetch_cap?: number
+          id?: boolean
+          monthly_cap_usd?: number
+          review_backlog_max?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       rfqs: {
         Row: {
           archive_reason: string | null
@@ -10198,6 +10701,163 @@ export type Database = {
             columns: ["vendor_id"]
             isOneToOne: false
             referencedRelation: "vendors_full"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      target_daily_owners: {
+        Row: {
+          active: boolean
+          created_at: string
+          daily_count: number
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          daily_count?: number
+          owner_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          daily_count?: number
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "target_daily_owners_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      target_daily_picks: {
+        Row: {
+          activity_id: string | null
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          id: string
+          lead_id: string
+          next_touch_on: string | null
+          note: string | null
+          outcome: Database["public"]["Enums"]["target_pick_outcome"] | null
+          owner_id: string
+          pick_date: string
+          rank: number
+          reason: NonNullable<Json>
+          score: number
+        }
+        ComputedFields: never
+        Insert: {
+          activity_id?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          id?: string
+          lead_id: string
+          next_touch_on?: string | null
+          note?: string | null
+          outcome?: Database["public"]["Enums"]["target_pick_outcome"] | null
+          owner_id: string
+          pick_date: string
+          rank: number
+          reason?: NonNullable<Json>
+          score: number
+        }
+        Update: {
+          activity_id?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string
+          next_touch_on?: string | null
+          note?: string | null
+          outcome?: Database["public"]["Enums"]["target_pick_outcome"] | null
+          owner_id?: string
+          pick_date?: string
+          rank?: number
+          reason?: NonNullable<Json>
+          score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "target_daily_picks_activity_id_fkey"
+            columns: ["activity_id"]
+            isOneToOne: false
+            referencedRelation: "activities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "target_daily_picks_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "target_daily_picks_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "lead_review_queue"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "target_daily_picks_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "target_daily_picks_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      target_daily_runs: {
+        Row: {
+          added: number
+          created_at: string
+          eligible: number
+          list_size: number
+          owner_id: string
+          rolled: number
+          run_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          added: number
+          created_at?: string
+          eligible: number
+          list_size: number
+          owner_id: string
+          rolled: number
+          run_date: string
+        }
+        Update: {
+          added?: number
+          created_at?: string
+          eligible?: number
+          list_size?: number
+          owner_id?: string
+          rolled?: number
+          run_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "target_daily_runs_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -12185,6 +12845,13 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      price_book_vocabulary: {
+        Row: {
+          word: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       pricing_file_cost_notes: {
         Row: {
           actor_id: string | null
@@ -12698,6 +13365,10 @@ export type Database = {
       }
     }
     Functions: {
+      _boq_line_match_key: {
+        Args: { _description: string; _dimensions: string; _sign_type: string }
+        Returns: string
+      }
       _contract_add_due: {
         Args: {
           _approval_id: string
@@ -12743,6 +13414,10 @@ export type Database = {
         Returns: string
       }
       _is_finance_manager: { Args: { _user_id: string }; Returns: boolean }
+      _opportunity_quote_group: {
+        Args: { _extra: Json; _id: string }
+        Returns: string
+      }
       _price_source_agent_open: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -13544,10 +14219,6 @@ export type Database = {
         Args: { _mail_id: string }
         Returns: undefined
       }
-      mail_request_attach: {
-        Args: { _inbox_item_id: string; _mail_id: string }
-        Returns: undefined
-      }
       ingest_meeting: { Args: { _items: Json; _meeting: Json }; Returns: Json }
       is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_commercial_manager: { Args: { _user_id: string }; Returns: boolean }
@@ -13572,6 +14243,17 @@ export type Database = {
         Args: { _opportunity_id: string }
         Returns: string
       }
+      lead_priorities: {
+        Args: { _ids: string[] }
+        Returns: {
+          confidence: string
+          eligible: boolean
+          hold_reason: string
+          lead_id: string
+          parts: Json
+          score: number
+        }[]
+      }
       link_historical_owner: {
         Args: { _email: string; _label: string; _note: string; _prefix: string }
         Returns: boolean
@@ -13581,6 +14263,10 @@ export type Database = {
         Returns: boolean
       }
       mail_refresh_token: { Args: { _user: string }; Returns: string }
+      mail_request_attach: {
+        Args: { _inbox_item_id: string; _mail_id: string }
+        Returns: undefined
+      }
       mark_all_notifications_read: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -13662,6 +14348,7 @@ export type Database = {
         Args: { _location: string; _project_name: string }
         Returns: string
       }
+      normalize_project_key: { Args: { _name: string }; Returns: string }
       normalize_vendor_name: { Args: { _name: string }; Returns: string }
       notify_due_follow_ups: { Args: { _today?: string }; Returns: number }
       notify_meeting_review_digest: {
@@ -13724,6 +14411,139 @@ export type Database = {
         }
         Returns: Json
       }
+      price_book_band: {
+        Args: {
+          _exclude_tender?: string
+          _face_area_m2: number
+          _family: string
+          _illuminated: boolean
+          _limit?: number
+          _max_age_years?: number
+          _mount: string
+          _on?: string
+          _supplier?: string
+          _uom_class?: string
+        }
+        Returns: {
+          cost_high_sar: number
+          cost_high_usd: number
+          cost_low_sar: number
+          cost_low_usd: number
+          cost_mid_sar: number
+          cost_mid_usd: number
+          fx_usd_sar: number
+          line_ids: string[]
+          newest_year: number
+          oldest_year: number
+          selling_high_sar: number
+          selling_low_sar: number
+          selling_mid_sar: number
+          selling_tenders: number
+          tenders: number
+        }[]
+      }
+      price_book_boq_line_attributes: {
+        Args: { _boq_line_id: string }
+        Returns: {
+          face_area_m2: number
+          family: string
+          illuminated: boolean
+          mount: string
+          uom_class: string
+        }[]
+      }
+      price_book_comparables: {
+        Args: {
+          _exclude_tender?: string
+          _face_area_m2: number
+          _family: string
+          _illuminated: boolean
+          _limit?: number
+          _max_age_years?: number
+          _mount: string
+          _on?: string
+          _supplier?: string
+          _uom_class?: string
+        }
+        Returns: {
+          area_ratio: number
+          description: string
+          face_area_m2: number
+          line_id: string
+          median_rate_sar_selling: number
+          median_rate_usd: number
+          prices: number
+          quote_date: string
+          quote_year: number
+          scaled_rate_sar_selling: number
+          scaled_rate_usd: number
+          tender_code: string
+        }[]
+      }
+      price_book_family: { Args: { _desc: string }; Returns: string }
+      price_book_fx: {
+        Args: { _from: string; _on: string; _to: string }
+        Returns: number
+      }
+      price_book_illuminated: { Args: { _desc: string }; Returns: boolean }
+      price_book_mount: { Args: { _desc: string }; Returns: string }
+      price_book_promotion: {
+        Args: { _months?: number }
+        Returns: {
+          deals: number
+          family: string
+          lines: number
+          median_bias_pct: number
+          promoted: boolean
+          within_15_pct: number
+        }[]
+      }
+      price_book_redact: { Args: { _texts: string[] }; Returns: string[] }
+      price_book_revision_bands: {
+        Args: { _on?: string; _revision_id: string }
+        Returns: {
+          boq_line_id: string
+          comparables: Json
+          cost_high_sar: number
+          cost_low_sar: number
+          cost_mid_sar: number
+          face_area_m2: number
+          family: string
+          illuminated: boolean
+          line_position: number
+          mount: string
+          newest_year: number
+          selling_high_sar: number
+          selling_low_sar: number
+          selling_mid_sar: number
+          selling_tenders: number
+          tenders: number
+          uom_class: string
+        }[]
+      }
+      price_book_scoreboard: {
+        Args: { _months?: number }
+        Returns: {
+          banded: number
+          cost_inside_pct: number
+          family: string
+          files: number
+          files_lost: number
+          files_won: number
+          lines: number
+          median_bias_pct: number
+          median_hours_to_price: number
+          month: string
+          selling_banded: number
+          selling_inside_pct: number
+          within_15_pct: number
+        }[]
+      }
+      price_book_size: {
+        Args: { _d?: number; _h?: number; _text: string; _w?: number }
+        Returns: number[]
+      }
+      price_book_uom_class: { Args: { _uom: string }; Returns: string }
       pricing_add_extra: {
         Args: {
           _catalog_id: string
@@ -13822,6 +14642,20 @@ export type Database = {
       pricing_file_set_needs_info: {
         Args: { _due: string; _file_id: string; _items: string[] }
         Returns: Json
+      }
+      pricing_file_variant_lines: {
+        Args: { _file_id: string }
+        Returns: {
+          boq_line_id: string
+          currency_mismatch: boolean
+          other_file_id: string
+          other_line_number: number
+          other_opportunity_id: string
+          other_project: string
+          other_state: string
+          selling_unit_sar: number
+          supplier_unit_sar: number
+        }[]
       }
       pricing_installation_cost: {
         Args: {
@@ -13958,6 +14792,83 @@ export type Database = {
           reported: number
         }[]
       }
+      research_accept: {
+        Args: {
+          _company: string
+          _contractor: string
+          _lead: string
+          _stage: Database["public"]["Enums"]["project_stage"]
+        }
+        Returns: undefined
+      }
+      research_archive_stale: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      research_claim: {
+        Args: { _limit: number }
+        Returns: {
+          attempts: number
+          claimed_at: string | null
+          fetched_at: string
+          id: string
+          lead_id: string | null
+          published_at: string | null
+          publisher_host: string | null
+          query_id: string | null
+          reason_code: string | null
+          retry_after: string | null
+          status: string
+          title: string
+          title_hash: string
+          url: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "research_items"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      research_due_queries: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          kind: string
+          lang: string
+          query: string
+        }[]
+      }
+      research_gate: { Args: Record<PropertyKey, never>; Returns: string }
+      research_ingest: { Args: { _item: string; _r: Json }; Returns: string }
+      research_item_failed: {
+        Args: { _item: string; _outage: boolean }
+        Returns: undefined
+      }
+      research_limits: { Args: Record<PropertyKey, never>; Returns: Json }
+      research_release: { Args: { _run: string }; Returns: undefined }
+      research_reserve: {
+        Args: { _provider: string; _query?: string; _usd: number }
+        Returns: string
+      }
+      research_settle: {
+        Args: {
+          _cost: number
+          _external?: string
+          _items?: number
+          _ok: boolean
+          _run: string
+        }
+        Returns: undefined
+      }
+      research_spend_month: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      research_store_items: {
+        Args: { _items: Json; _query: string }
+        Returns: number
+      }
       reserve_ai_usage: {
         Args: { _kind: string; _user: string }
         Returns: boolean
@@ -14075,6 +14986,71 @@ export type Database = {
           _terms: Json
         }
         Returns: Json
+      }
+      target_daily_build: { Args: { _day?: string }; Returns: number }
+      target_daily_list: {
+        Args: { _owner_id?: string }
+        Returns: {
+          built_today: boolean
+          closed_at: string
+          company_id: string
+          company_name: string
+          company_phone: string
+          company_website: string
+          contact_linkedin: string
+          contact_name: string
+          contact_phone: string
+          contact_title: string
+          lead_extra: Json
+          lead_id: string
+          location: string
+          main_contractor_guess: string
+          outcome: Database["public"]["Enums"]["target_pick_outcome"]
+          pick_date: string
+          pick_id: string
+          project_name: string
+          rank: number
+          reason: Json
+          research_notes: string
+          rolled_over: boolean
+          score: number
+          source_url: string
+        }[]
+      }
+      target_daily_summary: {
+        Args: { _from: string; _to: string }
+        Returns: {
+          closed_that_day: number
+          list_size: number
+          meetings: number
+          owner_id: string
+          owner_name: string
+          rolled: number
+          run_date: string
+        }[]
+      }
+      target_pick_close: {
+        Args: {
+          _next_touch_on?: string
+          _note?: string
+          _outcome: Database["public"]["Enums"]["target_pick_outcome"]
+          _pick_id: string
+        }
+        Returns: Json
+      }
+      target_pick_owner: {
+        Args: { _company: string; _contractor_text: string }
+        Returns: string
+      }
+      target_priority: {
+        Args: { _lead_id: string }
+        Returns: {
+          confidence: string
+          eligible: boolean
+          hold_reason: string
+          parts: Json
+          score: number
+        }[]
       }
       void_historical_promotion: {
         Args: { _reason: string; _request_id: string }
@@ -14455,6 +15431,13 @@ export type Database = {
         | "cancelled"
         | "superseded"
       target_period: "monthly" | "quarterly" | "annual"
+      target_pick_outcome:
+        | "spoke"
+        | "no_answer"
+        | "meeting_booked"
+        | "sent_info"
+        | "wrong_contact"
+        | "not_relevant"
       tender_stage:
         | "tender_identified"
         | "tender_under_process"
@@ -15006,6 +15989,14 @@ export const Constants = {
         "superseded",
       ],
       target_period: ["monthly", "quarterly", "annual"],
+      target_pick_outcome: [
+        "spoke",
+        "no_answer",
+        "meeting_booked",
+        "sent_info",
+        "wrong_contact",
+        "not_relevant",
+      ],
       tender_stage: [
         "tender_identified",
         "tender_under_process",
