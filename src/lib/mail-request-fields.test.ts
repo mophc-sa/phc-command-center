@@ -41,4 +41,31 @@ describe("intakeSuggestionsFromEmail", () => {
     expect(s.email).toBe("buyer@client.example");
     expect(s.sourceType).toBe("email_placeholder");
   });
+  it("fills the rest of the form: parties, lists, requirements and what was sent", () => {
+    const s = intakeSuggestionsFromEmail({
+      ...base,
+      fields: { company: "Test Contracting", contact_title: "Procurement Manager", request_type: "tender_contractor",
+        rfq_from: "main_contractor", client_owner: "Test Developer", main_contractor: "Test Contracting",
+        consultant: "Test Consultants", scope_type: "supply_and_installation", project_stage: "structure",
+        location_city: "other", location: "Al Ula", scope: "120 signs", requirements: "Submit with a site visit",
+        has_boq: true, has_drawings: false, has_specs: null, request_type_bad: "x" },
+    }, "w");
+    expect(s).toMatchObject({
+      contactTitle: "Procurement Manager", requestType: "tender_contractor", rfqFrom: "main_contractor",
+      clientOwner: "Test Developer", mainContractor: "Test Contracting", consultant: "Test Consultants",
+      scopeType: "supply_and_installation", projectStage: "structure", locationCity: "other", locationOther: "Al Ula",
+      hasBoq: "true", notes: "120 signs\n\nSubmit with a site visit",
+    });
+    expect(s.hasDrawings).toBeUndefined();
+    expect(s.hasSpecs).toBeUndefined();
+  });
+
+  it("drops list values the form does not have", () => {
+    const s = intakeSuggestionsFromEmail({ ...base, fields: { request_type: "unknown", scope_type: "painting", location_city: "Riyadh", project_stage: "x" } }, "w");
+    expect(s.requestType).toBeUndefined();
+    expect(s.scopeType).toBeUndefined();
+    expect(s.locationCity).toBeUndefined();
+    expect(s.projectStage).toBeUndefined();
+  });
 });
+

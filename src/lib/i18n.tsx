@@ -254,7 +254,7 @@ export const strings = {
   intake_email_placeholder: { en: "Paste the email's Outlook link, or its text", ar: "الصق رابط الإيميل من Outlook أو نص الإيميل" },
   intake_email_read: { en: "Read email", ar: "اقرأ الإيميل" },
   intake_email_reading: { en: "Reading the email…", ar: "جارٍ قراءة الإيميل…" },
-  intake_email_done: { en: "Filled from the email — check the blue fields. Files attached: {n}.", ar: "تمت التعبئة من الإيميل — راجع الحقول الزرقاء. الملفات المرفقة: {n}." },
+  intake_email_done: { en: "Filled from the email ({m} messages of the thread read) — check the blue fields. Files attached: {n}.", ar: "تمت التعبئة من الإيميل (قُرئت {m} رسائل من المحادثة) — راجع الحقول الزرقاء. الملفات المرفقة: {n}." },
   intake_email_not_request: { en: "This email does not look like a pricing request. Check before saving.", ar: "هذا الإيميل لا يبدو طلب تسعير. راجع قبل الحفظ." },
   intake_email_no_ai: { en: "The AI could not read it; the email and its files are kept, fill the fields by hand.", ar: "تعذّرت القراءة الآلية؛ حُفظ الإيميل وملفاته، عبّئ الحقول يدويًا." },
   intake_email_skipped: { en: "Not copied (too large or not allowed): {names}", ar: "لم تُنسخ (كبيرة أو غير مسموحة): {names}" },

@@ -291,7 +291,7 @@ export function NewIntakeDialog({
           </div>
           {emailRead ? (
             <div role="status" className="grid gap-1 text-xs">
-              <p className="text-info">{t("intake_email_done").replace("{n}", String(emailRead.documents.length))}</p>
+              <p className="text-info">{t("intake_email_done").replace("{n}", String(emailRead.documents.length)).replace("{m}", String(emailRead.messages ?? 1))}</p>
               {!emailRead.aiRead ? <p className="text-warning">{t("intake_email_no_ai")}</p>
                 : !["rfq", "quotation_request"].includes(emailRead.category) ? <p className="text-warning">{t("intake_email_not_request")}</p> : null}
               {emailRead.skipped.length ? <p className="text-muted-foreground">{t("intake_email_skipped").replace("{names}", emailRead.skipped.join(", "))}</p> : null}

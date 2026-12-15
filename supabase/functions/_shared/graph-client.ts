@@ -366,6 +366,31 @@ export async function findMyMessage(
   return { ok: false, reason: unreachable ? "unreachable" : "not_found" };
 }
 
+/**
+ * Every message of a conversation in the caller's mailbox, oldest first (at most 25).
+ * The oldest keeps its whole body — a forward carries the client's request quoted
+ * inside it; every later one keeps only its own new text (uniqueBody), so quoted
+ * history is not read twice. null = Graph unreachable.
+ */
+export async function readMyThread(access: string, conversationId: string, f: typeof fetch = fetch): Promise<MyMessage[] | null> {
+  const filter = `conversationId eq '${conversationId.replace(/'/g, "''")}'`;
+  const url = `${GRAPH}/me/messages?$filter=${encodeURIComponent(filter)}&$select=${READ_SELECT},uniqueBody&$expand=${SENSITIVITY_EXPAND}&$top=25`;
+  try {
+    const res = await f(url, {
+      headers: { Authorization: `Bearer ${access}`, Prefer: 'outlook.body-content-type="text"' },
+      signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS),
+    });
+    if (!res.ok) return null;
+    const rows = ((await res.json()) as { value?: Array<Record<string, unknown>> }).value ?? [];
+    const msgs = rows.map((j) => ({ m: toMyMessage(j), unique: (j.uniqueBody as { content?: string } | undefined)?.content }))
+      .filter((x): x is { m: MyMessage; unique: string | undefined } => x.m !== null)
+      .sort((a, b) => String(a.m.receivedAt ?? "").localeCompare(String(b.m.receivedAt ?? "")));
+    return msgs.map(({ m, unique }, i) => i === 0 || typeof unique !== "string" ? m : { ...m, body: unique.trim() || null });
+  } catch {
+    return null;
+  }
+}
+
 export const PRICING_CATEGORY = "PHC Pricing";
 
 /** The caller's own messages carrying an Outlook category, newest first. null = Graph unreachable. */

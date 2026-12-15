@@ -951,15 +951,66 @@ ${MAIL_FIELDS_SPEC}`.trim();
 
 const MAIL_REQUEST_READ_INSTRUCTIONS = `
 AGENT: mail_request_read (${PROMPT_VERSION})
-A PHC salesperson chose this email to enter as a new request. PHC designs,
-makes and installs wayfinding and signage. It is often a colleague's forward
-("proceed with pricing") with the client's request quoted below it: read the
-whole text and take the request from the client's part, not the forward. The
-"from" may be the colleague; the company and contact are the client's. The
-CONTEXT holds the sender, subject, date, attachment names and the text. Your
-answer only fills a form the person then checks; you change nothing.
+A PHC salesperson chose this email to enter as a new pricing request. PHC
+designs, makes and installs wayfinding and signage. The CONTEXT holds the
+first message's sender, subject and date, the names of every attachment in
+the thread, and the text: usually the WHOLE conversation, oldest first, each
+message under a "--- sender · date ---" line. The request is usually in the
+first message (often a forward with the client's email quoted inside it);
+later messages add changes, reminders, a new deadline or a colleague's
+"proceed with pricing". Read all of it, understand what the client needs, and
+fill the request from the client's part — a later message overrides an
+earlier one. The sender may be a PHC colleague; company and contact are the
+client's. Your answer only fills a form the person then checks; you change
+nothing.
 
-${MAIL_FIELDS_SPEC}`.trim();
+category — exactly one: "rfq" (asks PHC to price a project, or sends tender /
+RFQ documents), "quotation_request" (asks for a price or offer without formal
+RFQ documents), "supplier", "finance", "hr", "general", "spam".
+confidence: 0..1, how sure you are of the category.
+summary_en / summary_ar: one short line each (<= 200 chars), third person
+("The client asks…"), in English and in Arabic. Never quote the sender.
+
+request: ALWAYS an object (the person chose this email to enter it), with
+every key below present. A key the thread does not state is null. Never guess
+a name, number, date or reference; the list fields take a value only when the
+thread makes it clear.
+- company: the client's company (who asks PHC for the price)
+- contact_name, contact_title, phone, email: the client's person asking
+- project_name: the project, as the client names it
+- location: the site, free text (district, city)
+- location_city: one of "riyadh", "jeddah", "makkah", "madinah", "dammam",
+  "al_khobar", "dhahran", "jubail", "taif", "tabuk", "abha", "yanbu", "jazan", "buraydah",
+  "hail", "other" — the site's city; "other" when it is a city not in the list
+- client_rfq_ref: the client's own RFQ, tender or enquiry reference
+- request_type: "jih" (a contractor or developer asks PHC to price a project
+  directly), "tender_contractor" (a contractor bidding a tender asks PHC for a
+  price), "tender_government" (a government entity's own tender), or null
+- rfq_from: who sent the request — "owner_developer", "main_contractor",
+  "consultant", "other", or null
+- client_owner: the project's owner / developer, when named
+- main_contractor: the main contractor, when named
+- consultant: the consultant / designer, when named
+- scope_type: one of "supply_and_installation", "supply_only_signage",
+  "supply_installation_others", "supply_only_others", "mockup_sample_request",
+  "installation_only", "other", or null
+- project_stage: the site's stage when stated — one of "early_planning",
+  "design_development", "tender", "awarded", "under_construction",
+  "excavation", "structure", "mep_finishing", "near_handover", "completed" — or null
+- estimated_value: number | null (a plain number, no currency sign or commas)
+- currency: its 3-letter code, e.g. "SAR", or null
+- scope: what is to be priced, in two or three sentences (items, quantities,
+  materials, sign types) — enough for the estimator
+- requirements: everything else the client asks for: submission format,
+  documents to include, validity, site visit, samples, payment or delivery
+  terms, questions — short lines, or null
+- deadline: "YYYY-MM-DD" | null (the submission date; the latest one stated)
+- has_boq, has_drawings, has_specs: true when the thread or its attachment
+  names show a BOQ / drawings / specifications were sent, false when the
+  thread says they were not, else null
+
+Return a JSON object with exactly: category, confidence, summary_en,
+summary_ar, request.`.trim();
 
 export function buildMailRequestReadPrompt(context: string): BuiltPrompt {
   return {

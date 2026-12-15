@@ -800,6 +800,57 @@ export const InfoMailTriageOutputSchema = z
   .strict();
 export type InfoMailTriageOutput = z.infer<typeof InfoMailTriageOutputSchema>;
 
+// mail_request_read (2026-12-16): the same reading as info@ triage, widened to
+// every field of New Intake the email can answer. The lists are the form's own
+// (src/lib/inbox-actions.ts, src/lib/project-tracking.ts) and the database enums
+// behind them; mail-category.deno-test.ts pins them against the frontend source.
+export const INTAKE_REQUEST_TYPES = ["jih", "tender_contractor", "tender_government"] as const;
+export const INTAKE_RFQ_FROM = ["owner_developer", "main_contractor", "consultant", "other"] as const;
+export const INTAKE_SCOPES = ["supply_and_installation", "supply_only_signage", "supply_installation_others",
+  "supply_only_others", "mockup_sample_request", "installation_only", "other"] as const;
+export const INTAKE_LOCATIONS = ["riyadh", "jeddah", "makkah", "madinah", "dammam", "al_khobar", "dhahran",
+  "jubail", "taif", "tabuk", "abha", "yanbu", "jazan", "buraydah", "hail", "other"] as const;
+export const INTAKE_SITE_STAGES = ["early_planning", "design_development", "tender", "awarded", "under_construction",
+  "excavation", "structure", "mep_finishing", "near_handover", "completed"] as const;
+export const MailRequestReadOutputSchema = z
+  .object({
+    category: z.enum(INFO_MAIL_CATEGORIES),
+    confidence: z.number().min(0).max(1),
+    summary_en: z.string().min(1).max(200),
+    summary_ar: z.string().min(1).max(200),
+    request: z
+      .object({
+        company: nullableText(200),
+        contact_name: nullableText(200),
+        contact_title: nullableText(120),
+        phone: nullableText(40),
+        email: nullableText(200),
+        project_name: nullableText(300),
+        location: nullableText(200),
+        location_city: z.enum(INTAKE_LOCATIONS).nullable(),
+        client_rfq_ref: nullableText(100),
+        request_type: z.enum(INTAKE_REQUEST_TYPES).nullable(),
+        rfq_from: z.enum(INTAKE_RFQ_FROM).nullable(),
+        client_owner: nullableText(200),
+        main_contractor: nullableText(200),
+        consultant: nullableText(200),
+        scope_type: z.enum(INTAKE_SCOPES).nullable(),
+        project_stage: z.enum(INTAKE_SITE_STAGES).nullable(),
+        estimated_value: z.number().nonnegative().max(1e13).nullable(),
+        currency: nullableText(10),
+        scope: nullableText(1500),
+        requirements: nullableText(1500),
+        deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
+        has_boq: z.boolean().nullable(),
+        has_drawings: z.boolean().nullable(),
+        has_specs: z.boolean().nullable(),
+      })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+export type MailRequestReadOutput = z.infer<typeof MailRequestReadOutputSchema>;
+
 // target_research: companies and projects only. No field can hold a person (D3, R2).
 export const RESEARCH_REASON_CODES = ["ok", "not_ksa", "not_a_project", "no_fitout_scope", "completed", "too_early", "duplicate_story"] as const;
 export const RESEARCH_PROJECT_STAGES = ["early_planning", "design_development", "tender", "awarded", "under_construction",
@@ -842,7 +893,7 @@ export const AGENT_OUTPUT_SCHEMAS = {
   deal_correspondence_summary: DealCorrespondenceSummaryOutputSchema,
   daily_email_brief: DailyEmailBriefOutputSchema,
   info_mail_triage: InfoMailTriageOutputSchema,
-  mail_request_read: InfoMailTriageOutputSchema,
+  mail_request_read: MailRequestReadOutputSchema,
   meeting_notes_draft: MeetingNotesDraftOutputSchema,
   rfq_pricer: RfqPricerOutputSchema,
   target_research: TargetResearchOutputSchema,

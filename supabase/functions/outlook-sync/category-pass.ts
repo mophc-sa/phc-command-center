@@ -16,8 +16,7 @@
 
 import type { serviceClient } from "../_shared/supabase.ts";
 import { listMyCategorized, type MyMessage, PRICING_CATEGORY } from "../_shared/graph-client.ts";
-import { capBody } from "../_shared/info-mail.ts";
-import { copyAttachments, mailFolder, PRIVATE_SENSITIVITY } from "../_shared/mail-request-core.ts";
+import { copyAttachments, gatherThread, mailFolder, PRIVATE_SENSITIVITY, threadText } from "../_shared/mail-request-core.ts";
 
 type Svc = ReturnType<typeof serviceClient>;
 const LOOKBACK_DAYS = 30;
@@ -72,16 +71,19 @@ export async function syncPricingCategory(
 
     let mailId = row?.id ?? null;
     if (!mailId) {
+      // The tagged email may be a reply: the request and its files are earlier in the thread.
+      const thread = await gatherThread(access, m);
+      const first = thread[0];
       const webLink = m.webLink && /^https:\/\/outlook\.office(365)?\.com\//.test(m.webLink) ? m.webLink : null;
       const { data: ins, error } = await svc.from("info_mail").insert({
         graph_message_id: key,
         internet_message_id: m.internetMessageId,
         conversation_id: m.conversationId,
-        from_email: m.fromEmail,
-        from_name: m.fromName?.slice(0, 200) ?? null,
-        subject: m.subject?.slice(0, 500) ?? null,
-        received_at: m.receivedAt ?? new Date().toISOString(),
-        body_text: capBody(m.body),
+        from_email: first.fromEmail,
+        from_name: first.fromName?.slice(0, 200) ?? null,
+        subject: first.subject?.slice(0, 500) ?? null,
+        received_at: first.receivedAt ?? new Date().toISOString(),
+        body_text: threadText(thread),
         web_link: webLink,
         via: "category",
         mailbox_owner: userId,
@@ -91,7 +93,7 @@ export async function syncPricingCategory(
         continue;
       }
       mailId = ins.id as string;
-      const files = await copyAttachments(svc, access, m, mailId, userId);
+      const files = await copyAttachments(svc, access, thread, mailId, userId);
       if (files.names.length) await svc.from("info_mail").update({ attachment_names: files.names.slice(0, 20) }).eq("id", mailId);
     }
 

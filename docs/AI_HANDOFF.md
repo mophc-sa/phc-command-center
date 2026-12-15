@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-16 — Read email: the whole conversation, the whole form (branch `feat/mail-read-whole-thread`, migration `20261216120000`, not deployed)
+
+Mo's first live read (a link to a client reminder) filled almost nothing and brought no files: only the linked message was read. Now `gatherThread` (`_shared/mail-request-core.ts`, Graph `readMyThread`) reads the whole conversation oldest first — first message whole, later ones by `uniqueBody`, private ones dropped — for both the pasted link and the Outlook-category pass; `copyAttachments` takes files from every message (10 in all, each file once). `mail_request_read` has its own schema (`MailRequestReadOutputSchema`) covering the rest of the form, an 8 000-character text budget, and always returns the request; the form mapper and `info_mail_create_intake` (category path) fill the new fields, dropping values outside the lists. pgTAP 7/7 new; Deno 170; bun 3600. Deploy: migration, `ai-orchestrator`, `sales-os-api`, `outlook-sync`, frontend.
+
 ## 2026-12-16 — Outlook category *PHC Pricing* (branch `feat/mail-category-pricing`, migration `20261216110000`, **not deployed**)
 
 Part 2 of Marie's stage 2. Tagged mail → `outlook-sync/category-pass.ts` → `info_mail` `via='category'` → files via `_shared/mail-request-core.ts` → `mail_request_read` as the service (`checkAccess(…, service)`: service only on category rows) → `mail_category_apply` → pending-review request, the tagger's, JIH. Not auto-approved: approval routing is client-side (`approveIntakeForPricing`). **Deploy:** migration, `ai-orchestrator`, `sales-os-api` (shared core refactor), `outlook-sync`. No frontend change. **Next:** part 3, AI suggestions from each inbox. Untested against a real mailbox: the Graph `categories/any` filter (falls back to category-only on 400).
