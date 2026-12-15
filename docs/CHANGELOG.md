@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-15 — Save & send to pricing (branch `feat/intake-one-click`, not deployed)
+
+From Marie's feedback: entering an RFQ took about 5 minutes against under a minute by email, she could not find the request afterwards, and Zayed was never told. A BD or Sales Manager's New Intake now saves and approves in one step and lands on the deal. It asks for type and deadline instead of contact and phone, and for the pricing assumption when no BOQ is ticked. Migration `20261215120000`: a pricing file takes the RFQ's deadline as `due_at` (kept in step, open files backfilled), and opening a file sends Estimation a bell with the due date. pgTAP 7/7 new; pricing_files, file_links and quotation suites still pass; bun 3573 pass.
+
 ## 2026-12-14 — Historical comparables, AI review and the scoreboard are live; so are same lines in other contractors' files
 
 The price book (COSUN 2025–2026 archive, 9,029 lines from 232 tenders) is in production. Pricers and cost readers see historical comparables on Cost review, can run *Review with AI* (names are removed before anything reaches the AI provider), and Pricing settings shows the scoreboard, which fills as prices are approved.

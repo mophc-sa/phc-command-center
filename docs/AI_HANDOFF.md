@@ -1,5 +1,16 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-15 — Save & send to pricing (branch `feat/intake-one-click` from `main`, migration `20261215120000`, **not deployed**)
+
+Marie's RFQ-intake feedback, Fable 5.2 consulted. Mo chose: one button for reviewers, the in-app bell for Estimation, stage 1 before email prefill (DECISIONS 2026-12-15).
+
+- **Form (`NewIntakeDialog.tsx`):** `canReviewIntake(roles)` → fast track. Required: source, request type, project, company, deadline; contact and phone not. `pricingAssumption` field, checked before the save when BOQ is unticked. Save → `approveIntakeForPricing` → deal page (tender → `/tenders`). Unknown type → review queue as before. Approval failure after the save → toast + review queue, no duplicate.
+- **DB:** `pricing_files.due_at` filled from `rfqs.response_due_date` on insert/`rfq_id` change, synced on RFQ date change (only while it still equals the old date), open files backfilled (9 in prod). `pricing_file_events` received → bell to `estimation_manager` (`pricing_received`, dedupe per file). pgTAP `pricing_file_due_and_notice.test.sql` 7/7.
+- **Production facts (read-only, 2026-12-15):** 9 pricing files, all `received`, none with a date; the estimation manager has no mail connection; BD manager does.
+- **Next (stage 2, not started):** Marie forwards the RFQ to info@; widen the info@ pass to internal forwards (`info-mail.ts:51-54`, `info-pass.ts:120`), read the full body not `uniqueBody` (`graph-client.ts:236`), credit the forwarder in `info_mail_create_intake`, copy file attachments into the `attachments` bucket.
+- **Not verified in a browser:** the fast track needs a reviewer login and the preview runs on the prod DB without this migration.
+- Separate: the researcher is PR #462, stacked on #461.
+
 ## 2026-12-14 — RFQ pricer released to production (Mo's approval, 2026-12-14)
 
 Merged #453–#457 into `main` (`b314ec1`). `db push` of `20261214100000`, `110000`, `115000`, `120000`, `130000`, verified read-only (`migration list`, 6 functions, capture trigger, USD→SAR 3.75). Archive loaded: **9,029 lines · 15,361 prices · 232 tenders · 2,400 dated · 402 allowed words · 0 excluded leaked**, identical to the local load. The Management API refuses `load.sql` (5.7 MB, HTTP 413), so `build.ts` now also writes `book/load-parts/NN.sql` (whole tenders per part, 00 clears, the last dates and refreshes the word list); run them in order, re-run from 00 after a failure. `ai-orchestrator` deployed (no-auth POST 401, OPTIONS 200). Frontend deployed from `main`: Cloudflare version `d38f277e-385d-4b2e-85c9-8bc7de951ec7`, previous `243532d3-bf89-4ec2-af6c-4faeca3b73f3` (rollback: `wrangler rollback 243532d3…`); `/`, `/approvals`, `/pricing`, `/pricing/settings` 200, `/auth` 307. **Second release the same day (Mo's approval):** #459 merged (`9e35d5a`), `20261214140000` pushed (3 functions; match key verified on production), frontend `6eb138bd-4b74-4bd8-bd32-206fce21d44b` (previous `d38f277e…`). Read-only check on production data: band for identification / wall / unlit / 0.06 m² = 45.00 – 60.49 – 109.61 SAR from 5 tenders (newest 2026); redacted comparable text keeps type, size, material and RAL codes. **Not yet tried in a browser:** production has 9 pricing files and **no BOQ lines at all** (`boq_lines` = 0), so the panels show nothing until a BOQ is imported into a file.

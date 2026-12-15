@@ -1880,6 +1880,10 @@ export const strings = {
   ibx_has_drawings: { en: "Drawings received", ar: "وصلت المخططات" },
   ibx_has_specs: { en: "Specifications received", ar: "وصلت المواصفات" },
   intake_sent_for_review: { en: "Request saved and sent for review.", ar: "حُفظ الطلب وأُرسل للمراجعة." },
+  intake_save_send_pricing: { en: "Save & send to pricing", ar: "حفظ وإرسال للتسعير" },
+  intake_sent_to_pricing: { en: "Saved and sent to pricing. Estimation has been notified.", ar: "حُفظ الطلب وأُرسل للتسعير، ووصل إشعار للتقدير." },
+  intake_saved_not_sent: { en: "Saved, but not sent to pricing. It is waiting in the review queue", ar: "حُفظ الطلب لكنه لم يُرسل للتسعير، وهو في قائمة المراجعة" },
+  intake_needs_assumption: { en: "No BOQ is ticked: write the pricing assumption, or tick BOQ received.", ar: "لم يُحدَّد وصول جدول كميات: اكتب افتراض التسعير أو أشِّر على وصول الجدول." },
 
   // Review gate
   rev_queue_title: { en: "Opportunity Review", ar: "مراجعة الفرص" },

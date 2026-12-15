@@ -298,6 +298,31 @@ them alone is enough — they do not both have to sign.
 Everything you type is still one form and one save. The only change is that a
 second pair of eyes sees it before it becomes a live deal.
 
+**Changed 2026-12-15 — a reviewer saves and sends to pricing in one step.**
+If you can approve intake yourself (BD Manager, Sales Manager, GM and above),
+the New Intake button reads **Save & send to pricing** — حفظ وإرسال للتسعير:
+
+1. The first section asks only what pricing needs: **source, request type,
+   project, company, deadline**, the file or link, and **BOQ received**.
+   Contact name and phone are no longer required for you; add them if the
+   email has them.
+2. No BOQ ticked? Write the **pricing assumption** in the same section (one
+   sentence, as on the review queue). The form says so before it saves.
+3. Press **Save & send to pricing**. The request is saved and approved in one
+   go, and you land on the **deal page**, where the Pricing card shows the
+   file's state. A government/owner tender lands on the Tender board instead.
+4. **Estimation gets a bell** ("A new RFQ is waiting for pricing, due …") and
+   the file appears on `/pricing` with the **deadline in the Due column**.
+   You do not need to email Zayed.
+
+Request type **Unknown** is not sent anywhere: it is saved for review as
+before. Salespeople see the form unchanged and their requests still go to the
+review queue. If the save works but the approval is refused, the message says
+so and the request waits in the review queue — it is not saved twice.
+
+To follow a request afterwards: open the deal (⌘K, its name or code) and read
+the Pricing card, or `/pricing` — state, next owner, due date, days waiting.
+
 **A reviewer can now correct the request instead of bouncing it back.** Since
 **2026-08-25**, opening a row in the queue offers **Edit project details** —
 project name, scope, estimated value, deadline, main contractor, consultant and
@@ -1134,6 +1159,7 @@ opportunity page with the follow-up already scheduled. Don't go looking for the 
 - **Estimation:** cost approval on BAFO requests; BOQ verification.
 - **Finance:** finance approval on BAFO; you are one of only two roles that can set
   **Total Value**.
+- **New files (2026-12-15):** every RFQ that opens a pricing file sends Estimation a bell with its due date, and the **Due** column on `/pricing` now carries the RFQ's deadline (it was always empty before). Change the deadline on the RFQ and the file follows.
 - **Pricing (2026-11-04):** `/pricing` on *Estimation & finance*: package review and BOQ entry, missing items, freeze, sending to the supplier, entering the supplier's prices, cost review (normal or with-screen price), logistics and extras. Settings at `/pricing/settings`; finance also changes the default margin and the margin floor there.
 - **Supplier portal (2026-11-08):** send each frozen file from the Supplier tab, create the supplier's portal account once, copy the messages to the supplier, and follow the request panel. Return only the lines that need fixing from Cost review.
 
@@ -1264,6 +1290,14 @@ A project now has a responsible salesperson, shown at the top of the project pag
   follow-up only appeared as an Action Center item.
 
 ## 10. Current limitations
+
+### Save & send to pricing (2026-12-15)
+
+- **The email is still typed in by hand.** The form does not read the RFQ email or its attachments yet; download the files or paste the link. Forwarding the email to info@ to fill the form is the next step, not built.
+- **The bell is the only signal to Estimation.** No email is sent to the pricer; Estimation has to open the system to see it.
+- **A reviewer's own entries skip the second review.** Requests a BD or Sales Manager enters and sends are approved by the same person (decision 2026-12-15).
+- **An RFQ saved without a deadline still defaults its due date to today** on the older paths (manual convert), so its file shows as due today. The one-step save requires the deadline.
+- Needs migration `20261215120000`.
 
 ### Same lines in other contractors' files (2026-12-14)
 
@@ -1995,4 +2029,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-14 · same lines in other contractors' files on Cost review (branch feat/contractor-variant-lines) · previous: price-book scoreboard, 2026-12-14 -->
+<!-- last reviewed 2026-12-15 · Save & send to pricing, pricing-file due date and Estimation bell (branch feat/intake-one-click) · previous: same lines in other contractors' files on Cost review, 2026-12-14 -->
