@@ -172,7 +172,7 @@ async function runPass(svc: Svc, cfg: Cfg, opts: PassOpts): Promise<PassResult> 
   let calls = 0;
   let paused: string | null = null;
   const { data: waiting } = await svc.from("info_mail").select("id, triage_attempts, conversation_id")
-    .eq("category", "unclassified").lt("triage_attempts", NO_MORE_ATTEMPTS)
+    .eq("via", "info").eq("category", "unclassified").lt("triage_attempts", NO_MORE_ATTEMPTS)
     .order("received_at", { ascending: false }).limit(TRIAGE_PER_RUN);
   // One row the provider rejects must not block the queue. An outage on row A
   // is held back: if the next row works (or fails on its own), A was the
@@ -320,7 +320,7 @@ async function recordReplyIfKnown(
 ): Promise<"recorded" | "none" | "failed"> {
   if (!conversationId) return "none";
   const { data: parent, error: parentErr } = await svc.from("info_mail").select("id")
-    .eq("conversation_id", conversationId)
+    .eq("conversation_id", conversationId).eq("via", "info")
     .neq("id", mailId)
     .or("inbox_item_id.not.is.null,opportunity_id.not.is.null")
     .order("received_at", { ascending: true }).limit(1).maybeSingle();

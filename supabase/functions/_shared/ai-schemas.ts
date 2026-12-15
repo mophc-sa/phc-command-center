@@ -51,6 +51,8 @@ export const AGENT_KEYS = [
   "rfq_pricer",
   // 2026-12-15 target research — sorts one news headline into a project find; service calls only.
   "target_research",
+  // 2026-12-16 Marie stage 2 — one email a person pasted into New Intake, read into the form.
+  "mail_request_read",
 ] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
 
@@ -840,6 +842,7 @@ export const AGENT_OUTPUT_SCHEMAS = {
   deal_correspondence_summary: DealCorrespondenceSummaryOutputSchema,
   daily_email_brief: DailyEmailBriefOutputSchema,
   info_mail_triage: InfoMailTriageOutputSchema,
+  mail_request_read: InfoMailTriageOutputSchema,
   meeting_notes_draft: MeetingNotesDraftOutputSchema,
   rfq_pricer: RfqPricerOutputSchema,
   target_research: TargetResearchOutputSchema,
@@ -870,6 +873,7 @@ export const AGENT_OUTPUT_TYPES = {
   meeting_notes_draft: "draft",
   rfq_pricer: "recommendation",
   target_research: "staged_classification",
+  mail_request_read: "draft",
 } as const satisfies Record<AgentKey, OutputType>;
 
 // ---------------------------------------------------------------------------

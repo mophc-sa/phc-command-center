@@ -910,14 +910,7 @@ export function buildDailyEmailBriefPrompt(context: string): BuiltPrompt {
   };
 }
 
-const INFO_MAIL_TRIAGE_INSTRUCTIONS = `
-AGENT: info_mail_triage (${PROMPT_VERSION})
-You sort one email that arrived at PHC's general mailbox, info@phc-sa.com. PHC
-designs, makes and installs wayfinding and signage. The CONTEXT holds the
-sender, subject, date, attachment names and the email's own text. You do NOT
-reply, forward or change anything; a person acts on your labels.
-
-category — exactly one:
+const MAIL_FIELDS_SPEC = `category — exactly one:
 - "rfq": a client asks PHC to price a project or sends tender/RFQ documents
 - "quotation_request": a client asks for a price, catalogue or offer without formal RFQ documents
 - "supplier": a supplier or subcontractor offering products or services, or sending their own quotes
@@ -945,7 +938,37 @@ is null. Never guess. No other keys.
 
 Return a JSON object with exactly: category, confidence, summary_en,
 summary_ar, request.
-`.trim();
+`;
+
+const INFO_MAIL_TRIAGE_INSTRUCTIONS = `
+AGENT: info_mail_triage (${PROMPT_VERSION})
+You sort one email that arrived at PHC's general mailbox, info@phc-sa.com. PHC
+designs, makes and installs wayfinding and signage. The CONTEXT holds the
+sender, subject, date, attachment names and the email's own text. You do NOT
+reply, forward or change anything; a person acts on your labels.
+
+${MAIL_FIELDS_SPEC}`.trim();
+
+const MAIL_REQUEST_READ_INSTRUCTIONS = `
+AGENT: mail_request_read (${PROMPT_VERSION})
+A PHC salesperson chose this email to enter as a new request. PHC designs,
+makes and installs wayfinding and signage. It is often a colleague's forward
+("proceed with pricing") with the client's request quoted below it: read the
+whole text and take the request from the client's part, not the forward. The
+"from" may be the colleague; the company and contact are the client's. The
+CONTEXT holds the sender, subject, date, attachment names and the text. Your
+answer only fills a form the person then checks; you change nothing.
+
+${MAIL_FIELDS_SPEC}`.trim();
+
+export function buildMailRequestReadPrompt(context: string): BuiltPrompt {
+  return {
+    systemPrompt: `${BASE_SYSTEM_INSTRUCTIONS}\n\n${MAIL_REQUEST_READ_INSTRUCTIONS}`,
+    userPrompt: delimitUntrustedContext("email", context),
+    version: PROMPT_VERSION,
+    schemaName: "mail_request_read_output",
+  };
+}
 
 export function buildInfoMailTriagePrompt(context: string): BuiltPrompt {
   return {
@@ -1023,4 +1046,5 @@ export const AGENT_PROMPT_BUILDERS: Record<AgentKey, (context: string) => BuiltP
   info_mail_triage: buildInfoMailTriagePrompt,
   rfq_pricer: buildRfqPricerPrompt,
   target_research: buildTargetResearchPrompt,
+  mail_request_read: buildMailRequestReadPrompt,
 };

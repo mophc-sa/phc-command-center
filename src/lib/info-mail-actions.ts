@@ -22,7 +22,7 @@ const COLS = "id, from_email, from_name, subject, received_at, category, summary
 /** Messages waiting for a router, newest 200: not an item, not a reply, not spam, not yet handled. */
 export async function listOpenInfoMail(): Promise<InfoMailRow[]> {
   const { data, error } = await supabase.from("info_mail").select(COLS)
-    .eq("status", "new").is("inbox_item_id", null).neq("category", "client_reply").neq("category", "spam")
+    .eq("via", "info").eq("status", "new").is("inbox_item_id", null).neq("category", "client_reply").neq("category", "spam")
     .order("received_at", { ascending: false }).limit(200);
   if (error) throw error;
   return (data ?? []) as InfoMailRow[];
@@ -31,7 +31,7 @@ export async function listOpenInfoMail(): Promise<InfoMailRow[]> {
 /** The open newsletters and spam, newest 200: what "Dismiss all" would clear, so a router can look first. */
 export async function listOpenInfoSpam(): Promise<InfoMailRow[]> {
   const { data, error } = await supabase.from("info_mail").select(COLS)
-    .eq("status", "new").eq("category", "spam").is("inbox_item_id", null).is("handled_at", null)
+    .eq("via", "info").eq("status", "new").eq("category", "spam").is("inbox_item_id", null).is("handled_at", null)
     .order("received_at", { ascending: false }).limit(200);
   if (error) throw error;
   return (data ?? []) as InfoMailRow[];
@@ -40,7 +40,7 @@ export async function listOpenInfoSpam(): Promise<InfoMailRow[]> {
 /** How many newsletters and spam are waiting to be dismissed (same rows as dismissOpenSpam). */
 export async function countOpenInfoSpam(): Promise<number> {
   const { count, error } = await supabase.from("info_mail").select("id", { count: "exact", head: true })
-    .eq("status", "new").eq("category", "spam").is("inbox_item_id", null).is("handled_at", null);
+    .eq("via", "info").eq("status", "new").eq("category", "spam").is("inbox_item_id", null).is("handled_at", null);
   if (error) throw error;
   return count ?? 0;
 }

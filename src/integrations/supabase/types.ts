@@ -5769,12 +5769,14 @@ export type Database = {
           id: string
           inbox_item_id: string | null
           internet_message_id: string | null
+          mailbox_owner: string | null
           opportunity_id: string | null
           received_at: string
           status: string
           subject: string | null
           summary: string | null
           triage_attempts: number
+          via: string
           web_link: string | null
         }
         ComputedFields: never
@@ -5794,12 +5796,14 @@ export type Database = {
           id?: string
           inbox_item_id?: string | null
           internet_message_id?: string | null
+          mailbox_owner?: string | null
           opportunity_id?: string | null
           received_at: string
           status?: string
           subject?: string | null
           summary?: string | null
           triage_attempts?: number
+          via?: string
           web_link?: string | null
         }
         Update: {
@@ -5818,12 +5822,14 @@ export type Database = {
           id?: string
           inbox_item_id?: string | null
           internet_message_id?: string | null
+          mailbox_owner?: string | null
           opportunity_id?: string | null
           received_at?: string
           status?: string
           subject?: string | null
           summary?: string | null
           triage_attempts?: number
+          via?: string
           web_link?: string | null
         }
         Relationships: [
@@ -14211,6 +14217,10 @@ export type Database = {
       }
       info_mail_triage_failed: {
         Args: { _mail_id: string }
+        Returns: undefined
+      }
+      mail_request_attach: {
+        Args: { _inbox_item_id: string; _mail_id: string }
         Returns: undefined
       }
       ingest_meeting: { Args: { _items: Json; _meeting: Json }; Returns: Json }

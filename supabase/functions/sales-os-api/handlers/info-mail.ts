@@ -27,7 +27,7 @@ function mailbox() {
 
 async function openMessage(ctx: SalesOsContext, id: string) {
   const { data } = await ctx.svc.from("info_mail")
-    .select("id, graph_message_id, subject, status, inbox_item_id, category").eq("id", id).maybeSingle();
+    .select("id, graph_message_id, subject, status, inbox_item_id, category").eq("id", id).eq("via", "info").maybeSingle();
   return data as { id: string; graph_message_id: string; subject: string | null; status: string; inbox_item_id: string | null; category: string } | null;
 }
 

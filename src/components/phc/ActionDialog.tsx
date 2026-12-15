@@ -229,6 +229,7 @@ export function ActionDialog({
   sections,
   progressive = false,
   suggest: suggestFrom,
+  headerSlot,
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -268,6 +269,8 @@ export function ActionDialog({
    * one is still only a suggestion. See suggested-fields.ts.
    */
   suggest?: (values: Record<string, string>) => Record<string, string> | null;
+  /** Rendered under the title, above the fields (New Intake's "read email" box). */
+  headerSlot?: ReactNode;
 }) {
   const { t, dir } = useI18n();
   const [values, setValues] = useState<Record<string, string>>({});
@@ -358,7 +361,7 @@ export function ActionDialog({
     const r = applySuggestions(values, suggested, touchedRef.current, proposal);
     if (r.values !== values) setValues(r.values);
     if (r.suggested !== suggested) setSuggested(r.suggested);
-  }, [values, open, suggested]);
+  }, [values, open, suggested, suggestFrom]);
 
   const confirmSuggestion = (key: string) => {
     touchedRef.current.add(key);
@@ -369,6 +372,11 @@ export function ActionDialog({
       return next;
     });
     clearFieldError(key);
+  };
+
+  const confirmAllSuggestions = () => {
+    for (const key of suggested) { touchedRef.current.add(key); clearFieldError(key); }
+    setSuggested(new Set());
   };
 
   // Written on every change while the dialog is open. Only what the user
@@ -742,10 +750,15 @@ export function ActionDialog({
           )}
         </DialogHeader>
 
+        {headerSlot}
+
         {suggested.size > 0 ? (
-          <p className="rounded-md border border-info/30 bg-info/5 px-3 py-2 text-xs text-info">
-            {t("dialog_suggested_hint")}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-info/30 bg-info/5 px-3 py-2 text-xs text-info">
+            <span>{t("dialog_suggested_hint")}</span>
+            <Button type="button" size="sm" variant="outline" className="h-8" onClick={confirmAllSuggestions}>
+              {t("dialog_confirm_all")} ({suggested.size})
+            </Button>
+          </div>
         ) : null}
 
         {restoredAt !== null ? <DraftRestoredNote savedAt={restoredAt} onDiscard={discardDraft} /> : null}
