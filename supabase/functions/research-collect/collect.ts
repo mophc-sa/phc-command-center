@@ -167,7 +167,7 @@ export async function runClassify(d: Deps): Promise<{ classified: number; outcom
   const started = d.now();
   const outcomes: Record<string, number> = {};
   let classified = 0;
-  let stop: string | null = null;
+  let stop: string | null;
   const estimate = Number(((await d.rpc("research_limits")).data as { ai_call_estimate_usd?: number } | null)?.ai_call_estimate_usd ?? 0);
 
   outer: while (true) {
