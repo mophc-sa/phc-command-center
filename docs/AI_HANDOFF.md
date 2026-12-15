@@ -9,6 +9,7 @@ Mo's first live read (a link to a client reminder) filled almost nothing and bro
 - **Backend part 1 (#466, merged `0cd29e7`):** migration `20261216100000`; ai-orchestrator v54→v55, sales-os-api v84→v85, outlook-sync v10→v11 (source `3094855`).
 - **Backend part 2 (#467, merged `7dc580c`):** migration `20261216110000` (dry run listed only it; verified: `mail_category_apply` present, not executable by `authenticated`, via check includes `category`); ai-orchestrator v55→v56, sales-os-api v85→v86, outlook-sync v11→v12 (source `0b32223`, verify_jwt unchanged). Smoke without auth: 403 / 401 / 401.
 - **Frontend (`ee037c1`):** canary run 49531688615 → readiness 49534211761 (green) → production 49535144036. Cloudflare version `9a357966-2e7a-40a2-bde2-354b7c2cb5cd`; agent.phc-sa.com 200. Part 2 has no frontend change.
+- **Fix #469 (merged `7a5ebee`):** Outlook links from `outlook.cloud.microsoft` were refused; sales-os-api v86→v87 (source `b9f76a4`).
 - **Rollback:** frontend `wrangler rollback a8084cfb-d36c-4bed-95c6-590f718991f8`; functions to the previous versions above.
 - **Not verified:** the UI by a signed-in user, and the Graph category filter against a real mailbox — Marie's first tagged email is the test.
 
