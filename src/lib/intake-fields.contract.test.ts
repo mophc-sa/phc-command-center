@@ -10,6 +10,7 @@
 import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 import { readSource } from "@/lib/source-under-test";
+import { newIntakeFields } from "@/components/phc/NewIntakeDialog";
 import {
   INBOX_CLIENT_TYPES,
   INBOX_CLIENT_TYPES_LEGACY,
@@ -116,13 +117,24 @@ describe("the two new answers the form can record", () => {
   });
 });
 
+const requiredKeys = (fastTrack: boolean) =>
+  newIntakeFields((k) => k, [], undefined, "en", fastTrack)
+    .filter((f) => f.required && !("showWhen" in f && f.showWhen))
+    .map((f) => f.key)
+    .sort();
+
 describe("what is mandatory", () => {
   it("requires the five a colleague cannot work without", () => {
-    for (const key of ["companyName", "contactName", "phone", "projectName"]) {
-      const at = FORM.indexOf(`key: "${key}"`);
-      expect([key, at]).not.toEqual([key, -1]);
-      expect([key, FORM.slice(at, at + 220).includes("required: true")]).toEqual([key, true]);
-    }
+    expect(requiredKeys(false)).toEqual(["companyName", "contactName", "phone", "projectName", "sourceType"]);
+  });
+
+  // Marie, 2026-12-15: a reviewer saves and sends to pricing in one step. The
+  // RFQ email rarely names a contact; Zayed needs the track and the deadline.
+  it("asks a reviewer for what pricing needs, not for a contact", () => {
+    expect(requiredKeys(true)).toEqual(["companyName", "deadline", "projectName", "requestType", "sourceType"]);
+    const keys = newIntakeFields((k) => k, [], undefined, "en", true).map((f) => f.key);
+    expect(keys).toContain("pricingAssumption");
+    expect(newIntakeFields((k) => k, [], undefined, "en", false).map((f) => f.key)).not.toContain("pricingAssumption");
   });
 
   it("does not require an email", () => {

@@ -11,6 +11,17 @@ Mo asked for the system to find new clients beyond the sheet (R1–R6 in DECISIO
 - **Release (each Mo's approval):** merge #461 first, then this; `db push`; Mo sets `APIFY_TOKEN`; deploy `research-collect` and `ai-orchestrator`; frontend; `bun run gen:types`; Mo reviews `research_queries` and sets `research_settings.active = true`.
 - **Not verified:** no live Google News / Apify call was made (tests use fakes); the `site:` and `when:` behaviour and real headline quality are unmeasured until the first run.
 
+## 2026-12-15 — Save & send to pricing (branch `feat/intake-one-click` from `main`, migration `20261215120000`, **not deployed**)
+
+Marie's RFQ-intake feedback, Fable 5.2 consulted. Mo chose: one button for reviewers, the in-app bell for Estimation, stage 1 before email prefill (DECISIONS 2026-12-15).
+
+- **Form (`NewIntakeDialog.tsx`):** `canReviewIntake(roles)` → fast track. Required: source, request type, project, company, deadline; contact and phone not. `pricingAssumption` field, checked before the save when BOQ is unticked. Save → `approveIntakeForPricing` → deal page (tender → `/tenders`). Unknown type → review queue as before. Approval failure after the save → toast + review queue, no duplicate.
+- **DB:** `pricing_files.due_at` filled from `rfqs.response_due_date` on insert/`rfq_id` change, synced on RFQ date change (only while it still equals the old date), open files backfilled (9 in prod). `pricing_file_events` received → bell to `estimation_manager` (`pricing_received`, dedupe per file). pgTAP `pricing_file_due_and_notice.test.sql` 7/7.
+- **Production facts (read-only, 2026-12-15):** 9 pricing files, all `received`, none with a date; the estimation manager has no mail connection; BD manager does.
+- **Next (stage 2, not started):** Marie forwards the RFQ to info@; widen the info@ pass to internal forwards (`info-mail.ts:51-54`, `info-pass.ts:120`), read the full body not `uniqueBody` (`graph-client.ts:236`), credit the forwarder in `info_mail_create_intake`, copy file attachments into the `attachments` bucket.
+- **Not verified in a browser:** the fast track needs a reviewer login and the preview runs on the prod DB without this migration.
+- Separate: the researcher is PR #462, stacked on #461.
+
 ## 2026-12-15 — Daily 10 target accounts (branch `feat/target-daily-10`, migration `20261215100000`, **not deployed**)
 
 Mo asked for target-account cards, a priority score, 10 a day for Marie, and a PHC research agent. CEO and engineering reviews (condensed) plus Fable 5.2 reframed it: November's 109 targets / 224 follow-ups had 0 completions, so v1 is the **Daily 10** as a test instrument; full card editing and the research agent wait for a two-week gate. Decisions D1–D7 in DECISIONS.md.
