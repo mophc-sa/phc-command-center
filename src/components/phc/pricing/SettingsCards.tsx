@@ -200,6 +200,7 @@ const KEY_LABEL: Record<LogisticsRateKey, Bi> = {
   delivery_riyadh: { en: "Jeddah to Riyadh warehouse", ar: "جدة إلى مستودع الرياض" },
   install_fallback_pct: { en: "Installation fallback, % of materials", ar: "التركيب الاحتياطي، % من المواد" },
   default_margin_pct: { en: "Default margin, % on price", ar: "الهامش الافتراضي، % من سعر البيع" },
+  express_max_file_value_sar: { en: "Automatic price: largest file (SAR, selling)", ar: "التسعير الآلي: أكبر ملف (ر.س، بيع)" },
 };
 const DT = {
   title: { en: "Logistics and pricing defaults", ar: "الشحن والقيم الافتراضية للتسعير" },

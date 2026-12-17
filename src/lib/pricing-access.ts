@@ -176,3 +176,11 @@ export const canIssue = (s: PricingState, r: PricingRights): boolean => r.can_is
 export const canMarkSent = (r: PricingRights): boolean => r.can_issue_quotation;
 /** pricing_file_client_round: a pricer, from a quoted file. */
 export const canStartClientRound = (s: PricingState, r: PricingRights): boolean => r.is_pricer && s === "quoted";
+
+// ---- Express lane ---------------------------------------------------------------
+/** pricing_express_start: a pricer who reads cost, from package review. */
+export const canStartExpress = (s: PricingState, r: PricingRights): boolean => r.is_pricer && r.can_read_cost && s === "package_review";
+/** pricing_express_approve: finance who is also a pricer (the estimation-and-finance seat). The guard re-checks. */
+export const canApproveExpress = (r: PricingRights): boolean => r.is_pricer && r.is_finance && r.can_read_cost;
+/** pricing_express_set_cost and _leave: any pricer who reads cost. */
+export const canWorkExpress = (r: PricingRights): boolean => r.is_pricer && r.can_read_cost;

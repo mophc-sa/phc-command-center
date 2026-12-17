@@ -14,7 +14,7 @@ import { QueryFailure } from "@/components/phc/QueryFailure";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { useI18n, localeFor, formatCurrency, formatNumber } from "@/lib/i18n";
 import { canPricerMove, PRICING_STATE_LABEL } from "@/lib/pricing";
-import { getPricingFile, listCostNotes, listFileEvents, movePricingFile } from "@/lib/pricing-actions";
+import { getFileLane, getPricingFile, listCostNotes, listFileEvents, movePricingFile } from "@/lib/pricing-actions";
 import {
   canOpenPricing, daysWaiting, defaultTab, nextOwner, NEXT_OWNER_LABEL, NO_RIGHTS, parsePricingTab,
   PRICING_TAB_LABEL, visibleTabs, type PricingTab,
@@ -27,6 +27,7 @@ import { SupplierTab } from "@/components/phc/pricing/SupplierTab";
 import { CostReviewTab } from "@/components/phc/pricing/CostReviewTab";
 import { SellingPriceTab } from "@/components/phc/pricing/SellingPriceTab";
 import { ApprovalTab } from "@/components/phc/pricing/ApprovalTab";
+import { ExpressReview } from "@/components/phc/pricing/ExpressReview";
 import { QuotationsTab } from "@/components/phc/pricing/QuotationsTab";
 
 export const Route = createFileRoute("/_authenticated/pricing/$id")({
@@ -66,6 +67,7 @@ function PricingFilePage() {
   const r = rights.data ?? NO_RIGHTS;
   const allowed = canOpenPricing(r);
   const file = useQuery({ queryKey: ["pricing-file", id], queryFn: () => getPricingFile(id), enabled: allowed });
+  const lane = useQuery({ queryKey: ["pricing-lane", id], queryFn: () => getFileLane(id), enabled: allowed });
   const events = useQuery({ queryKey: ["pricing-events", id], queryFn: () => listFileEvents(id), enabled: allowed });
   const notes = useQuery({ queryKey: ["pricing-cost-notes", id], queryFn: () => listCostNotes(id), enabled: allowed && r.can_read_cost });
   const [closeOpen, setCloseOpen] = useState(false);
@@ -81,7 +83,9 @@ function PricingFilePage() {
 
   const f = file.data;
   const tabs = visibleTabs(r);
-  const current: PricingTab = tab && tabs.includes(tab) ? tab : defaultTab(f.state, r);
+  // The automatic lane's one review screen lives in the Approval tab.
+  const express = lane.data === "express" && f.state === "selling_build" && tabs.includes("approval");
+  const current: PricingTab = tab && tabs.includes(tab) ? tab : express ? "approval" : defaultTab(f.state, r);
   const goToCost = tabs.includes("cost") ? () => void navigate({ search: { tab: "cost" as PricingTab } }) : undefined;
   const goToSupplier = () => void navigate({ search: { tab: "supplier" as PricingTab } });
   const props = { file: f, rights: r, onChanged, goToCost, goToSupplier };
@@ -143,7 +147,7 @@ function PricingFilePage() {
         <TabsContent value="supplier"><SupplierTab {...props} /></TabsContent>
         {tabs.includes("cost") ? <TabsContent value="cost"><CostReviewTab {...props} /></TabsContent> : null}
         {tabs.includes("selling") ? <TabsContent value="selling"><SellingPriceTab {...props} /></TabsContent> : null}
-        {tabs.includes("approval") ? <TabsContent value="approval"><ApprovalTab {...props} /></TabsContent> : null}
+        {tabs.includes("approval") ? <TabsContent value="approval">{express ? <ExpressReview {...props} /> : <ApprovalTab {...props} />}</TabsContent> : null}
         <TabsContent value="quotations"><QuotationsTab {...props} /></TabsContent>
       </Tabs>
 
