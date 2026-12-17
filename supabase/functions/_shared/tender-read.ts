@@ -164,7 +164,7 @@ export function classifyFile(f: ClassifyInput): { kind: FileKind; reason: string
     if (RE_DRAWING_LIST.test(n) || RE_DRAWING_LIST.test(head)) return { kind: "drawing_list", reason: "says drawing list" };
     if (RE_BOQ.test(n) || RE_BOQ.test(head)) return { kind: "boq", reason: "says BOQ / bill of quantities" };
     // A drawing is a sheet with a title block: little running text, a drawing number, drawing words.
-    if (RE_DRAWING.test(n) || (perPage < 800 && RE_DRAWING_NO.test(f.name))) {
+    if (RE_DRAWING.test(n) || (perPage < 800 && (RE_DRAWING_NO.test(f.name) || RE_DRAWING.test(head)))) {
       return { kind: "drawing", reason: perPage < 800 ? "drawing words or number, little running text" : "file name says drawing" };
     }
     if (RE_SPEC.test(n) || RE_SPEC.test(head)) return { kind: "specification", reason: "says specification" };

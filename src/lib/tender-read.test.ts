@@ -176,3 +176,14 @@ describe("cross-checks", () => {
     expect(bulkAcceptable({ confidence: 0.99, flags: [], hasComply: true })).toBe(false);
   });
 });
+
+describe("classifyFile: a drawing with an unhelpful file name", () => {
+  test("little text and drawing words in the title block is a drawing", () => {
+    const r = classifyFile({ name: "scan_002.pdf", mime: "application/pdf", pages: ["DRAWING NO A-102 FIRST FLOOR PLAN ISSUED FOR CONSTRUCTION"] });
+    expect(r.kind).toBe("drawing");
+  });
+  test("a long text-only file with a drawing word stays a specification", () => {
+    const r = classifyFile({ name: "notes.pdf", mime: "application/pdf", pages: ["The layout of the works is set out below. ".repeat(60)] });
+    expect(r.kind).not.toBe("drawing");
+  });
+});
