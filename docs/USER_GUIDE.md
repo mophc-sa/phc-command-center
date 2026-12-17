@@ -1431,7 +1431,7 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - **Comply and the drawing columns are typed on the sheet only.** Excel import and a pasted new row do not carry them; a client round or a new revision copies them forward.
 - **Several sheets import with one set of units.** A sheet in other units goes in on its own import. Importing still replaces the draft's lines.
 - **A new BOQ line has no free-column values until it exists** (paste again after adding the row).
-- **Finance edits the margin, not the price.** A line where the GM typed a selling price cannot take a finance margin; below the floor is the GM's. Estimation without finance still cannot set margins.
+- **Finance edits the margin, not the price.** A line where the GM typed a selling price cannot take a finance margin; below the floor is the GM's. **In an automatic-lane file only the GM sets margins:** finance approves that figure, so it does not also type a margin into it. Estimation without finance still cannot set margins.
 - **A pricer deletes or replaces only their own files.** Files added by a rep are changed by the rep or a commercial manager.
 - **Contract files appear after the contract is approved.**
 - **Freeze and send** freezes first; if the supplier send then fails (for example no files on the deal) the BOQ stays frozen and you finish on the Supplier tab.

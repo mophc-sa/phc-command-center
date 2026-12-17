@@ -10,7 +10,7 @@ import { QueryFailure } from "@/components/phc/QueryFailure";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { useI18n, formatNumber } from "@/lib/i18n";
 import {
-  buildPrice, countOpenSuggestions, getPriceSummary, getSellingTotals, listSellingGrid, proposePrice, setLineChoice, suggestExtras,
+  buildPrice, countOpenSuggestions, getFileLane, getPriceSummary, getSellingTotals, listSellingGrid, proposePrice, setLineChoice, suggestExtras,
   type GridRow, type LineChoice, type TotalsRow,
 } from "@/lib/pricing-actions";
 import { canEditSelling, canSuggestExtras, canTypeSellingPrice } from "@/lib/pricing-access";
@@ -189,7 +189,8 @@ export function SellingPriceTab(props: PricingTabProps) {
     enabled: costOk && (suggestStatus === "done" || suggestStatus === "na"),
   });
 
-  const sellingEditable = canEditSelling(file.state, rights);
+  const lane = useQuery({ queryKey: ["pricing-lane", file.file_id], queryFn: () => getFileLane(file.file_id) });
+  const sellingEditable = canEditSelling(file.state, rights, lane.data === "express");
   const priceEditable = canTypeSellingPrice(file.state, rights);
   const canBuild = buildVisible({ isGm: rights.is_gm, canReadCost: rights.can_read_cost, state: file.state });
   const [snapshot, setSnapshot] = useState<TotalsRow | null>(null);

@@ -8,6 +8,9 @@
 --   * pricing_file_build_price and pricing_file_propose are unchanged and GM-only. The figure_set_by seal
 --     still names whoever built the figure (the GM), so the finance reviewer is never the person who set
 --     the figure they approve. Finance edits an input; the GM's build and propose are what seal it.
+--   * Express lane (20261217110000): finance approves that figure and the system stamps it (figure_set_agent),
+--     so a margin finance typed would become the system's figure under finance's own approval. In an express
+--     file only the GM sets margins, exactly as before this change.
 -- The two functions below are the latest definitions with only the margin gate changed.
 
 CREATE OR REPLACE FUNCTION public.pricing_file_set_line(_file_id uuid, _boq_line_id uuid, _choice jsonb)
@@ -68,6 +71,9 @@ BEGIN
   END IF;
   IF selling_keys AND f.state <> 'selling_build' THEN
     RAISE EXCEPTION 'Margins are set in the selling build. | تُضبط الهوامش في مرحلة بناء سعر البيع.' USING ERRCODE = 'P0001';
+  END IF;
+  IF selling_keys AND NOT is_gm AND f.lane = 'express' THEN
+    RAISE EXCEPTION 'In the automatic lane only the GM sets margins. | في المسار الآلي الهوامش للمدير العام وحده.' USING ERRCODE = '42501';
   END IF;
   IF selling_keys AND NOT is_gm THEN
     -- The floor: finance cannot go below it (the GM can, with a justification when proposing).
@@ -162,6 +168,9 @@ BEGIN
   END IF;
   IF _inputs ? 'default_margin_pct' AND f.state <> 'selling_build' THEN
     RAISE EXCEPTION 'The margin is set in the selling build. | يُضبط الهامش في مرحلة بناء سعر البيع.' USING ERRCODE = 'P0001';
+  END IF;
+  IF _inputs ? 'default_margin_pct' AND NOT is_gm AND f.lane = 'express' THEN
+    RAISE EXCEPTION 'In the automatic lane only the GM sets margins. | في المسار الآلي الهوامش للمدير العام وحده.' USING ERRCODE = '42501';
   END IF;
   IF _inputs ? 'default_margin_pct' AND NOT is_gm THEN
     floor_pct := public.current_margin_floor();

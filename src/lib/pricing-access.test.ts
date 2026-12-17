@@ -140,6 +140,10 @@ describe("edit gates mirror SQL", () => {
     expect(canEditSelling("supplier_priced", kalas)).toBe(false);
     expect(canEditSelling("selling_build", { ...kalas, can_read_cost: false })).toBe(false);
   });
+  it("margins in an express file are the GM's alone: finance approves that figure", () => {
+    expect(canEditSelling("selling_build", kalas, true)).toBe(true);
+    expect(canEditSelling("selling_build", zayed, true)).toBe(false);
+  });
   it("build: the GM who reads cost, in the selling build", () => {
     expect(canBuildPrice("selling_build", kalas)).toBe(true);
     expect(canBuildPrice("selling_build", { ...kalas, can_read_cost: false })).toBe(false);

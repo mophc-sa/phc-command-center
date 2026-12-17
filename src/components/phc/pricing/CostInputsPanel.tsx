@@ -5,7 +5,7 @@ import { Panel } from "@/components/phc/Panel";
 import { SkeletonTable } from "@/components/phc/Skeleton";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { useI18n } from "@/lib/i18n";
-import { getFileInputs, setFileInputs, type FileInputs } from "@/lib/pricing-actions";
+import { getFileInputs, getFileLane, setFileInputs, type FileInputs } from "@/lib/pricing-actions";
 import { canEditFileInputs, canEditSelling } from "@/lib/pricing-access";
 import { parseDraft, draftText, type DraftRules } from "@/lib/pricing-input";
 import { dbMessage, draftError, pick, type Bi } from "@/lib/pricing-text";
@@ -50,7 +50,8 @@ export function CostInputsPanel({ file, rights, onChanged, onPending }: Props) {
   const costOk = rights.can_read_cost;
   const inputs = useQuery({ queryKey: ["pricing-inputs", file.file_id], queryFn: () => getFileInputs(file.file_id), enabled: costOk });
   const editable = canEditFileInputs(file.state, rights);
-  const marginEditable = canEditSelling(file.state, rights);
+  const lane = useQuery({ queryKey: ["pricing-lane", file.file_id], queryFn: () => getFileLane(file.file_id) });
+  const marginEditable = canEditSelling(file.state, rights, lane.data === "express");
   // Number boxes keep what was typed as text until it is saved.
   const [drafts, setDrafts] = useState<Partial<Record<NumKey, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<NumKey, string>>>({});

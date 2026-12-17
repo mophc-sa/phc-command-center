@@ -144,10 +144,11 @@ export const canSuggestExtras = (s: PricingState, r: PricingRights): boolean =>
 /**
  * pricing_file_set_line (margin_pct) and the file's default margin: the GM, and finance (can_set_margins) since
  * Mo's decision of 2026-12-17, both who read cost. Finance stays above the margin floor (the database refuses
- * below it) and cannot overwrite a price the GM typed; building and proposing stay the GM's.
+ * below it) and cannot overwrite a price the GM typed; building and proposing stay the GM's. In an express file
+ * (`express`) only the GM: finance approves that figure.
  */
-export const canEditSelling = (s: PricingState, r: PricingRights): boolean =>
-  (r.is_gm || r.can_set_margins) && r.can_read_cost && s === "selling_build";
+export const canEditSelling = (s: PricingState, r: PricingRights, express = false): boolean =>
+  (r.is_gm || (r.can_set_margins && !express)) && r.can_read_cost && s === "selling_build";
 /** pricing_file_set_line (selling_price): a typed price is the GM's alone. */
 export const canTypeSellingPrice = (s: PricingState, r: PricingRights): boolean =>
   r.is_gm && r.can_read_cost && s === "selling_build";

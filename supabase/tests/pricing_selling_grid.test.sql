@@ -8,7 +8,7 @@
 -- Test user UUIDs use the 6e… prefix. Every session carries aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(92);
+select plan(96);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -223,7 +223,22 @@ select lives_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-0
   'The GM sets the line margin back (the GM may also go below the floor)');
 select lives_ok($$select public.pricing_file_set_inputs('6e600001-0000-0000-0000-000000000001','{"default_margin_pct":null}')$$,
   'and clears the file margin');
+-- In an express-lane file (20261217110000) finance approves the figure, so only the GM sets margins.
 reset role;
+update public.pricing_files set lane = 'express' where id = '6e600001-0000-0000-0000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"6e000000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}',true);
+select throws_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"margin_pct":32}')$$,
+  '42501', null, 'Express file: finance cannot set a line margin');
+select throws_ok($$select public.pricing_file_set_inputs('6e600001-0000-0000-0000-000000000001','{"default_margin_pct":31}')$$,
+  '42501', null, 'Express file: finance cannot set the file margin');
+select lives_ok($$select public.pricing_file_set_inputs('6e600001-0000-0000-0000-000000000001','{"overhead_pct":5}')$$,
+  'Express file: finance still sets cost inputs');
+select set_config('request.jwt.claims','{"sub":"6e000000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}',true);
+select lives_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"margin_pct":30}')$$,
+  'Express file: the GM still sets margins');
+reset role;
+update public.pricing_files set lane = 'normal' where id = '6e600001-0000-0000-0000-000000000001';
 
 -- ===== More fixtures: a USD BOQ (deal 3) and a messy SAR one (deal 4) =====
 reset role;
