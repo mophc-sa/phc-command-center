@@ -82,8 +82,9 @@ CREATE POLICY audit_session_boundary ON public.pricing_express_lines AS RESTRICT
   USING ((SELECT public.has_app_access(auth.uid()))) WITH CHECK ((SELECT public.has_app_access(auth.uid())));
 
 -- The system's own "supplier": the vendor the agent quote hangs on. It is not a
--- supplier and nobody can send it a request (the pairing trigger below refuses
--- any quote on it that is not agent_prefill, and any agent quote on another vendor).
+-- supplier and nobody can send it a request (the trigger below refuses any quote
+-- on it that is not agent_prefill). The converse is not enforced: the existing
+-- pre-fill path writes agent_prefill quotes on real vendors.
 INSERT INTO public.vendors (id, name, scope)
 VALUES ('00000000-0000-4000-8000-00000e2ee551', 'PHC price book (system)',
         'The express pricing lane proposes costs from the price book under this name. Not a supplier.')
@@ -92,8 +93,8 @@ ON CONFLICT (id) DO NOTHING;
 CREATE OR REPLACE FUNCTION public._pricing_express_vendor_pairing()
 RETURNS trigger LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
-  IF (NEW.vendor_id = '00000000-0000-4000-8000-00000e2ee551'::uuid) IS DISTINCT FROM (NEW.source = 'agent_prefill') THEN
-    RAISE EXCEPTION 'The price book vendor carries agent_prefill quotes only, and agent_prefill quotes sit on it only. | مورد سجل الأسعار للعروض الآلية فقط.'
+  IF NEW.vendor_id = '00000000-0000-4000-8000-00000e2ee551'::uuid AND NEW.source IS DISTINCT FROM 'agent_prefill' THEN
+    RAISE EXCEPTION 'The price book vendor carries agent_prefill quotes only. | مورد سجل الأسعار للعروض الآلية فقط.'
       USING ERRCODE = 'insufficient_privilege';
   END IF;
   RETURN NEW;

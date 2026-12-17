@@ -21,8 +21,8 @@ describe("express lane migration", () => {
   it("the stamp is never writable on insert", () => {
     expect(SQL).toContain("NEW.figure_set_agent := NULL;");
   });
-  it("the system vendor and agent_prefill are paired both ways", () => {
-    expect(SQL).toContain("(NEW.vendor_id = '00000000-0000-4000-8000-00000e2ee551'::uuid) IS DISTINCT FROM (NEW.source = 'agent_prefill')");
+  it("only agent_prefill quotes may sit on the system vendor", () => {
+    expect(SQL).toContain("NEW.vendor_id = '00000000-0000-4000-8000-00000e2ee551'::uuid AND NEW.source IS DISTINCT FROM 'agent_prefill'");
   });
   it("the limit is a setting only the GM changes, not a constant", () => {
     expect(SQL).toContain("'express_max_file_value_sar'");
