@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
-import { DEFAULT_UNITS, MAX_IMPORT_LINES, BOQ_FIELDS, BOQ_FIELD_LABEL, findHeaderRow, guessMapping, mapRows, readWorkbook, type BoqField, type ColumnMapping, type ImportUnits } from "@/lib/boq-import";
+import { DEFAULT_UNITS, MAX_IMPORT_LINES, BOQ_FIELDS, BOQ_FIELD_LABEL, findHeaderRow, guessMapping, looksLikeBoq, mapSheets, readWorkbook, type BoqField, type ColumnMapping, type ImportUnits } from "@/lib/boq-import";
 import { importBoqLines } from "@/lib/pricing-actions";
 import { dbMessage, pick, type Bi } from "@/lib/pricing-text";
 
@@ -11,7 +11,11 @@ const TEXT = {
   title: { en: "Import BOQ lines from Excel", ar: "استيراد بنود الكميات من Excel" },
   desc: { en: "Choose the file, check which column is which, then import. Nothing is saved until you press Import.", ar: "اختر الملف، وتحقق من الأعمدة، ثم استورد. لا يُحفظ شيء قبل الضغط على استيراد." },
   file: { en: "Spreadsheet (.xlsx, .xls, .csv)", ar: "جدول البيانات (.xlsx أو .xls أو .csv)" },
-  sheet: { en: "Sheet", ar: "الورقة" },
+  sheets: { en: "Sheets to import (tick every sheet that holds BOQ lines)", ar: "الأوراق المستوردة (علّم كل ورقة فيها بنود كميات)" },
+  setColumns: { en: "Set columns", ar: "ضبط الأعمدة" },
+  columnsOf: { en: "Columns of sheet", ar: "أعمدة الورقة" },
+  noSheet: { en: "Tick at least one sheet.", ar: "علّم ورقة واحدة على الأقل." },
+  sheetWord: { en: "Sheet", ar: "الورقة" },
   header: { en: "Header row", ar: "صف العناوين" },
   column: { en: "Column", ar: "العمود" },
   none: { en: "Not in this file", ar: "غير موجود في الملف" },
@@ -48,36 +52,30 @@ const FIELD =
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const SHOWN = 20;
+type SheetState = { name: string; rows: unknown[][]; headerRow: number; mapping: ColumnMapping; on: boolean };
 
 export function BoqImportDialog({
   open, onOpenChange, fileId, frozen = false, onDone,
 }: { open: boolean; onOpenChange: (v: boolean) => void; fileId: string; frozen?: boolean; onDone: () => void }) {
   const { lang } = useI18n();
-  const [sheets, setSheets] = useState<{ name: string; rows: unknown[][] }[]>([]);
+  // Every sheet keeps its own header row and column mapping; `on` is the tick.
+  const [sheets, setSheets] = useState<SheetState[]>([]);
   const [sheetIdx, setSheetIdx] = useState(0);
-  const [headerRow, setHeaderRow] = useState(0);
-  const [mapping, setMapping] = useState<ColumnMapping>({});
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
   const [fileError, setFileError] = useState<Bi | null>(null);
   const [units, setUnits] = useState<ImportUnits>(DEFAULT_UNITS);
   const [inputKey, setInputKey] = useState(0);
-  const rows = sheets[sheetIdx]?.rows ?? [];
-  const header = rows[headerRow] ?? [];
-  const result = useMemo(() => mapRows(rows, headerRow, mapping, units), [rows, headerRow, mapping, units]);
-
-  function chooseSheet(all: { name: string; rows: unknown[][] }[], idx: number) {
-    const h = findHeaderRow(all[idx]?.rows ?? []);
-    setSheetIdx(idx);
-    setHeaderRow(h);
-    setMapping(guessMapping(all[idx]?.rows[h] ?? []));
-  }
+  const active = sheets[sheetIdx];
+  const rows = active?.rows ?? [];
+  const header = rows[active?.headerRow ?? 0] ?? [];
+  const result = useMemo(() => mapSheets(sheets.filter((s) => s.on), units), [sheets, units]);
+  const multi = sheets.filter((s) => s.on).length > 1;
+  const patchSheet = (i: number, p: Partial<SheetState>) => setSheets((all) => all.map((s, j) => (j === i ? { ...s, ...p } : s)));
 
   function reset() {
     setSheets([]);
     setSheetIdx(0);
-    setHeaderRow(0);
-    setMapping({});
     setUnits(DEFAULT_UNITS);
     setFileError(null);
     setReading(false);
@@ -99,9 +97,15 @@ export function BoqImportDialog({
     }
     setReading(true);
     try {
-      const all = await readWorkbook(f);
+      const all = (await readWorkbook(f)).map((w) => {
+        const headerRow = findHeaderRow(w.rows);
+        const mapping = guessMapping(w.rows[headerRow] ?? []);
+        return { ...w, headerRow, mapping, on: looksLikeBoq(mapping) };
+      });
+      // A workbook with no recognisable BOQ sheet starts with its first sheet ticked.
+      if (all.length > 0 && !all.some((w) => w.on)) all[0].on = true;
       setSheets(all);
-      chooseSheet(all, 0);
+      setSheetIdx(Math.max(0, all.findIndex((w) => w.on)));
     } catch {
       setFileError(TEXT.readFail);
     } finally {
@@ -140,27 +144,33 @@ export function BoqImportDialog({
           {frozen ? <p className="rounded-md border border-border p-2 text-sm font-medium text-destructive">{pick(TEXT.frozenWarn, lang)}</p> : null}
           {sheets.length > 0 ? (
             <>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-sm">
-                  <span>{pick(TEXT.sheet, lang)}</span>
-                  <select className={FIELD} value={sheetIdx} onChange={(e) => chooseSheet(sheets, Number(e.target.value))}>
-                    {sheets.map((s, i) => (
-                      <option key={s.name} value={i}>{s.name}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1 text-sm">
-                  <span>{pick(TEXT.header, lang)}</span>
-                  <input
-                    type="number" min={1} max={rows.length} className={FIELD} value={headerRow + 1}
-                    onChange={(e) => {
-                      const h = Math.max(0, Number(e.target.value) - 1);
-                      setHeaderRow(h);
-                      setMapping(guessMapping(rows[h] ?? []));
-                    }}
-                  />
-                </label>
-              </div>
+              <fieldset className="space-y-1 text-sm">
+                <legend className="mb-1 font-medium">{pick(TEXT.sheets, lang)}</legend>
+                {sheets.map((s, i) => {
+                  const per = result.perSheet.find((p) => p.name === s.name);
+                  return (
+                    <div key={s.name} className="flex flex-wrap items-center gap-2">
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" disabled={busy} checked={s.on} onChange={(e) => patchSheet(i, { on: e.target.checked })} />
+                        <span className={i === sheetIdx ? "font-medium" : undefined}>{s.name}</span>
+                      </label>
+                      {per ? <span className="text-xs text-muted-foreground">{per.lines.length} {pick(TEXT.ready, lang)} · {per.errors.length} {pick(TEXT.bad, lang)}</span> : null}
+                      {i !== sheetIdx ? <Button size="sm" variant="ghost" onClick={() => setSheetIdx(i)}>{pick(TEXT.setColumns, lang)}</Button> : null}
+                    </div>
+                  );
+                })}
+              </fieldset>
+              <p className="text-sm font-medium">{pick(TEXT.columnsOf, lang)}: {active?.name}</p>
+              <label className="block space-y-1 text-sm sm:max-w-[50%]">
+                <span>{pick(TEXT.header, lang)}</span>
+                <input
+                  type="number" min={1} max={rows.length} className={FIELD} value={(active?.headerRow ?? 0) + 1}
+                  onChange={(e) => {
+                    const h = Math.max(0, Number(e.target.value) - 1);
+                    patchSheet(sheetIdx, { headerRow: h, mapping: guessMapping(rows[h] ?? []) });
+                  }}
+                />
+              </label>
               <div className="space-y-2">
                 <p className="text-sm font-medium">{pick(TEXT.units, lang)}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -188,9 +198,9 @@ export function BoqImportDialog({
                     <select
                       className={`${FIELD} max-w-[60%]`}
                       aria-label={`${pick(TEXT.column, lang)}: ${pick(BOQ_FIELD_LABEL[field], lang)}`}
-                      value={mapping[field] ?? ""}
+                      value={active?.mapping[field] ?? ""}
                       onChange={(e) =>
-                        setMapping((m) => ({ ...m, [field]: e.target.value === "" ? undefined : Number(e.target.value) }))
+                        patchSheet(sheetIdx, { mapping: { ...active.mapping, [field]: e.target.value === "" ? undefined : Number(e.target.value) } })
                       }
                     >
                       <option value="">{pick(TEXT.none, lang)}</option>
@@ -206,7 +216,7 @@ export function BoqImportDialog({
                 {result.lines.length > MAX_IMPORT_LINES ? <p className="text-destructive">{pick(TEXT.tooMany, lang)}</p> : null}
                 <ul className="max-h-32 overflow-y-auto text-destructive">
                   {result.errors.slice(0, SHOWN).map((er) => (
-                    <li key={er.row}>{pick(TEXT.row, lang)} {er.row}: {pick(er.message, lang)}</li>
+                    <li key={`${er.sheet}-${er.row}`}>{multi ? `${pick(TEXT.sheetWord, lang)} ${er.sheet} · ` : ""}{pick(TEXT.row, lang)} {er.row}: {pick(er.message, lang)}</li>
                   ))}
                   {result.errors.length > SHOWN ? (
                     <li>{pick(TEXT.andMore, lang)} {result.errors.length - SHOWN} {pick(TEXT.more, lang)}</li>
@@ -217,7 +227,7 @@ export function BoqImportDialog({
                     <p className="font-medium">{result.warnings.length} {pick(TEXT.warnings, lang)}</p>
                     <ul className="max-h-32 overflow-y-auto text-amber-700 dark:text-amber-400">
                       {result.warnings.slice(0, SHOWN).map((w, i) => (
-                        <li key={`${w.row}-${i}`}>{pick(TEXT.row, lang)} {w.row}: {pick(w.message, lang)}</li>
+                        <li key={`${w.sheet}-${w.row}-${i}`}>{multi ? `${pick(TEXT.sheetWord, lang)} ${w.sheet} · ` : ""}{pick(TEXT.row, lang)} {w.row}: {pick(w.message, lang)}</li>
                       ))}
                       {result.warnings.length > SHOWN ? (
                         <li>{pick(TEXT.andMore, lang)} {result.warnings.length - SHOWN} {pick(TEXT.more, lang)}</li>
@@ -226,6 +236,7 @@ export function BoqImportDialog({
                   </div>
                 ) : null}
               </div>
+              {!sheets.some((x) => x.on) ? <p className="text-sm text-destructive">{pick(TEXT.noSheet, lang)}</p> : null}
               <p className="text-sm text-muted-foreground">{pick(TEXT.replaceNote, lang)}</p>
             </>
           ) : null}

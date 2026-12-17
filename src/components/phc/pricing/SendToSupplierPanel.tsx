@@ -24,6 +24,8 @@ const TEXT = {
   replyBy: { en: "Reply by", ar: "موعد الرد" },
   files: { en: "Files to send", ar: "الملفات المرسلة" },
   noFiles: { en: "No file is attached to this deal. Attach the drawings and the location plan on the Package tab first.", ar: "لا ملفات مرفقة بهذه الفرصة. أرفق الرسومات ومخطط المواقع من تبويب الباكيج أولاً." },
+  selectAll: { en: "Select all files", ar: "اختيار كل الملفات" },
+  clearAll: { en: "Clear selection", ar: "إلغاء الاختيار" },
   noneTicked: { en: "No file is ticked yet. Tick only the files the supplier needs.", ar: "لم يُختر أي ملف بعد. اختر الملفات التي يحتاجها المورد فقط." },
   renamed: { en: "The supplier sees each file under the project code (e.g. code-01.pdf), not its name here.", ar: "يرى المورد كل ملف باسم رمز المشروع (مثل code-01.pdf) لا باسمه هنا." },
   note: { en: "Note to the supplier (optional, no client names)", ar: "ملاحظة للمورد (اختيارية، دون أسماء العملاء)" },
@@ -94,6 +96,10 @@ export function SendToSupplierPanel({ file, onChanged }: Pick<PricingTabProps, "
     setPicked(next);
   }
 
+  // 50 is what pricing_send_to_supplier takes at once; ticking more would only fail at the database.
+  const allTicked = current.length > 0 && current.every((d) => chosen.has(d.id));
+  const toggleAll = () => setPicked(allTicked ? new Set() : new Set(current.slice(0, 50).map((d) => d.id)));
+
   async function send() {
     if (busy) return;
     if (!vendorId) { toast.error(pick(TEXT.chooseVendor, lang)); return; }
@@ -136,6 +142,11 @@ export function SendToSupplierPanel({ file, onChanged }: Pick<PricingTabProps, "
         <fieldset className="space-y-1">
           <legend className="mb-1">{pick(TEXT.files, lang)}</legend>
           {current.length === 0 ? <p className="text-amber-light">{pick(TEXT.noFiles, lang)}</p> : null}
+          {current.length > 1 ? (
+            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={toggleAll}>
+              {pick(allTicked ? TEXT.clearAll : TEXT.selectAll, lang)}
+            </Button>
+          ) : null}
           {current.map((d) => (
             <label key={d.id} className="flex items-center gap-2">
               <input type="checkbox" disabled={busy} checked={chosen.has(d.id)} onChange={() => toggle(d.id)} />

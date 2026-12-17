@@ -8,6 +8,8 @@ export type PricingTabProps = {
   onChanged: () => void;
   /** Switches to the Cost review tab; absent when the reader cannot open it. */
   goToCost?: () => void;
+  /** Switches to the Supplier tab (the one place a frozen BOQ is sent). */
+  goToSupplier?: () => void;
 };
 
 /**

@@ -24,6 +24,7 @@ import { ContractExecution } from "@/components/phc/contracts/ContractExecution"
 import { ContractBilling } from "@/components/phc/contracts/ContractBilling";
 import { ContractVariations } from "@/components/phc/contracts/ContractVariations";
 import { ContractCosts } from "@/components/phc/contracts/ContractCosts";
+import { DocumentsPanel } from "@/components/phc/DocumentsPanel";
 import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
 
 // B1 (2026-11-12): the contract's terms and payment schedule on the deal page.
@@ -32,6 +33,7 @@ import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
 const TEXT = {
   title: { en: "Contract terms and payments", ar: "شروط العقد والدفعات" },
   subtitle: { en: "From the quotation sent to the client. Finance approves them; they are then the reference for invoicing.", ar: "من عرض السعر المرسل للعميل. تعتمدها المالية فتصبح مرجع الفوترة." },
+  files: { en: "Contract files", ar: "ملفات العقد" },
   none: { en: "No contract terms recorded yet.", ar: "لم تُسجَّل شروط العقد بعد." },
   noQuote: { en: "Issue and send the quotation first; the contract starts from it.", ar: "أصدر عرض السعر وأرسله أولاً؛ العقد يبدأ منه." },
   record: { en: "Record the contract", ar: "تسجيل العقد" },
@@ -160,6 +162,8 @@ export function ContractTermsCard({ opportunityId, ownerId }: { opportunityId: s
               <ContractVariations contractId={c.id} opportunityId={opportunityId} canRecord={canRecord} onChanged={refresh} />
               {/* Cost readers only: the profit view returns nothing to anyone else, and the card then renders nothing. */}
               <ContractCosts contractId={c.id} isFinance={isFinance} onChanged={refresh} />
+              {/* Invoices, receipts, payment proofs: finance adds them here (document_entity_grants defers to can_read_contract). */}
+              <DocumentsPanel entity={{ type: "contract", id: c.id }} title={pick(TEXT.files, lang)} />
             </>
           ) : (
           <Table>

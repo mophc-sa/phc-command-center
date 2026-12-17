@@ -160,12 +160,36 @@ export type BoqLineRow = {
   mount_height_m: number | null;
   has_screen: boolean;
   needs_floor_cut: boolean;
+  finish: string | null;
+  /** Yes / no / not stated. */
+  comply: boolean | null;
+  comply_note: string | null;
+  drawing_ref: string | null;
+  drawing_missing: boolean;
+  /** Values of the BOQ's free columns, keyed by the column key. Internal: never reaches a supplier. */
+  extra: Record<string, string | number>;
 };
+/** A free (user-defined) sheet column; its values sit in each line's `extra`. */
+export type FreeColumn = { key: string; name: string; type: "text" | "number" };
 // unit_price / line_total are cost and not granted; never add them here.
 const LINE_COLUMNS =
-  "id, revision_id, line_number, sign_type, description, dimensions, material, location, quantity, unit, install_type, width_mm, height_mm, weight_kg, mount_height_m, has_screen, needs_floor_cut";
+  "id, revision_id, line_number, sign_type, description, dimensions, material, location, quantity, unit, install_type, width_mm, height_mm, weight_kg, mount_height_m, has_screen, needs_floor_cut, finish, comply, comply_note, drawing_ref, drawing_missing, extra";
 export const listBoqLines = (revisionId: string) =>
   rows<BoqLineRow>(db.from("boq_lines").select(LINE_COLUMNS).eq("revision_id", revisionId).order("line_number", { ascending: true, nullsFirst: false }));
+
+/** The BOQ's free columns, read through the revision it belongs to. */
+export const listBoqColumns = async (revisionId: string): Promise<FreeColumn[]> => {
+  const r = await one<{ boqs: { extra_columns: FreeColumn[] } | null }>(
+    db.from("boq_revisions").select("boqs(extra_columns)").eq("id", revisionId).maybeSingle(),
+  );
+  return r?.boqs?.extra_columns ?? [];
+};
+export const addBoqColumn = (fileId: string, name: string, type: FreeColumn["type"]) =>
+  call<FreeColumn>("pricing_boq_column_add", { _file_id: fileId, _name: name, _type: type });
+export const renameBoqColumn = (fileId: string, key: string, name: string) =>
+  call<null>("pricing_boq_column_rename", { _file_id: fileId, _key: key, _name: name });
+export const deleteBoqColumn = (fileId: string, key: string) =>
+  call<null>("pricing_boq_column_delete", { _file_id: fileId, _key: key });
 
 /** One line as pricing_boq_import takes it. */
 export type BoqImportLine = {

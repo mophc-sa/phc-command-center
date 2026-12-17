@@ -621,6 +621,7 @@ After the quotation is sent, the deal page shows **Contract terms and payments**
 - A contract value different from the quotation needs a reason; finance sees the difference.
 - **Send to finance.** Finance gets a notification and sees *Review contract* on `/approvals`; on the deal it approves or returns with a reason. Nobody reviews a contract they recorded. Approved terms are final: the reference for invoicing and collection (next releases). A change after approval will go through a variation.
 - The panel below it still keeps the signature stage and the contract file.
+- **Contract files** *(2026-12-17)*: once finance approves the contract, a **Contract files** panel sits at the bottom of the card (invoices, receipts, payment proofs). Finance and estimation can add files there and open them here; each person replaces or deletes the files they added themselves (a file someone else added is changed by its owner or a commercial manager).
 
 **After approval: approvals make payments due** *(B2, 2026-11-12)*
 - The card shows each payment: its amount, its expected date (MIR and WIR move later by the consultant's delay on the drawings), what is due so far and its due date.
@@ -850,15 +851,16 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
    - The deal's files are on the same tab. **Open here** (the eye icon on a file) opens an Excel/CSV sheet, a PDF or an image inside the system without downloading it; other types are downloaded. *(2026-12-17)*
    - **The BOQ is a sheet** *(2026-12-17)*: click a cell and type, Enter moves down, Tab moves across, Esc cancels, **Delete** clears a cell, tick the Screen / Floor cut cells with a click, paste a block copied from Excel (rows past the last line become new lines; a bad cell skips its row and names it), **Add row**, and the bin deletes a row. Every edit saves at once. It works in package review only and stops when the BOQ is frozen; a line a supplier has priced cannot be edited.
    - **System estimate (internal)** columns beside each line *(2026-12-17, estimation and finance only)*: the cost per unit from similar lines in past tenders (2025–2026 archive), how many tenders, and cost × quantity, with a total for the lines that have evidence. It is evidence for you, not a price: it is never sent to a supplier and never written into a quote. About one line in five lands within ±15% of it.
+   - **More columns on the sheet** *(2026-12-17, Ahmed Zaid's notes)*: **Finish / paint** (the text on the line, now editable), **Comply** (a click cycles not stated → yes → no) with a **Comply note**, **Drawing ref** and a **Missing drawing** tick. The system understands these four (the AI reader will fill them later). Press **Add column** for a column of your own, like in Excel: a name and text or numbers; the pencil renames it and the cross deletes it with its values. Your own columns are for the team only: they are never sent to a supplier and the system does not price them. A new line typed or pasted below the last takes the typed columns of the original sheet only; fill Comply, the drawing columns and your own columns after the line exists (the paste tells you which cells it did not take). Columns are added, renamed or deleted in package review while the BOQ is a draft.
    - Enter the BOQ in one of three ways:
-     - **Import from Excel:** choose the sheet, check which column is which, and see the rows with problems before anything is saved.
+     - **Import from Excel:** *(several sheets at once, 2026-12-17)* tick every sheet that holds BOQ lines (sheets that look like a BOQ are ticked for you), set each ticked sheet's header row and columns with *Set columns*, and see the rows with problems by sheet name before anything is saved. All ticked sheets go in together as one set of lines, in sheet order. The units apply to every ticked sheet; import a sheet with other units on its own. Importing replaces the draft's lines, and Comply, the drawing columns and your own columns are not read from the file.
      - **Add lines by hand.**
      - **Use a revision already on the deal.**
    - If something is missing, **Ask sales for missing items** with a due date; the rep sees the list. Until reps can answer from their own screen, record their answer with *Record the rep's answer*.
-   - **Freeze the BOQ** when it is complete. Freezing is one-way: a later quantity change opens a new revision.
+   - **Freeze the BOQ** when it is complete. Freezing is one-way: a later quantity change opens a new revision. **Freeze and send to the supplier** *(2026-12-17)* does the freeze and then opens the Supplier tab on the sending panel: the file goes package review → frozen → at the supplier, one step each, and the sending still asks for the supplier, the date and the files.
    - Freezing also suggests extras from the extras catalog, for example a concrete base for a pylon or floor sign, a scaffold for a high ceiling, acoustic insulation for a cinema project. The catalog starts empty: nothing is suggested until estimation or finance fill it in `/pricing/settings`.
 2. **Supplier (Zayed).** *(2026-11-08)*
-   - **Send to the supplier:** choose the supplier, a reply-by date and the files to send (the latest version of each is ticked), and add a note if needed. The supplier sees the project code, the lines (sign type, description, size, material, specs, quantity) and the files under neutral names (`<project code>-01.pdf`). Never the client, the site or a price other than its own, so keep client names out of descriptions, drawings' title blocks and of the note (the system warns you before sending).
+   - **Send to the supplier:** choose the supplier, a reply-by date and the files to send (**Select all files** ticks every file on the deal, up to 50; none is ticked until you choose), and add a note if needed. The supplier sees the project code, the lines (sign type, description, size, material, specs, quantity) and the files under neutral names (`<project code>-01.pdf`). Never the client, the site or a price other than its own, so keep client names out of descriptions, drawings' title blocks and of the note (the system warns you before sending).
    - If the BOQ already has another supplier's prices from before the freeze, tick the box to cancel them for this file: one supplier per file.
    - **Portal account:** the first time, create the supplier's account (contact name and email) on the same panel and copy the message with the one-time set-password link into your email or WhatsApp. *New set-password link* makes a fresh one. The supplier then signs in at the usual address and must set up two-step verification.
    - **The request panel** shows sent, opened, the reply-by date (and how late), and the answers. Copy the portal message to tell the supplier a request is waiting. You can change the reply-by date or cancel the request.
@@ -875,7 +877,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 4. **Selling price (Kalas sets it; Zayed sets the cost choices).**
    - Logistics inputs: containers, inland delivery, clearing agent, overhead %, cinema project. Line choices and these inputs need cost access: a delegate of Kalas who cannot see cost cannot set them.
    - Extras belong to the round (the BOQ revision): accept each suggestion (with its quantity and rate) or dismiss it with a reason, and add any catalog item by hand.
-   - The grid gives each line's cost: materials, installation, and its share of the extras and logistics by value (materials plus installation). Customs is a % of all materials; overhead is added once, before the margin. Kalas sets a margin % or types a selling price per line.
+   - The grid gives each line's cost: materials, installation, and its share of the extras and logistics by value (materials plus installation). Customs is a % of all materials; overhead is added once, before the margin. Kalas sets a margin % or types a selling price per line; finance (Zayed) may set the margin % too *(2026-12-17)*, never below the margin floor, and not on a line where Kalas typed a price.
    - A quote not in SAR is not priced yet: the line stays unpriced and the totals say how many. While any line is unpriced, the margin and the floor check show nothing.
    - The totals show cost, selling price, margin and the floor.
    - **Build price** writes the internal price. **Propose price** rebuilds it, checks that the total and the total cost are what Kalas saw, and sends it to Zayed's review.
@@ -900,7 +902,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 **Rules the system enforces:**
 - Margin is on price: 20% means 20% of what the client pays.
 - Totals and the overall margin are computed by the system; nobody types them.
-- Only Kalas (or his delegate) sets a line's margin or selling price. Kalas or finance changes the default margin and the margin floor.
+- Kalas (or his delegate) sets a line's margin or selling price. Finance may set a line's margin and the file's default margin in the selling build, but not below the floor and never a typed selling price *(2026-12-17)*. Building and proposing the price stay Kalas's, so the figure is still sealed by him and Zayed still reviews a price he did not build. Kalas or finance changes the default margin and the margin floor.
 - In a pricing file a price reaches review only through Propose, and its figure changes only through Build and Propose (nobody types it on the price itself).
 - A pricing file never replaces the deal's own BOQ revision: entering lines in a file with no revision starts a BOQ of the file's own, beginning from the deal's current lines.
 - Zayed cannot approve a price whose figures he set.
@@ -1238,6 +1240,9 @@ Every lead on Project Radar now shows one score, the Daily 10 **Priority**, with
 - **Finance:** finance approval on BAFO; you are one of only two roles that can set
   **Total Value**.
 - **New files (2026-12-15):** every RFQ that opens a pricing file sends Estimation a bell with its due date, and the **Due** column on `/pricing` now carries the RFQ's deadline (it was always empty before). Change the deadline on the RFQ and the file follows.
+- **Log activity (2026-12-17):** on the opportunity page this button now works for you (it failed with a permission error before). You can log a call, visit, meeting or note on a deal you can read; you cannot log on a record you cannot see.
+- **Files (2026-12-17):** you can add files on the deal and on the contract card (you could only read them before). You change or delete the files you added.
+- **Margins (2026-12-17):** finance sets a line's or the file's margin in the selling build, never below the floor; Kalas keeps typed prices, building and proposing.
 - **Pricing (2026-11-04):** `/pricing` on *Estimation & finance*: package review and BOQ entry, missing items, freeze, sending to the supplier, entering the supplier's prices, cost review (normal or with-screen price), logistics and extras. Settings at `/pricing/settings`; finance also changes the default margin and the margin floor there.
 - **Supplier portal (2026-11-08):** send each frozen file from the Supplier tab, create the supplier's portal account once, copy the messages to the supplier, and follow the request panel. Return only the lines that need fixing from Cost review.
 
@@ -1402,6 +1407,18 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - **Private emails are skipped.** Files are copied only when you press **Create request**, not before.
 - **Nothing reaches pricing by itself:** you open it, check the fields and save; a reviewer approval still applies as for any intake.
 - Needs migration `20261216130000` and the `ai-orchestrator`, `sales-os-api` and `outlook-sync` deploys.
+
+### Finance fixes: activities, files, margins, columns (2026-12-17)
+
+- **Free columns are text or numbers only, up to 12 per BOQ, named once per BOQ.** The system cannot price, total or report on them. They belong to the BOQ, so renaming one renames it on every revision of that BOQ; deleting one removes its values from the draft only (frozen revisions keep theirs, hidden).
+- **Comply and the drawing columns are typed on the sheet only.** Excel import and a pasted new row do not carry them; a client round or a new revision copies them forward.
+- **Several sheets import with one set of units.** A sheet in other units goes in on its own import. Importing still replaces the draft's lines.
+- **A new BOQ line has no free-column values until it exists** (paste again after adding the row).
+- **Finance edits the margin, not the price.** A line where the GM typed a selling price cannot take a finance margin; below the floor is the GM's. Estimation without finance still cannot set margins.
+- **A pricer deletes or replaces only their own files.** Files added by a rep are changed by the rep or a commercial manager.
+- **Contract files appear after the contract is approved.**
+- **Freeze and send** freezes first; if the supplier send then fails (for example no files on the deal) the BOQ stays frozen and you finish on the Supplier tab.
+- Needs migrations `20261217120000`, `20261217130000`, `20261217140000`, `20261217150000` and the frontend deploy (not deployed yet).
 
 ### BOQ sheet, file viewer and the system estimate (2026-12-17)
 
@@ -2158,4 +2175,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-17 · BOQ as a sheet, open files in the system, internal system estimate (branch feat/pricing-sheet) · previous: inbox suggestions, 3867937 -->
+<!-- last reviewed 2026-12-17 · finance fixes: activities for pricers, files for pricers and the contract card, finance margins under the floor, BOQ sheet columns (comply, drawing, finish, free), multi-sheet import, freeze and send (branch feat/finance-p1-small-fixes) · previous: BOQ as a sheet, feat/pricing-sheet -->

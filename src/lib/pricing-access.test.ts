@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import {
-  canBuildPrice, canEditCostRates, canEditFileInputs, canEditLineCost, canEditPackage, canSuggestExtras, canEditSelling,
+  canBuildPrice, canEditCostRates, canEditFileInputs, canEditLineCost, canEditPackage, canSuggestExtras, canEditSelling, canTypeSellingPrice,
   canOpenPricing, canSeePricingNav, canSetGlobalMargins, COST_READER_ROLES, daysWaiting, defaultQueueFilter,
   defaultTab, GM_QUEUE_STATES, inQueue, nextOwner, NO_RIGHTS, parsePricingTab, PRICER_QUEUE_STATES,
   visibleTabs, type PricingRights, canIssue, canMarkSent, canReturnLinesFromReview, canReview, canStartClientRound,
@@ -129,9 +129,14 @@ describe("edit gates mirror SQL", () => {
     expect(canSuggestExtras("at_supplier", { ...zayed, is_pricer: false })).toBe(false);
     expect(canEditLineCost("boq_frozen", zayed)).toBe(false);
   });
-  it("selling: the GM in the selling build only", () => {
+  it("margins: the GM and finance in the selling build only; a typed price and the build stay the GM's", () => {
     expect(canEditSelling("selling_build", kalas)).toBe(true);
-    expect(canEditSelling("selling_build", zayed)).toBe(false);
+    expect(canEditSelling("selling_build", zayed)).toBe(true);
+    expect(canEditSelling("selling_build", estimator)).toBe(false);
+    expect(canTypeSellingPrice("selling_build", kalas)).toBe(true);
+    expect(canTypeSellingPrice("selling_build", zayed)).toBe(false);
+    expect(canBuildPrice("selling_build", zayed)).toBe(false);
+    expect(canEditSelling("selling_build", { ...zayed, can_read_cost: false })).toBe(false);
     expect(canEditSelling("supplier_priced", kalas)).toBe(false);
     expect(canEditSelling("selling_build", { ...kalas, can_read_cost: false })).toBe(false);
   });

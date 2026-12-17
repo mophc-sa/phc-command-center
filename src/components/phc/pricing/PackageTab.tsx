@@ -6,7 +6,7 @@ import { Panel } from "@/components/phc/Panel";
 import { DocumentsPanel } from "@/components/phc/DocumentsPanel";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { useI18n } from "@/lib/i18n";
-import { answerNeedsInfo, askNeedsInfo, attachRevision, freezeBoq, listBoqLines, listDealRevisions } from "@/lib/pricing-actions";
+import { answerNeedsInfo, askNeedsInfo, attachRevision, freezeBoq, listBoqColumns, listBoqLines, listDealRevisions } from "@/lib/pricing-actions";
 import { canAnswerNeedsInfo, canEditPackage } from "@/lib/pricing-access";
 import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
 import { BoqImportDialog } from "@/components/phc/pricing/BoqImportDialog";
@@ -47,6 +47,9 @@ const TEXT = {
   askDesc: { en: "The sales rep sees this list and the due date.", ar: "يرى مندوب المبيعات هذه القائمة والموعد." },
   items: { en: "One missing item per line", ar: "بند ناقص في كل سطر" },
   freeze: { en: "Freeze the BOQ", ar: "جمّد الكميات" },
+  freezeSend: { en: "Freeze and send to the supplier", ar: "جمّد وأرسل للمورد" },
+  freezeSendTitle: { en: "Freeze this BOQ, then send it to the supplier", ar: "تجميد الكميات ثم إرسالها للمورد" },
+  freezeSendDesc: { en: "Step one: freeze (one-way, as above). The Supplier tab opens next, where you choose the supplier and the files and send.", ar: "الخطوة الأولى: التجميد (نهائي كما سبق). ثم يُفتح تبويب المورد لتختار المورد والملفات وترسل." },
   freezeTitle: { en: "Freeze this BOQ revision", ar: "تجميد إصدار الكميات" },
   freezeDesc: { en: "Freezing is one-way: a later quantity change opens a new revision. The note below is visible to the sales rep.", ar: "التجميد نهائي: أي تغيير لاحق في الكميات يفتح إصداراً جديداً. الملاحظة أدناه ظاهرة لمندوب المبيعات." },
   status: { en: "Verification", ar: "التحقق" },
@@ -62,7 +65,7 @@ const TEXT = {
 const FIELD =
   "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
 
-export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
+export function PackageTab({ file, rights, onChanged, goToSupplier }: PricingTabProps) {
   const { lang } = useI18n();
   const editable = canEditPackage(file.state, rights);
   const revisions = useQuery({ queryKey: ["pricing-revisions", file.opportunity_id], queryFn: () => listDealRevisions(file.opportunity_id) });
@@ -70,6 +73,11 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
   const lines = useQuery({
     queryKey: ["pricing-lines", revisionId],
     queryFn: () => listBoqLines(revisionId as string),
+    enabled: revisionId != null,
+  });
+  const columns = useQuery({
+    queryKey: ["pricing-columns", revisionId],
+    queryFn: () => listBoqColumns(revisionId as string),
     enabled: revisionId != null,
   });
   // Internal evidence for pricers only (the band functions withhold it from everyone else).
@@ -88,6 +96,8 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
   const [askOpen, setAskOpen] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
   const [freezeOpen, setFreezeOpen] = useState(false);
+  // "Freeze and send" is the same freeze, then a jump to the Supplier tab: no state is skipped.
+  const [thenSend, setThenSend] = useState(false);
   const allChecked = checks.drawings && checks.location && checks.files;
   const lineCount = lines.data?.length ?? 0;
 
@@ -157,7 +167,7 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
           {!revisionId ? (
             <p className="text-sm text-muted-foreground">{pick(TEXT.noRevision, lang)}</p>
           ) : (
-            <BoqSheet fileId={file.file_id} lines={lines.data ?? []} editable={editable && !frozen} estimates={estimates} onChanged={onChanged} />
+            <BoqSheet fileId={file.file_id} lines={lines.data ?? []} columns={columns.data ?? []} editable={editable && !frozen} estimates={estimates} onChanged={onChanged} />
           )}
 
           {editable ? <BoqLineForm fileId={file.file_id} onDone={onChanged} /> : null}
@@ -167,7 +177,10 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
       {editable ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => setAskOpen(true)}>{pick(TEXT.ask, lang)}</Button>
-          <Button disabled={!allChecked || lineCount === 0} onClick={() => setFreezeOpen(true)}>{pick(TEXT.freeze, lang)}</Button>
+          <Button variant={rights.is_pricer && goToSupplier ? "outline" : "default"} disabled={!allChecked || lineCount === 0} onClick={() => { setThenSend(false); setFreezeOpen(true); }}>{pick(TEXT.freeze, lang)}</Button>
+          {rights.is_pricer && goToSupplier ? (
+            <Button disabled={!allChecked || lineCount === 0} onClick={() => { setThenSend(true); setFreezeOpen(true); }}>{pick(TEXT.freezeSend, lang)}</Button>
+          ) : null}
           {!allChecked ? <span className="text-sm text-muted-foreground">{pick(TEXT.freezeNeedsChecks, lang)}</span> : null}
         </div>
       ) : null}
@@ -214,8 +227,8 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
       <ActionDialog
         open={freezeOpen}
         onOpenChange={setFreezeOpen}
-        title={pick(TEXT.freezeTitle, lang)}
-        description={pick(TEXT.freezeDesc, lang)}
+        title={pick(thenSend ? TEXT.freezeSendTitle : TEXT.freezeTitle, lang)}
+        description={pick(thenSend ? TEXT.freezeSendDesc : TEXT.freezeDesc, lang)}
         fields={[
           {
             key: "status", type: "select", label: pick(TEXT.status, lang), required: true, defaultValue: "verified",
@@ -232,6 +245,7 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
           try {
             await freezeBoq(file.file_id, v.status as "verified" | "partially_verified", v.note);
             onChanged();
+            if (thenSend) goToSupplier?.();
           } catch (e) {
             throw asError(e, lang);
           }

@@ -5,14 +5,16 @@
  */
 import { parseBool, parseInstallType } from "@/lib/boq-import";
 import type { InstallType } from "@/lib/pricing";
-import type { BoqImportLine, BoqLineRow } from "@/lib/pricing-actions";
+import type { BoqImportLine, BoqLineRow, FreeColumn } from "@/lib/pricing-actions";
 import type { Bi } from "@/lib/pricing-text";
 
 export type SheetKey =
   | "sign_type" | "description" | "quantity" | "unit" | "install_type" | "width_mm" | "height_mm"
-  | "weight_kg" | "mount_height_m" | "material" | "location" | "has_screen" | "needs_floor_cut";
+  | "weight_kg" | "mount_height_m" | "material" | "location" | "has_screen" | "needs_floor_cut"
+  | "finish" | "comply" | "comply_note" | "drawing_ref" | "drawing_missing";
 
-export type SheetCol = { key: SheetKey; kind: "text" | "number" | "install" | "bool"; label: Bi; required?: boolean };
+/** "tri" is yes / no / not stated (comply). A `free` column is user-defined: its key is the column key and its value lives in line.extra. */
+export type SheetCol = { key: string; kind: "text" | "number" | "install" | "bool" | "tri"; label: Bi; required?: boolean; free?: true };
 
 export const SHEET_COLS: readonly SheetCol[] = [
   { key: "sign_type", kind: "text", required: true, label: { en: "Sign", ar: "اللوحة" } },
@@ -28,15 +30,31 @@ export const SHEET_COLS: readonly SheetCol[] = [
   { key: "location", kind: "text", label: { en: "Location", ar: "الموقع" } },
   { key: "has_screen", kind: "bool", label: { en: "Screen", ar: "شاشة" } },
   { key: "needs_floor_cut", kind: "bool", label: { en: "Floor cut", ar: "قص أرضية" } },
+  { key: "finish", kind: "text", label: { en: "Finish / paint", ar: "التشطيب / الدهان" } },
+  { key: "comply", kind: "tri", label: { en: "Comply", ar: "مطابقة" } },
+  { key: "comply_note", kind: "text", label: { en: "Comply note", ar: "ملاحظة المطابقة" } },
+  { key: "drawing_ref", kind: "text", label: { en: "Drawing ref", ar: "مرجع الرسم" } },
+  { key: "drawing_missing", kind: "bool", label: { en: "Missing drawing", ar: "رسم ناقص" } },
+];
+
+/** The fixed columns, then the BOQ's free ones (named by their owner, so one name serves both languages). */
+export const sheetCols = (free: readonly FreeColumn[]): SheetCol[] => [
+  ...SHEET_COLS,
+  ...free.map((f): SheetCol => ({ key: f.key, kind: f.type, label: { en: f.name, ar: f.name }, free: true })),
 ];
 
 export type CellValue = string | number | boolean | InstallType | null;
+/** What pricing_boq_line_update takes: fixed columns by name, free ones inside `extra`. */
+export type LinePatch = Record<string, CellValue | Record<string, CellValue>>;
+/** One cell as a patch for pricing_boq_line_update. */
+export const cellPatch = (col: SheetCol, value: CellValue): LinePatch => (col.free ? { extra: { [col.key]: value } } : { [col.key]: value });
 export type CellResult = { ok: true; value: CellValue } | { ok: false; error: Bi };
 
 const BAD_NUMBER: Bi = { en: "Not a number", ar: "ليست رقماً" };
 const BAD_INSTALL: Bi = { en: "Unknown install type", ar: "نوع تركيب غير معروف" };
 const BAD_BOOL: Bi = { en: "Use yes or no", ar: "استخدم نعم أو لا" };
 const REQUIRED: Bi = { en: "Required", ar: "مطلوب" };
+const LATER: Bi = { en: "A new row takes this column once it exists: paste this column again", ar: "يقبل الصف الجديد هذا العمود بعد إنشائه: الصق العمود مرة أخرى" };
 const POSITIVE: Bi = { en: "Must be above zero", ar: "يجب أن تكون أكبر من صفر" };
 
 /** Numbers as typed in Excel: thousands commas, Arabic-Indic digits. */
@@ -61,12 +79,18 @@ export function parseCell(col: SheetCol, raw: string): CellResult {
       const n = toNumber(s);
       if (!Number.isFinite(n)) return { ok: false, error: BAD_NUMBER };
       if (col.key === "quantity" && n <= 0) return { ok: false, error: POSITIVE };
-      return { ok: true, value: n };
+      // A free number keeps four decimals, what the database stores; more would only be refused there.
+      return { ok: true, value: col.free ? Math.round(n * 1e4) / 1e4 : n };
     }
     case "install": {
       if (s === "") return { ok: true, value: null };
       const k = parseInstallType(s);
       return k ? { ok: true, value: k } : { ok: false, error: BAD_INSTALL };
+    }
+    case "tri": {
+      if (s === "") return { ok: true, value: null };
+      const b = parseBool(s);
+      return b == null ? { ok: false, error: BAD_BOOL } : { ok: true, value: b };
     }
     case "bool": {
       if (s === "") return { ok: true, value: false };
@@ -78,9 +102,10 @@ export function parseCell(col: SheetCol, raw: string): CellResult {
 
 /** The cell as the text an editor starts from. */
 export function cellText(col: SheetCol, line: BoqLineRow): string {
-  const v = line[col.key as keyof BoqLineRow];
+  const v = col.free ? line.extra?.[col.key] : line[col.key as keyof BoqLineRow];
   if (v == null) return "";
   if (col.kind === "bool") return v ? "yes" : "";
+  if (col.kind === "tri") return v ? "yes" : "no";
   return String(v);
 }
 
@@ -108,7 +133,7 @@ export function parsePaste(text: string): string[][] {
 
 export type PastePlan = {
   /** Edits to existing lines: line id → patch. */
-  updates: { lineId: string; patch: Record<string, CellValue>; row: number }[];
+  updates: { lineId: string; patch: LinePatch; row: number }[];
   /** Rows past the last line (or pasted into the empty tail): new lines. */
   adds: BoqImportLine[];
   /** Problems by pasted row (1-based) and column label, so the person can fix the text. */
@@ -119,23 +144,26 @@ export type PastePlan = {
  * Where a pasted block lands: from (row, col) of the sheet, over the existing
  * lines and then as new lines. A row with a bad cell is skipped whole and named.
  */
-export function planPaste(lines: BoqLineRow[], startRow: number, startCol: number, cells: string[][]): PastePlan {
+export function planPaste(lines: BoqLineRow[], startRow: number, startCol: number, cells: string[][], cols: readonly SheetCol[] = SHEET_COLS): PastePlan {
   const plan: PastePlan = { updates: [], adds: [], errors: [] };
   cells.forEach((cellsRow, r) => {
     const target = startRow + r;
     const patch: Record<string, CellValue> = {};
+    const free: Record<string, CellValue> = {};
     let bad = false;
     cellsRow.forEach((raw, c) => {
-      const col = SHEET_COLS[startCol + c];
+      const col = cols[startCol + c];
       if (!col) return;
       const res = parseCell(col, raw);
       if (!res.ok) { bad = true; plan.errors.push({ row: r + 1, col, error: res.error }); return; }
-      patch[col.key] = res.value;
+      if (col.free) free[col.key] = res.value;
+      else patch[col.key] = res.value;
     });
     if (bad) return;
     const existing = lines[target];
     if (existing) {
-      if (Object.keys(patch).length > 0) plan.updates.push({ lineId: existing.id, patch, row: r + 1 });
+      const full: LinePatch = Object.keys(free).length > 0 ? { ...patch, extra: free } : patch;
+      if (Object.keys(full).length > 0) plan.updates.push({ lineId: existing.id, patch: full, row: r + 1 });
       return;
     }
     // A new line needs its two required columns; a half-pasted row is named, not guessed.
@@ -143,6 +171,16 @@ export function planPaste(lines: BoqLineRow[], startRow: number, startCol: numbe
       const missing = typeof patch.sign_type !== "string" ? SHEET_COLS[0] : SHEET_COLS[2];
       plan.errors.push({ row: r + 1, col: missing, error: REQUIRED });
       return;
+    }
+    // pricing_boq_import has no place for these: say so, rather than drop them quietly.
+    const later: SheetKey[] = ["comply", "comply_note", "drawing_ref", "drawing_missing"];
+    for (const k of later) {
+      const v = patch[k];
+      if (v != null && v !== false) plan.errors.push({ row: r + 1, col: cols.find((c) => c.key === k) ?? SHEET_COLS[0], error: LATER });
+      delete patch[k];
+    }
+    for (const k of Object.keys(free)) {
+      if (free[k] != null) plan.errors.push({ row: r + 1, col: cols.find((c) => c.key === k) ?? SHEET_COLS[0], error: LATER });
     }
     plan.adds.push({ ...(patch as unknown as BoqImportLine) });
   });
