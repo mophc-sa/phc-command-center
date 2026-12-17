@@ -64,6 +64,7 @@ export const AGENT_ENTITY_ALLOWLIST: Record<AgentKey, readonly EntityType[]> = {
   mail_inbox_scan: ["info_mail"],
   rfq_pricer: ["boq_lines"],
   target_research: ["research_items"],
+  tender_reader: ["tender_read_chunks"],
 };
 
 export function isEntityAllowedForAgent(agent: AgentKey, entityType: string | null | undefined): boolean {
@@ -132,6 +133,8 @@ export const AGENT_ROLE_CHECK: Record<AgentKey, (roles: AppRole[]) => boolean> =
   // A person reads their own email into New Intake; ownership is checked per row in checkAccess.
   mail_request_read: (roles) => canCreateSalesRecords(roles),
   mail_inbox_scan: () => false, // service calls only, like info_mail_triage
+  // Pricers only; is_pricer and the run's owner are checked per chunk in checkAccess (nothing here for a supplier or a salesperson).
+  tender_reader: (roles) => roles.length > 0,
 };
 
 export function hasAgentRole(agent: AgentKey, roles: AppRole[]): boolean {

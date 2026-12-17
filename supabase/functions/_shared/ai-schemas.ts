@@ -54,6 +54,8 @@ export const AGENT_KEYS = [
   // 2026-12-16 Marie stage 2 — one email a person pasted into New Intake, read into the form.
   "mail_request_read",
   "mail_inbox_scan",
+  // 2026-12-18 tender-file reader — proposes BOQ lines and per-line facts from one chunk of a tender file; each line quotes the file.
+  "tender_reader",
 ] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
 
@@ -86,6 +88,8 @@ export const ENTITY_TYPES = [
   "boq_lines",
   // One fetched headline — target_research, service calls only.
   "research_items",
+  // One staged chunk of a tender file — tender_reader: one output per chunk, so chunks never supersede each other.
+  "tender_read_chunks",
 ] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
@@ -736,6 +740,48 @@ export const RfqPricerOutputSchema = z
   .strict();
 export type RfqPricerOutput = z.infer<typeof RfqPricerOutputSchema>;
 
+
+// tender_reader (2026-12-18) — one chunk of a tender file (a sheet's rows or a few PDF pages) read into
+// proposed BOQ lines. Every line carries a verbatim quote and every fact its own quote; the server then
+// checks the quotes against the staged text (tender-read.ts refineReaderOutput) and drops what it cannot
+// find. No money field exists here: a price in a tender is not a proposal.
+const TenderQuote = z.string().min(6).max(300);
+const TenderFact = <T extends z.ZodType>(value: T) => z.object({ value, quote: TenderQuote }).strict().nullable();
+export const TenderReaderOutputSchema = z
+  .object({
+    lines: z
+      .array(
+        z
+          .object({
+            sign_type: z.string().min(1).max(120),
+            description: z.string().max(500).nullable(),
+            quantity: z.number().gt(0).lt(1_000_000).nullable(),
+            unit: z.string().max(20).nullable(),
+            dimensions: z.string().max(120).nullable(),
+            material: z.string().max(120).nullable(),
+            location: z.string().max(120).nullable(),
+            finish: TenderFact(z.string().min(1).max(120)),
+            has_screen: TenderFact(z.boolean()),
+            drawing_ref: TenderFact(z.string().min(1).max(80)),
+            comply: z
+              .object({ value: z.boolean().nullable(), note: z.string().max(300).nullable(), quote: TenderQuote })
+              .strict()
+              .nullable(),
+            quote: TenderQuote,
+            source: z.string().max(40),
+            confidence: z.number().min(0).max(1),
+          })
+          .strict(),
+      )
+      .max(40),
+    drawings: z
+      .array(z.object({ ref: z.string().min(1).max(80), title: z.string().max(120).nullable(), quote: TenderQuote }).strict())
+      .max(60),
+    notes: z.array(z.string().min(1).max(200)).max(5),
+  })
+  .strict();
+export type TenderReaderOutput = z.infer<typeof TenderReaderOutputSchema>;
+
 // meeting_notes_draft (2026-11-19, Omar's image 27) — the salesperson's rough
 // notes from a meeting, organised for the meeting record. A draft the person
 // edits and saves; nothing is written by the orchestrator.
@@ -899,6 +945,7 @@ export const AGENT_OUTPUT_SCHEMAS = {
   meeting_notes_draft: MeetingNotesDraftOutputSchema,
   rfq_pricer: RfqPricerOutputSchema,
   target_research: TargetResearchOutputSchema,
+  tender_reader: TenderReaderOutputSchema,
 } as const satisfies Record<AgentKey, z.ZodType>;
 
 export const AGENT_OUTPUT_TYPES = {
@@ -928,6 +975,7 @@ export const AGENT_OUTPUT_TYPES = {
   target_research: "staged_classification",
   mail_request_read: "draft",
   mail_inbox_scan: "draft",
+  tender_reader: "staged_classification",
 } as const satisfies Record<AgentKey, OutputType>;
 
 // ---------------------------------------------------------------------------
