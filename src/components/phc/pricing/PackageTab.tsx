@@ -12,6 +12,7 @@ import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
 import { BoqImportDialog } from "@/components/phc/pricing/BoqImportDialog";
 import { BoqLineForm } from "@/components/phc/pricing/BoqLineForm";
 import { BoqSheet } from "@/components/phc/pricing/BoqSheet";
+import { TenderReaderPanel } from "@/components/phc/pricing/TenderReaderPanel";
 import { listRevisionBands } from "@/lib/price-book";
 import type { PricingTabProps } from "@/components/phc/pricing/types";
 
@@ -148,6 +149,8 @@ export function PackageTab({ file, rights, onChanged, goToSupplier }: PricingTab
       </Panel>
 
       <DocumentsPanel entity={{ type: "opportunity", id: file.opportunity_id }} title={pick(TEXT.files, lang)} />
+
+      <TenderReaderPanel file={file} rights={rights} onChanged={onChanged} />
 
       <Panel
         title={pick(TEXT.boq, lang)}

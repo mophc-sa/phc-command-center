@@ -35,6 +35,7 @@ import type { z } from "zod";
 import { readAll, salesFacts } from "./ai-facts.ts";
 import { opportunityValue } from "./opportunity-value.ts";
 import { resolveCanonicalStage } from "./stage-canonical.ts";
+import { type ReaderOutput, refineReaderOutput } from "./tender-read.ts";
 
 // Redacts a UUID for the trace's context_manifest (audit-safe summary only —
 // the real ID is still used in the actual prompt content sent to the
@@ -84,6 +85,8 @@ export type AgentDefinition = {
   allowProviderFallback: true; // uniform in this sprint — every agent degrades gracefully, none is exempt.
   /** The only agents a service call (no person) may run. See the orchestrator's service caller. */
   serviceCallable?: true;
+  /** Runs on the schema-valid output, before the guardrail scan and the store: may drop or null what the record's own text does not support. */
+  refineOutput?: (svc: SupabaseClient, entityType: EntityType, entityId: string, output: Record<string, unknown>) => Promise<Record<string, unknown>>;
 };
 
 // Generic ownership check shared by every agent whose entity type has an
@@ -1885,6 +1888,77 @@ export async function loadRfqPricerContext(
 }
 
 // ---------------------------------------------------------------------------
+// tender_reader — one staged chunk of a tender file (tender_read_chunks). The text was staged by the
+// pricer who started the run; the model sees only that text and the file's name, never a price, a
+// client record or another deal. refineOutput then holds every line and fact to the staged text.
+// ---------------------------------------------------------------------------
+
+const TENDER_CONTEXT_BUDGET = 11_500; // under MAX_CONTEXT_CHARS (12 000): JSON escapes and the field names count
+
+async function checkTenderChunkAccess(
+  svc: SupabaseClient,
+  _entityType: EntityType,
+  entityId: string,
+  userId: string,
+): Promise<AgentAccessResult> {
+  // is_pricer + the run is this user's + the reader is not switched off: one SQL answer, tested in pgTAP.
+  const { data } = await svc.rpc("tender_read_chunk_access", { _user_id: userId, _chunk_id: entityId });
+  return data === true
+    ? { ok: true }
+    : { ok: false, code: "AI_RECORD_ACCESS_DENIED", message: "Only the pricer who started this reading may run it." };
+}
+
+type TenderChunkRow = { id: string; locator: string; text: string; document_id: string; status: string; det_lines: unknown; run_id: string };
+
+async function readTenderChunk(svc: SupabaseClient, entityId: string): Promise<{ chunk: TenderChunkRow; file: { name: string; kind: string } } | null> {
+  const { data: chunk } = await svc.from("tender_read_chunks")
+    .select("id, run_id, document_id, locator, text, status, det_lines").eq("id", entityId).maybeSingle().throwOnError();
+  if (!chunk) return null;
+  const c = chunk as TenderChunkRow;
+  const { data: run } = await svc.from("tender_read_runs").select("files").eq("id", c.run_id).maybeSingle().throwOnError();
+  const files = Array.isArray((run as { files?: unknown } | null)?.files) ? ((run as { files: unknown[] }).files) : [];
+  const f = files.find((x) => isPlainRecord(x) && x.document_id === c.document_id);
+  return { chunk: c, file: { name: isPlainRecord(f) ? String(f.name ?? "") : "", kind: isPlainRecord(f) ? String(f.kind ?? "other") : "other" } };
+}
+
+export async function loadTenderReaderContext(
+  svc: SupabaseClient,
+  _entityType: EntityType,
+  entityId: string,
+): Promise<AgentContextResult> {
+  const got = await readTenderChunk(svc, entityId);
+  if (!got) return { ok: false, code: "AI_INPUT_INVALID", message: "Chunk not found." };
+  const { chunk, file } = got;
+  if (chunk.det_lines != null) return { ok: false, code: "AI_INPUT_INVALID", message: "This chunk is read without the model." };
+  const build = (text: string) => JSON.stringify({ file: { name: file.name.slice(0, 160), kind_hint: file.kind }, locator: chunk.locator, text });
+  let text = chunk.text;
+  let contextText = build(text);
+  // Escapes can push a full chunk over the budget: trim the tail (the refiner only trusts the staged text, so a quote from the trimmed part is dropped, never invented).
+  while (contextText.length > TENDER_CONTEXT_BUDGET && text.length > 500) {
+    text = text.slice(0, Math.floor(text.length * 0.9));
+    contextText = build(text);
+  }
+  const manifest: ContextManifest = {
+    fields_loaded: ["tender_read_chunks.text", "tender_read_chunks.locator", "tender_read_runs.files.name", "tender_read_runs.files.kind"],
+    record_counts: { tender_read_chunks: 1 },
+    source_entity_types: ["tender_read_chunks"],
+    redacted_identifiers: { chunk_id: redactId(entityId) },
+  };
+  return { ok: true, contextText, manifest, recordCount: 1 };
+}
+
+async function refineTenderOutput(
+  svc: SupabaseClient,
+  _entityType: EntityType,
+  entityId: string,
+  output: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const got = await readTenderChunk(svc, entityId);
+  if (!got) throw new Error("chunk vanished");
+  return refineReaderOutput(output as unknown as ReaderOutput, got.chunk.text) as unknown as Record<string, unknown>;
+}
+
+// ---------------------------------------------------------------------------
 // Registry
 // ---------------------------------------------------------------------------
 
@@ -2228,5 +2302,18 @@ export const AGENT_REGISTRY: Record<AgentKey, AgentDefinition> = {
     // 5 lines + up to 5 comparables each, the comparables being one-line excerpts.
     maxContextRecords: RFQ_PRICER_CHUNK * 6,
     allowProviderFallback: true,
+  },
+  tender_reader: {
+    key: "tender_reader",
+    allowedEntityTypes: AGENT_ENTITY_ALLOWLIST.tender_reader,
+    hasRole: AGENT_ROLE_CHECK.tender_reader,
+    checkAccess: checkTenderChunkAccess,
+    loadContext: (svc, entityType, entityId) => loadTenderReaderContext(svc, entityType, entityId),
+    buildPrompt: AGENT_PROMPT_BUILDERS.tender_reader,
+    outputSchema: AGENT_OUTPUT_SCHEMAS.tender_reader,
+    outputType: AGENT_OUTPUT_TYPES.tender_reader,
+    maxContextRecords: 1,
+    allowProviderFallback: true,
+    refineOutput: refineTenderOutput,
   },
 } satisfies Record<AgentKey, AgentDefinition>;

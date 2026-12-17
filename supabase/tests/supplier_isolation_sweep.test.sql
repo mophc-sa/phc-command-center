@@ -4,7 +4,7 @@
 -- Test user UUIDs use the 8f prefix.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(26);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -283,6 +283,13 @@ select is((select array_agg(f.fn::text || '=' || f.verdict order by f.fn::text) 
         'has_any_role(uuid,app_role[])=answered','historical_collision_class(uuid)=refused','historical_quote_number(uuid)=refused',
         'is_active_user(uuid)=answered','pricing_my_rights()=answered'],
   'Known answers come back (pure helper, own rights, staff id, revision id, seeded SLA, enum array); the archive helpers refuse');
+-- The AI tender-file reader (2026-12-18): its functions are pricer-only; a supplier is refused by every one of them,
+-- and its tables (runs, chunks, proposals, the mode) are already in the table sweep above (nothing readable).
+select is((select coalesce(array_agg(fn::text || '=' || verdict order by fn::text), '{}') from sw_fn
+            where fn::text ~ '^(public\.)?(tender_read|tender_reader|tender_proposals)' and verdict <> 'refused'),
+  array[]::text[], 'A supplier is refused by every tender-reader function (42501)');
+select cmp_ok((select count(*)::int from sw_fn where fn::text ~ '^(public\.)?(tender_read|tender_reader|tender_proposals)'), '>=', 8,
+  'The sweep reached the tender-reader functions (a missing migration would leave none)');
 -- Floor: the 10 pure helpers, pricing_my_rights and current_sla_days return in every non-null round (12 x 2N),
 -- and every refused-empty boolean helper returns in every round; a broken builder (every call raising) falls far below.
 select cmp_ok((select n from sw_cov where what = 'calls returned'), '>=',

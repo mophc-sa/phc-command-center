@@ -473,6 +473,7 @@ async function handleRequest(req: Request): Promise<Response> {
   // Research has its own daily bucket, so it can never starve info@ triage.
   const usageKind = caller.service
     ? (request.agent === "target_research" ? "research" : request.agent === "mail_inbox_scan" ? "inbox_scan" : "mailbox")
+    : request.agent === "tender_reader" ? "tender_read" // its own daily bucket: a big tender must not starve the interactive agents
     : entityType === "import_batches" || entityType === "import_rows" ? "import" : "interactive";
   const { data: reserved, error: usageError } = await svc.rpc("reserve_ai_usage", { _user: caller.userId, _kind: usageKind });
   if (usageError || !reserved) return await fail("AI_USAGE_LIMIT", "AI usage could not be reserved or the daily limit was reached.", 429);
@@ -502,7 +503,17 @@ async function handleRequest(req: Request): Promise<Response> {
       issueCount: validation.error.issues.length,
     });
   }
-  const structuredOutput = validation.data as Record<string, unknown>;
+  let structuredOutput = validation.data as Record<string, unknown>;
+  if (agentDef.refineOutput) {
+    try {
+      structuredOutput = await agentDef.refineOutput(svc, entityType, entityId, structuredOutput);
+    } catch {
+      return await fail("AI_CONTEXT_READ_FAILED", "The output could not be checked against its source.", 503, {
+        provider: config.provider,
+        model: config.model,
+      });
+    }
+  }
 
   if (request.agent === "sales_report_insights") {
     const facts = JSON.parse(contextResult.contextText);
