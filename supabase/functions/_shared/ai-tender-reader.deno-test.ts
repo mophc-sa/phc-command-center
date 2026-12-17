@@ -44,7 +44,7 @@ Deno.test("a full chunk of escape-heavy text stays under the context budget", as
   assert(r.contextText.length <= MAX_CONTEXT_CHARS);
 });
 
-Deno.test("refineOutput drops a line whose quote is not in the staged text and nulls an unverified quantity", async () => {
+Deno.test("refineOutput drops a line whose quote is not in the staged text", async () => {
   const text = "Wayfinding totem 2400 mm, 4 No., double sided";
   const out = {
     lines: [
