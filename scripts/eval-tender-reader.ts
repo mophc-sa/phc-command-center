@@ -52,11 +52,16 @@ export function evaluateCase(c: Case): CaseResult {
     res.fields.line.tp++;
     if (g.quantity === w.quantity) res.fields.quantity.tp++;
     else { res.fields.quantity.fn++; if (g.quantity != null) res.fields.quantity.fp++; res.failures.push(`quantity of ${w.sign_type}: ${g.quantity}`); }
-    if (w.unit) normKey(g.unit ?? "") === normKey(w.unit) ? res.fields.unit.tp++ : (res.fields.unit.fn++, res.failures.push(`unit of ${w.sign_type}`));
+    if (w.unit) {
+      if (normKey(g.unit ?? "") === normKey(w.unit)) res.fields.unit.tp++;
+      else { res.fields.unit.fn++; res.failures.push(`unit of ${w.sign_type}`); }
+    }
     const gotScreen = g.has_screen?.value === true;
-    if (w.has_screen) gotScreen ? res.fields.has_screen.tp++ : res.fields.has_screen.fn++; else if (gotScreen) res.fields.has_screen.fp++;
+    if (w.has_screen) res.fields.has_screen[gotScreen ? "tp" : "fn"]++;
+    else if (gotScreen) res.fields.has_screen.fp++;
     const gotFinish = g.finish != null;
-    if (w.finish) gotFinish && normKey(g.finish!.quote).includes(normKey(w.finish)) ? res.fields.finish.tp++ : res.fields.finish.fn++; else if (gotFinish) res.fields.finish.fp++;
+    if (w.finish) res.fields.finish[g.finish && normKey(g.finish.quote).includes(normKey(w.finish)) ? "tp" : "fn"]++;
+    else if (gotFinish) res.fields.finish.fp++;
   }
   for (const [k, g] of have) if (!want.has(k)) { res.fields.line.fp++; res.failures.push(`unexpected line ${g.sign_type} x${g.quantity}`); }
 
@@ -64,13 +69,15 @@ export function evaluateCase(c: Case): CaseResult {
     res.kindsTotal++;
     const f = r.files.find((x) => x.name === name);
     const statusOk = !c.expected.statuses?.[name] || f?.status === c.expected.statuses[name];
-    f?.kind === kind && statusOk ? res.kindsOk++ : res.failures.push(`file ${name}: ${f?.kind}/${f?.status}`);
+    if (f?.kind === kind && statusOk) res.kindsOk++;
+    else res.failures.push(`file ${name}: ${f?.kind}/${f?.status}`);
   }
   if (c.expected.drawings) {
     const keys = r.files.filter((f) => f.kind === "drawing").flatMap((f) => [normKey(f.name), normKey(f.title_text ?? "")]);
     for (const [ref, st] of Object.entries(c.expected.drawings)) {
       res.drawingsTotal++;
-      refs.includes(ref) && drawingStatus(ref, keys) === st ? res.drawingsOk++ : res.failures.push(`drawing ${ref}: ${drawingStatus(ref, keys)}`);
+      if (refs.includes(ref) && drawingStatus(ref, keys) === st) res.drawingsOk++;
+      else res.failures.push(`drawing ${ref}: ${drawingStatus(ref, keys)}`);
     }
   }
   return res;
