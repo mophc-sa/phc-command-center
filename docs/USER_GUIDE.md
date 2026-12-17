@@ -887,6 +887,14 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
    - **Return to the GM:** with a reason. Kalas gets a notification, the reason stays on the file (not in the notification), and he builds and proposes again.
    - **Return lines to the supplier:** the same as on Cost review; it also returns Kalas's price.
    - Zayed cannot approve a price he set the figures of; only finance approves.
+5b. **Automatic price (the express lane)** *(2026-12-17, estimation and finance; not live until the migration is deployed)*
+   - **For a new file only.** On the Package tab, once the BOQ is checked (the three ticks) and has lines, a pricer sees **Price automatically**. It freezes the BOQ and the system prices every line it has evidence for from the 2025-2026 price book: no supplier round, no Kalas step. The file goes straight to Zayed's review screen (the Approval tab). Nothing is sent to anyone.
+   - **One review screen.** Each line shows how many past tenders stand behind it and their cost band, the unit cost, who set it (*System* or *Typed*) and the selling price (from what we sold similar lines for, or the cost plus the default margin). The totals, the margin, the margin floor and the automatic-price limit are above the lines. The screen says in words how reliable this is: **only about 18% of lines land within 15% of the middle of the band, and 52% inside the band at all**. It is a proposal, not a final price: check the lines that matter.
+   - **A line with no evidence** (about one in four) shows *No evidence in the book: type the cost*. Type its unit cost in SAR in the box; the line becomes *Typed* and your own figure. **The file cannot be approved until every line has a cost.**
+   - **Approve the price** (Zayed, finance): the system is the author of the figure and you are its approver. It goes to the quotation exactly as shown; the BD manager and the rep are told, and the BD or sales manager issues the quotation as usual. If the margin is below the floor you must write why. If the price changed since you opened the screen (a cost typed by someone else, a rate edited), approval is refused: look again. Suggested extras must be accepted or dismissed first.
+   - **Nobody types the price itself.** The figure is built by the system from the line costs, as the figure-setter under its own name; Zayed is its approver, never its author. If anyone (Zayed included) changes the price's figure by hand it stops being the system's, and Zayed can then no longer approve it. The costs Zayed types line by line are different: they stay visible per line (*Typed*) and the audit entry of the approval counts them.
+   - **Leave the automatic lane** (a pricer, with a reason): the system's costs are removed and the file goes back to the frozen BOQ for the normal supplier round. If the BOQ changes after the build, the file returns to package review by itself and the build is removed.
+   - **Limit:** a file whose selling total is above the limit (SAR 300,000 until the GM changes it in `/pricing/settings`) cannot be approved here; use the normal path.
 6. **Quotations.** *(2026-11-09)*
    - Every quotation issued from the file: Rev 0 first, then Rev 1, 2… Each shows its status (ready to send, sent, replaced), the amount with and without VAT, and its validity, with *Open / print*.
    - **Client changes (Zayed):** when the client changes quantities after a quotation, press *Client changes* and say what changed. A new copy of the BOQ opens at Package: edit it, freeze it and send it to the supplier again. The client's current quotation stays valid until the next one replaces it. A discount without quantity changes goes through BAFO on the deal page.
@@ -903,7 +911,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 - Only Kalas (or his delegate) sets a line's margin or selling price. Kalas or finance changes the default margin and the margin floor.
 - In a pricing file a price reaches review only through Propose, and its figure changes only through Build and Propose (nobody types it on the price itself).
 - A pricing file never replaces the deal's own BOQ revision: entering lines in a file with no revision starts a BOQ of the file's own, beginning from the deal's current lines.
-- Zayed cannot approve a price whose figures he set.
+- Zayed cannot approve a price whose figures he set. In the automatic lane the system sets the figure (recorded as the *express pricer*, not as Zayed or Kalas) and Zayed approves it; a figure changed by hand stops being the system's.
 - The cost behind a price under review cannot change.
 - One supplier per file in this release.
 - A quotation from a pricing file carries exactly the price Zayed approved; its lines add up to it. It is approved when it is issued: no second GM signature (the GM set the price). Only the BD or sales manager issues it and marks it sent.
@@ -1402,6 +1410,15 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - **Private emails are skipped.** Files are copied only when you press **Create request**, not before.
 - **Nothing reaches pricing by itself:** you open it, check the fields and save; a reviewer approval still applies as for any intake.
 - Needs migration `20261216130000` and the `ai-orchestrator`, `sales-os-api` and `outlook-sync` deploys.
+
+### Automatic price, the express lane (2026-12-17)
+
+- **It is a proposal built on weak evidence.** On 2026 lines measured against 2025 and earlier, about 18% land within ±15% of the band's middle and 52% inside the band. Roughly one line in four has no evidence and needs its cost typed by hand; in a file full of such lines most of the price is the reviewer's own number.
+- **New files only.** A file that already has a price (a client round, a variation) uses the normal path. A file above the limit (SAR 300,000 selling, set by Mo; the GM can change it) also does.
+- **The approver may type costs.** Zayed types the missing costs and approves. The system records each line's source and who typed it, and the approval's audit entry counts lines from the book versus lines he typed, but nothing stops him from typing every cost.
+- **The learning loop sees only typed lines.** Lines the system priced and nobody changed are not recorded as decisions (so the book does not learn from its own guesses); the *How good is the band?* scoreboard therefore leans toward the lines people disagreed with. A live override-rate view is not built.
+- **No supplier price behind it.** The cost is the middle of the band of similar past lines; it is not a supplier's quote and is never sent to one.
+- **Not tested on real files:** production has no BOQ lines yet. Needs migration `20261217110000`, and `bun run gen:types` afterwards.
 
 ### BOQ sheet, file viewer and the system estimate (2026-12-17)
 
@@ -2158,4 +2175,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
   keep (the list shows each one's deals and contacts). Everything moves to it and the copy is archived.
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
-<!-- last reviewed 2026-12-17 · BOQ as a sheet, open files in the system, internal system estimate (branch feat/pricing-sheet) · previous: inbox suggestions, 3867937 -->
+<!-- last reviewed 2026-12-17 · pricing express lane: automatic price from the price book, one review screen (branch claude/pricing-express-lane-497b92, on main b493234) · previous: BOQ as a sheet, b493234 -->

@@ -453,7 +453,7 @@ export const setInstallationRate = (r: RateInput) =>
 
 export type LogisticsRateKey =
   | "container_rate" | "customs_pct" | "clearing_fee" | "delivery_jeddah" | "delivery_riyadh"
-  | "install_fallback_pct" | "default_margin_pct";
+  | "install_fallback_pct" | "default_margin_pct" | "express_max_file_value_sar";
 export type LogisticsRateRow = { key: LogisticsRateKey; value: number; currency: string; note: string | null; effective_from: string; updated_at: string };
 export const listLogisticsRates = () =>
   rows<LogisticsRateRow>(db.from("logistics_rates").select("key, value, currency, note, effective_from, updated_at").order("key"));
@@ -482,7 +482,9 @@ export const setMarginFloor = (pct: number, rationale: string) =>
 
 // ---- Entry on behalf of the supplier (Task 14) ---------------------------------
 
-export const listVendors = () => rows<{ id: string; name: string }>(db.from("vendors").select("id, name").order("name"));
+/** The express lane's system vendor is not a supplier anyone can send to or enter prices for. */
+const SYSTEM_VENDOR_ID = "00000000-0000-4000-8000-00000e2ee551";
+export const listVendors = () => rows<{ id: string; name: string }>(db.from("vendors").select("id, name").neq("id", SYSTEM_VENDOR_ID).order("name"));
 
 export type SupplierPriceInput = {
   boq_line_id: string;
@@ -709,3 +711,43 @@ export const getQuoteDeal = (opportunityId: string) =>
 
 /** Lines of the file's current BOQ revision whose supplier quote needs attention (rules in SQL; no prices). */
 export const checkQuote = (fileId: string) => call<QuoteIssueRow[]>("pricing_quote_check", { _file_id: fileId });
+
+
+// ---- Express lane (20261217110000) ---------------------------------------------
+// A NEW file priced by the system from the price book; the approver reviews it
+// on one screen. Authorization and every guard are in SQL; these only call it.
+
+/** 'express' while the file is in the lane; 'normal' otherwise (and for a reader who cannot see the file). */
+export const getFileLane = async (fileId: string): Promise<"normal" | "express"> =>
+  (await one<{ lane: "normal" | "express" }>(db.from("pricing_files").select("lane").eq("id", fileId).maybeSingle()))?.lane ?? "normal";
+
+export const expressStart = (fileId: string, status: "verified" | "partially_verified" = "verified") =>
+  call("pricing_express_start", { _file_id: fileId, _status: status });
+/** Types a line's unit cost in SAR (a line the book had no evidence for, or a correction). The line becomes the typist's own figure. */
+export const expressSetCost = (fileId: string, boqLineId: string, unitCost: number) =>
+  call("pricing_express_set_cost", { _file_id: fileId, _boq_line_id: boqLineId, _unit_cost: unitCost });
+export const expressLeave = (fileId: string, reason: string) => call("pricing_express_leave", { _file_id: fileId, _reason: reason });
+/** expectedTotal and expectedCost are what the approver saw; the server refuses the approval if either moved. */
+export const expressApprove = (fileId: string, expectedTotal: number, expectedCost: number, justification?: string) =>
+  call("pricing_express_approve", { _file_id: fileId, _expected_total: expectedTotal, _expected_cost: expectedCost, _justification: justification ?? null });
+
+export type ExpressLineRow = {
+  boq_line_id: string;
+  /** agent_prefill = the system's cost; human = typed by a person; null = no evidence and no cost yet. */
+  price_source: "agent_prefill" | "human" | null;
+  unit_cost_sar: number | null;
+  family: string | null;
+  tenders: number;
+  newest_year: number | null;
+  cost_low_sar: number | null;
+  cost_mid_sar: number | null;
+  cost_high_sar: number | null;
+  selling_tenders: number;
+  selling_mid_sar: number | null;
+  selling_from_book: boolean;
+  typed_at: string | null;
+};
+const EXPRESS_LINE_COLUMNS =
+  "boq_line_id, price_source, unit_cost_sar, family, tenders, newest_year, cost_low_sar, cost_mid_sar, cost_high_sar, selling_tenders, selling_mid_sar, selling_from_book, typed_at";
+export const listExpressLines = (fileId: string) =>
+  rows<ExpressLineRow>(db.from("pricing_express_lines").select(EXPRESS_LINE_COLUMNS).eq("file_id", fileId));

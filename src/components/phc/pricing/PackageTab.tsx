@@ -6,8 +6,8 @@ import { Panel } from "@/components/phc/Panel";
 import { DocumentsPanel } from "@/components/phc/DocumentsPanel";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { useI18n } from "@/lib/i18n";
-import { answerNeedsInfo, askNeedsInfo, attachRevision, freezeBoq, listBoqLines, listDealRevisions } from "@/lib/pricing-actions";
-import { canAnswerNeedsInfo, canEditPackage } from "@/lib/pricing-access";
+import { answerNeedsInfo, askNeedsInfo, attachRevision, expressStart, freezeBoq, listBoqLines, listDealRevisions } from "@/lib/pricing-actions";
+import { canAnswerNeedsInfo, canEditPackage, canStartExpress } from "@/lib/pricing-access";
 import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
 import { BoqImportDialog } from "@/components/phc/pricing/BoqImportDialog";
 import { BoqLineForm } from "@/components/phc/pricing/BoqLineForm";
@@ -57,6 +57,12 @@ const TEXT = {
   frozenNote: { en: "This revision is frozen. Adding a typed line opens a new revision that carries the earlier lines forward. Importing a spreadsheet opens a new revision with ONLY the imported lines: the frozen lines are not carried over. Selling prices are not carried over either.", ar: "هذا الإصدار مجمّد. إضافة بند يدوي تفتح إصداراً جديداً يحمل البنود السابقة. أما استيراد جدول فيفتح إصداراً جديداً يحوي البنود المستوردة فقط: البنود المجمّدة لا تُنقل. ولا تُنقل أسعار البيع أيضاً." },
   freezeNeedsChecks: { en: "Tick the three checks to freeze.", ar: "علّم البنود الثلاثة للتجميد." },
   done: { en: "Saved", ar: "تم الحفظ" },
+  auto: { en: "Price automatically", ar: "سعّر تلقائياً" },
+  autoTitle: { en: "Price this file automatically", ar: "تسعير هذا الملف تلقائياً" },
+  autoDesc: {
+    en: "The BOQ is frozen and the system prices every line it has evidence for from the 2025-2026 price book, with no supplier round. You then review it on one screen and approve. Lines with no evidence need their cost typed. Nothing is sent to anyone.",
+    ar: "تُجمَّد الكميات ويسعّر النظام كل بند له دليل من سجل أسعار 2025-2026 دون دورة مورد. ثم تراجعه في شاشة واحدة وتعتمده. البنود بلا دليل تحتاج إدخال تكلفتها. لا يُرسل شيء لأحد.",
+  },
 } satisfies Record<string, Bi>;
 
 const FIELD =
@@ -88,6 +94,7 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
   const [askOpen, setAskOpen] = useState(false);
   const [answerOpen, setAnswerOpen] = useState(false);
   const [freezeOpen, setFreezeOpen] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
   const allChecked = checks.drawings && checks.location && checks.files;
   const lineCount = lines.data?.length ?? 0;
 
@@ -168,6 +175,9 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => setAskOpen(true)}>{pick(TEXT.ask, lang)}</Button>
           <Button disabled={!allChecked || lineCount === 0} onClick={() => setFreezeOpen(true)}>{pick(TEXT.freeze, lang)}</Button>
+          {canStartExpress(file.state, rights) ? (
+            <Button variant="outline" disabled={!allChecked || lineCount === 0} onClick={() => setAutoOpen(true)}>{pick(TEXT.auto, lang)}</Button>
+          ) : null}
           {!allChecked ? <span className="text-sm text-muted-foreground">{pick(TEXT.freezeNeedsChecks, lang)}</span> : null}
         </div>
       ) : null}
@@ -205,6 +215,31 @@ export function PackageTab({ file, rights, onChanged }: PricingTabProps) {
         onSubmit={async (v) => {
           try {
             await answerNeedsInfo(file.file_id, v.answer);
+            onChanged();
+          } catch (e) {
+            throw asError(e, lang);
+          }
+        }}
+      />
+      <ActionDialog
+        open={autoOpen}
+        onOpenChange={setAutoOpen}
+        title={pick(TEXT.autoTitle, lang)}
+        description={pick(TEXT.autoDesc, lang)}
+        fields={[
+          {
+            key: "status", type: "select", label: pick(TEXT.status, lang), required: true, defaultValue: "verified",
+            options: [
+              { value: "verified", label: pick(TEXT.verified, lang) },
+              { value: "partially_verified", label: pick(TEXT.partial, lang) },
+            ],
+          },
+        ]}
+        submitLabel={pick(TEXT.auto, lang)}
+        recordId={file.file_id}
+        onSubmit={async (v) => {
+          try {
+            await expressStart(file.file_id, v.status as "verified" | "partially_verified");
             onChanged();
           } catch (e) {
             throw asError(e, lang);
