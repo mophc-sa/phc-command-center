@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-17 — Released: BOQ sheet, file viewer, internal estimate column (production)
+
+#474 is live: migration `20261217100000`, frontend `61b9018b-4c2e-47c6-b806-d699c59d4f28` (previous `d4950026-6cf4-4354-8777-34dd4f8d6010`). Details in CHANGELOG. The entry below that says "not deployed" is history. Open: PR #475 (tender express lane, built by the `pricing-express` session) awaits Mo's decision on the SAR 500,000 cap and its own release approval; it must merge `main` first.
+
 ## 2026-12-17 — Pricing express lane (branch `claude/pricing-express-lane-497b92`, migration `20261217110000`, not deployed, PR against main)
 
 Mo's decision of 2026-12-17: every NEW pricing file may be priced by the system from the 2025-2026 price book and approved by Zayed alone (no supplier round, no Kalas step). Design `docs/superpowers/specs/2026-12-17-pricing-express-lane-design.md`; decision lines in DECISIONS. **Figure-setter:** the system (`internal_prices.figure_set_agent = 'express_pricer'`, `figure_set_by` NULL), stamped only under a flag raised inside `pricing_express_approve`; a human change of the figure clears it, so Zayed still cannot approve a price he typed. **Cap** `express_max_file_value_sar` = SAR 300,000, set by Mo on 2026-12-17. Lines with no evidence need Zayed's typed cost (`pricing_express_set_cost`; per-line source in `pricing_express_lines`). Approval is one transaction and refuses a moved price. Decision capture skips system-priced lines (no self-confirming book). pgTAP `pricing_express_lane` 71/71; whole pricing/price_book/sweep set green with the migration (sweep's pinned state-map count edited 15 → 18). Builds on #474 (BOQ sheet), already in main. **Not done:** browser test of `ExpressReview` and the Package button; real-file dry run; override-rate view; `db push`, `bun run gen:types` and frontend deploy (all need Mo).
