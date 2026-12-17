@@ -10,10 +10,10 @@ import { QueryFailure } from "@/components/phc/QueryFailure";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { useI18n, formatNumber } from "@/lib/i18n";
 import {
-  buildPrice, countOpenSuggestions, getPriceSummary, getSellingTotals, listSellingGrid, proposePrice, setLineChoice, suggestExtras,
+  buildPrice, countOpenSuggestions, getFileLane, getPriceSummary, getSellingTotals, listSellingGrid, proposePrice, setLineChoice, suggestExtras,
   type GridRow, type LineChoice, type TotalsRow,
 } from "@/lib/pricing-actions";
-import { canEditSelling, canSuggestExtras } from "@/lib/pricing-access";
+import { canEditSelling, canSuggestExtras, canTypeSellingPrice } from "@/lib/pricing-access";
 import { buildProposePayload, buildVisible, canBuild as canBuildNow, canPropose as canProposeNow } from "@/lib/pricing-propose";
 import { parseDraft, draftText, type DraftRules } from "@/lib/pricing-input";
 import { dbMessage, draftError, pick, type Bi } from "@/lib/pricing-text";
@@ -89,6 +89,7 @@ const TEXT = {
   byMargin: { en: "Line margin", ar: "هامش البند" },
   byDefault: { en: "Default margin", ar: "الهامش الافتراضي" },
   marginSwitch: { en: "Typing a margin replaces the typed price on this line.", ar: "كتابة هامش تحل محل السعر اليدوي في هذا البند." },
+  financeNote: { en: "Finance sets margins, not below the floor. A typed price and building the price stay with the GM.", ar: "تضع المالية الهوامش دون الحد الأدنى. السعر اليدوي وبناء السعر للمدير العام." },
   priceSwitch: { en: "Typing a price replaces the margin on this line.", ar: "كتابة سعر تحل محل الهامش في هذا البند." },
   pricerNote: { en: "Only the GM sets margins and selling prices. You set the cost choices: screen price, install type, logistics and extras.", ar: "الهوامش وأسعار البيع يضعها المدير العام فقط. أنت تضبط اختيارات التكلفة: سعر الشاشة ونوع التركيب والشحن والبنود الإضافية." },
 } satisfies Record<string, Bi>;
@@ -188,7 +189,9 @@ export function SellingPriceTab(props: PricingTabProps) {
     enabled: costOk && (suggestStatus === "done" || suggestStatus === "na"),
   });
 
-  const sellingEditable = canEditSelling(file.state, rights);
+  const lane = useQuery({ queryKey: ["pricing-lane", file.file_id], queryFn: () => getFileLane(file.file_id) });
+  const sellingEditable = canEditSelling(file.state, rights, lane.data === "express");
+  const priceEditable = canTypeSellingPrice(file.state, rights);
   const canBuild = buildVisible({ isGm: rights.is_gm, canReadCost: rights.can_read_cost, state: file.state });
   const [snapshot, setSnapshot] = useState<TotalsRow | null>(null);
   const [inputsPending, setInputsPending] = useState(false);
@@ -298,7 +301,11 @@ export function SellingPriceTab(props: PricingTabProps) {
       <ExtrasPanel {...props} />
 
       <Panel title={pick(TEXT.lines, lang)} subtitle={pick(TEXT.linesSub, lang)}>
-        {sellingEditable ? <p className="mb-2 text-xs text-muted-foreground">{pick(TEXT.marginSwitch, lang)} {pick(TEXT.priceSwitch, lang)}</p> : null}
+        {sellingEditable ? (
+          <p className="mb-2 text-xs text-muted-foreground">
+            {pick(TEXT.marginSwitch, lang)} {priceEditable ? pick(TEXT.priceSwitch, lang) : pick(TEXT.financeNote, lang)}
+          </p>
+        ) : null}
         <Table>
           <TableHeader>
             <TableRow>
@@ -338,7 +345,7 @@ export function SellingPriceTab(props: PricingTabProps) {
                     label={`${pick(TEXT.marginIn, lang)}: ${g.sign_type}`}
                     title={pick(TEXT.marginSwitch, lang)}
                     placeholder={g.default_margin_pct == null ? "" : String(g.default_margin_pct)}
-                    disabled={!sellingEditable || busy}
+                    disabled={!sellingEditable || busy || (!rights.is_gm && g.typed_selling_price != null)}
                     onCommit={(next) => void choose(g, { margin_pct: next })}
                   />
                 </TableCell>
@@ -349,7 +356,7 @@ export function SellingPriceTab(props: PricingTabProps) {
                     id={`s-${g.boq_line_id}`} onUnsaved={onUnsaved}
                     label={`${pick(TEXT.typed, lang)}: ${g.sign_type}`}
                     title={pick(TEXT.priceSwitch, lang)}
-                    disabled={!sellingEditable || busy}
+                    disabled={!priceEditable || busy}
                     onCommit={(next) => void choose(g, { selling_price: next })}
                   />
                 </TableCell>

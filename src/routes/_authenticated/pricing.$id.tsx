@@ -87,7 +87,8 @@ function PricingFilePage() {
   const express = lane.data === "express" && f.state === "selling_build" && tabs.includes("approval");
   const current: PricingTab = tab && tabs.includes(tab) ? tab : express ? "approval" : defaultTab(f.state, r);
   const goToCost = tabs.includes("cost") ? () => void navigate({ search: { tab: "cost" as PricingTab } }) : undefined;
-  const props = { file: f, rights: r, onChanged, goToCost };
+  const goToSupplier = () => void navigate({ search: { tab: "supplier" as PricingTab } });
+  const props = { file: f, rights: r, onChanged, goToCost, goToSupplier };
 
   async function start() {
     try {

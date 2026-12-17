@@ -166,10 +166,10 @@ select set_config('request.jwt.claims','{"sub":"6c000000-0000-0000-0000-00000000
 select is((public.pricing_file_set_inputs('6c600001-0000-0000-0000-000000000001','{"containers":2,"delivery":"riyadh","clearing":true}'))->>'delivery',
   'riyadh', 'Zayed sets the logistics inputs once the BOQ is frozen');
 select throws_ok($$select public.pricing_file_set_inputs('6c600001-0000-0000-0000-000000000001','{"default_margin_pct":20}')$$,
-  '42501', null, 'Zayed cannot set the file''s margin (a selling input: the GM''s)');
+  'P0001', null, 'Zayed may set the file''s margin since 2026-12-17, but only in the selling build (pricing_selling_grid covers the floor)');
 select set_config('request.jwt.claims','{"sub":"6c000000-0000-0000-0000-000000000007","role":"authenticated","aal":"aal2"}',true);
 select throws_ok($$select public.pricing_file_set_inputs('6c600001-0000-0000-0000-000000000001','{"default_margin_pct":20}')$$,
-  '42501', null, 'Finance alone cannot set the file''s margin either');
+  'P0001', null, 'Finance alone is held to the same state: the margin is set in the selling build');
 select set_config('request.jwt.claims','{"sub":"6c000000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}',true);
 select throws_ok($$select public.pricing_file_set_inputs('6c600001-0000-0000-0000-000000000001','{"containers":"two"}')$$,
   '23514', null, 'A wrong type is refused');

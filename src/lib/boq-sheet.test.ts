@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { SHEET_COLS, cellText, parseCell, parsePaste, planPaste } from "./boq-sheet";
+import { SHEET_COLS, cellPatch, cellText, parseCell, parsePaste, planPaste, sheetCols } from "./boq-sheet";
 import type { BoqLineRow } from "./pricing-actions";
 
 const col = (k: string) => SHEET_COLS.find((c) => c.key === k)!;
 const line = (id: string, over: Partial<BoqLineRow> = {}): BoqLineRow => ({
   id, revision_id: "r", line_number: 1, sign_type: "Wall A", description: null, dimensions: null, material: null, location: null,
   quantity: 2, unit: null, install_type: null, width_mm: null, height_mm: null, weight_kg: null, mount_height_m: null,
-  has_screen: false, needs_floor_cut: false, ...over,
+  has_screen: false, needs_floor_cut: false, finish: null, comply: null, comply_note: null, drawing_ref: null, drawing_missing: false, extra: {}, ...over,
 });
 
 describe("parseCell", () => {
@@ -70,5 +70,43 @@ describe("cellText", () => {
     expect(cellText(col("unit"), line("x"))).toBe("");
     expect(cellText(col("has_screen"), line("x", { has_screen: true }))).toBe("yes");
     expect(cellText(col("quantity"), line("x"))).toBe("2");
+  });
+});
+
+describe("comply, drawing and free columns", () => {
+  const free = [{ key: "cabc12345", name: "Supplier ref", type: "text" as const }, { key: "cnum00001", name: "Weight", type: "number" as const }];
+  const cols = sheetCols(free);
+  const fc = (key: string) => cols.find((c) => c.key === key)!;
+
+  test("comply is yes, no or not stated", () => {
+    expect(parseCell(fc("comply"), "yes")).toEqual({ ok: true, value: true });
+    expect(parseCell(fc("comply"), "no")).toEqual({ ok: true, value: false });
+    expect(parseCell(fc("comply"), "")).toEqual({ ok: true, value: null });
+    expect(parseCell(fc("comply"), "maybe").ok).toBe(false);
+    expect(cellText(fc("comply"), line("a", { comply: false }))).toBe("no");
+    expect(cellText(fc("comply"), line("a"))).toBe("");
+  });
+  test("a free column goes inside extra, a fixed one by name", () => {
+    expect(cellPatch(fc("cabc12345"), "x")).toEqual({ extra: { cabc12345: "x" } });
+    expect(cellPatch(fc("finish"), "matt")).toEqual({ finish: "matt" });
+    expect(cellText(fc("cabc12345"), line("a", { extra: { cabc12345: "ref-9" } }))).toBe("ref-9");
+  });
+  test("a free number keeps the four decimals the database stores", () => {
+    expect(parseCell(fc("cnum00001"), "0.30000000000000004")).toEqual({ ok: true, value: 0.3 });
+  });
+  test("paste lands in the new columns of an existing line", () => {
+    const start = cols.findIndex((c) => c.key === "comply");
+    const plan = planPaste([line("a")], 0, start, [["yes", "note", "A-1", "", "ref-1"]], cols);
+    expect(plan.updates[0].patch).toMatchObject({ comply: true, comply_note: "note", drawing_ref: "A-1", extra: { cabc12345: "ref-1" } });
+  });
+  test("a new row names the columns it cannot take yet instead of dropping them", () => {
+    const start = cols.findIndex((c) => c.key === "sign_type");
+    const lastIdx = cols.findIndex((c) => c.key === "comply_note");
+    const row = Array(lastIdx - start + 1).fill("");
+    row[0] = "Pylon"; row[2] = "3"; row[lastIdx - start] = "see spec";
+    const plan = planPaste([], 0, start, [row], cols);
+    expect(plan.adds).toHaveLength(1);
+    expect(plan.adds[0]).not.toHaveProperty("comply_note");
+    expect(plan.errors.map((e) => e.col.key)).toEqual(["comply_note"]);
   });
 });

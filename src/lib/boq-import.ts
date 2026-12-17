@@ -373,6 +373,26 @@ export function mapRows(
   return { lines, errors, warnings, skipped };
 }
 
+/** One sheet the user ticked: its own header row and column mapping (sheets of one workbook rarely share a layout). */
+export type SheetImport = { name: string; rows: readonly (readonly unknown[])[]; headerRow: number; mapping: ColumnMapping };
+export type SheetRowIssue = RowError & { sheet: string };
+
+/** All ticked sheets in one go: lines merged in sheet order, every error and warning named by its sheet. Units apply to every sheet. */
+export function mapSheets(sheets: readonly SheetImport[], units: ImportUnits = DEFAULT_UNITS) {
+  const per = sheets.map((s) => ({ name: s.name, ...mapRows(s.rows, s.headerRow, s.mapping, units) }));
+  const tag = (name: string, xs: RowError[]): SheetRowIssue[] => xs.map((x) => ({ ...x, sheet: name }));
+  return {
+    perSheet: per,
+    lines: per.flatMap((p) => p.lines),
+    errors: per.flatMap((p) => tag(p.name, p.errors)),
+    warnings: per.flatMap((p) => tag(p.name, p.warnings)),
+    skipped: per.reduce((n, p) => n + p.skipped, 0),
+  };
+}
+
+/** A sheet that looks like a BOQ: it names a quantity column and a sign type or description column. Pre-ticked in the picker. */
+export const looksLikeBoq = (m: ColumnMapping) => m.quantity !== undefined && (m.sign_type !== undefined || m.description !== undefined);
+
 /** Every sheet as rows of cells. SheetJS is loaded on demand so it stays out of the main bundle. */
 export async function readWorkbook(file: File): Promise<{ name: string; rows: unknown[][] }[]> {
   return readWorkbookBuffer(await file.arrayBuffer());

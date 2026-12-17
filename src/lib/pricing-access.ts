@@ -141,8 +141,16 @@ export const canEditLineCost = (s: PricingState, r: PricingRights): boolean =>
 /** pricing_suggest_extras (20261104130000): a wider window than the above, from boq_frozen to selling_build. */
 export const canSuggestExtras = (s: PricingState, r: PricingRights): boolean =>
   (r.is_pricer || r.is_gm) && ["boq_frozen", "at_supplier", "supplier_priced", "selling_build"].includes(s);
-/** pricing_file_set_line (margin_pct, selling_price) and the file's default margin: the GM who reads cost. */
-export const canEditSelling = (s: PricingState, r: PricingRights): boolean =>
+/**
+ * pricing_file_set_line (margin_pct) and the file's default margin: the GM, and finance (can_set_margins) since
+ * Mo's decision of 2026-12-17, both who read cost. Finance stays above the margin floor (the database refuses
+ * below it) and cannot overwrite a price the GM typed; building and proposing stay the GM's. In an express file
+ * (`express`) only the GM: finance approves that figure.
+ */
+export const canEditSelling = (s: PricingState, r: PricingRights, express = false): boolean =>
+  (r.is_gm || (r.can_set_margins && !express)) && r.can_read_cost && s === "selling_build";
+/** pricing_file_set_line (selling_price): a typed price is the GM's alone. */
+export const canTypeSellingPrice = (s: PricingState, r: PricingRights): boolean =>
   r.is_gm && r.can_read_cost && s === "selling_build";
 /** pricing_file_build_price / pricing_file_propose. */
 export const canBuildPrice = (s: PricingState, r: PricingRights): boolean =>

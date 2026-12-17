@@ -8,7 +8,7 @@
 -- Test user UUIDs use the 6e… prefix. Every session carries aal2.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(83);
+select plan(96);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -131,7 +131,7 @@ select throws_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-
   '42501', null, 'A rep cannot set line choices');
 select set_config('request.jwt.claims','{"sub":"6e000000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}',true);
 select throws_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"margin_pct":30}')$$,
-  '42501', null, 'Zayed cannot set a margin: the GM sets the selling price');
+  'P0001', null, 'Zayed (finance) may set margins, but only in the selling build');
 select lives_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510002-0000-0000-0000-000000000001','{"use_screen_price":false}')$$,
   'Zayed picks the normal price for L2');
 select is((select materials from public.pricing_selling_grid where boq_line_id = '6e510002-0000-0000-0000-000000000001'), 4000.00::numeric, 'L2 now uses the normal price');
@@ -201,7 +201,44 @@ set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"6e000000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}',true);
 select is((select floor_pct from public.pricing_selling_totals where file_id = '6e600001-0000-0000-0000-000000000001'), 30.00::numeric, 'The floor in force');
 select ok((select below_floor from public.pricing_selling_totals where file_id = '6e600001-0000-0000-0000-000000000001'), '29.72% is below a 30% floor');
+
+-- ===== Finance (Zayed) sets margins under the floor; the GM keeps the price (Mo, 2026-12-17) =====
+select set_config('request.jwt.claims','{"sub":"6e000000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}',true);
+select throws_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"margin_pct":29}')$$,
+  '23514', null, 'Finance cannot set a line margin below the floor');
+select lives_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"margin_pct":32}')$$,
+  'Finance sets a line margin at or above the floor');
+select throws_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510002-0000-0000-0000-000000000001','{"margin_pct":32}')$$,
+  '42501', null, 'Finance does not overwrite a selling price the GM typed on a line');
+select throws_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"selling_price":40000}')$$,
+  '42501', null, 'Finance cannot type a selling price');
+select throws_ok($$select public.pricing_file_set_inputs('6e600001-0000-0000-0000-000000000001','{"default_margin_pct":28}')$$,
+  '23514', null, 'Finance cannot set the file margin below the floor');
+select lives_ok($$select public.pricing_file_set_inputs('6e600001-0000-0000-0000-000000000001','{"default_margin_pct":31}')$$,
+  'Finance sets the file margin at or above the floor');
+select throws_ok($$select public.pricing_file_build_price('6e600001-0000-0000-0000-000000000001')$$,
+  '42501', null, 'Finance still cannot build the price: the GM seals it');
+select set_config('request.jwt.claims','{"sub":"6e000000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}',true);
+select lives_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"margin_pct":30}')$$,
+  'The GM sets the line margin back (the GM may also go below the floor)');
+select lives_ok($$select public.pricing_file_set_inputs('6e600001-0000-0000-0000-000000000001','{"default_margin_pct":null}')$$,
+  'and clears the file margin');
+-- In an express-lane file (20261217110000) finance approves the figure, so only the GM sets margins.
 reset role;
+update public.pricing_files set lane = 'express' where id = '6e600001-0000-0000-0000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"6e000000-0000-0000-0000-000000000002","role":"authenticated","aal":"aal2"}',true);
+select throws_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"margin_pct":32}')$$,
+  '42501', null, 'Express file: finance cannot set a line margin');
+select throws_ok($$select public.pricing_file_set_inputs('6e600001-0000-0000-0000-000000000001','{"default_margin_pct":31}')$$,
+  '42501', null, 'Express file: finance cannot set the file margin');
+select lives_ok($$select public.pricing_file_set_inputs('6e600001-0000-0000-0000-000000000001','{"overhead_pct":5}')$$,
+  'Express file: finance still sets cost inputs');
+select set_config('request.jwt.claims','{"sub":"6e000000-0000-0000-0000-000000000003","role":"authenticated","aal":"aal2"}',true);
+select lives_ok($$select public.pricing_file_set_line('6e600001-0000-0000-0000-000000000001','6e510001-0000-0000-0000-000000000001','{"margin_pct":30}')$$,
+  'Express file: the GM still sets margins');
+reset role;
+update public.pricing_files set lane = 'normal' where id = '6e600001-0000-0000-0000-000000000001';
 
 -- ===== More fixtures: a USD BOQ (deal 3) and a messy SAR one (deal 4) =====
 reset role;

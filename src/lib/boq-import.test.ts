@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { findHeaderRow, guessMapping, mapRows, parseMountHeightM, parseBool, parseDimensions, parseInstallType, parseNumber, parseNumberResult } from "@/lib/boq-import";
+import { findHeaderRow, guessMapping, looksLikeBoq, mapRows, mapSheets, parseMountHeightM, parseBool, parseDimensions, parseInstallType, parseNumber, parseNumberResult } from "@/lib/boq-import";
 
 describe("column mapping", () => {
   it("maps English headers, preferring the longest match", () => {
@@ -142,5 +142,28 @@ describe("limits and units", () => {
     const out = run(rows);
     expect(out.errors.map((e) => e.row)).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
     expect(out.lines.map((l) => l.sign_type)).toEqual(["i", "j"]);
+  });
+});
+
+describe("several sheets in one import", () => {
+  const sheet = (name: string, rows: unknown[][], headerRow = 0) => ({ name, rows, headerRow, mapping: guessMapping(rows[headerRow]) });
+  it("merges lines in sheet order, each sheet with its own header row", () => {
+    const a = sheet("Level 1", [["Sign Type", "Qty"], ["Wall A", 2]]);
+    const b = sheet("Level 2", [["Project title"], ["Sign Type", "Qty"], ["Wall B", 3], ["Wall C", 1]], 1);
+    const out = mapSheets([a, b]);
+    expect(out.lines.map((l) => l.sign_type)).toEqual(["Wall A", "Wall B", "Wall C"]);
+    expect(out.perSheet.map((p) => p.lines.length)).toEqual([1, 2]);
+  });
+  it("names the sheet on every error and warning", () => {
+    const a = sheet("Level 1", [["Sign Type", "Qty"], ["Wall A", 2]]);
+    const b = sheet("Level 2", [["Sign Type", "Qty"], ["Wall B", "abc"]]);
+    const out = mapSheets([a, b]);
+    expect(out.errors).toHaveLength(1);
+    expect(out.errors[0]).toMatchObject({ sheet: "Level 2", row: 2 });
+    expect(out.lines).toHaveLength(1);
+  });
+  it("tells a BOQ sheet from a cover sheet", () => {
+    expect(looksLikeBoq(guessMapping(["Sign Type", "Qty"]))).toBe(true);
+    expect(looksLikeBoq(guessMapping(["Project", "Date", "Prepared by"]))).toBe(false);
   });
 });
