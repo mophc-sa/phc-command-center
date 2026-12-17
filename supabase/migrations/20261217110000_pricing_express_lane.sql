@@ -113,8 +113,8 @@ ALTER TABLE public.logistics_rates ADD CONSTRAINT logistics_rates_key_check CHEC
   'container_rate','customs_pct','clearing_fee','delivery_jeddah','delivery_riyadh',
   'install_fallback_pct','default_margin_pct','express_max_file_value_sar'));
 INSERT INTO public.logistics_rates (key, value, currency, note) VALUES
-  ('express_max_file_value_sar', 500000, 'SAR',
-   'Largest selling total an express-lane file may carry; above it the normal path is required. Proposed 2026-12-17 without production data (no BOQ lines yet): at the measured accuracy a quarter of a file this size is about SAR 125,000. Only the GM changes it.')
+  ('express_max_file_value_sar', 300000, 'SAR',
+   'Largest selling total an express-lane file may carry; above it the normal path is required. Set to 300,000 by Mo on 2026-12-17 (no production BOQ data yet): at the measured accuracy a quarter of a file this size is about SAR 75,000. Only the GM changes it.')
 ON CONFLICT (key) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.logistics_rates_guard()

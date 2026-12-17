@@ -45,7 +45,7 @@ One transaction: re-check state, no line without cost, no open suggested extras 
 
 ## The cap (a setting, not a constant)
 
-`logistics_rates` key `express_max_file_value_sar`, default **SAR 500,000**. Proposed by this build **without production data** (there are no BOQ lines on production); at the measured accuracy a quarter of a file this size is about SAR 125,000, which is the order of what one reviewer can still check line by line. Above it, the file must use the normal path. Only the GM changes it (the guard checks `can_approve_final_price`), so the approver cannot raise his own ceiling. **Mo should confirm or change the number before the first real use.**
+`logistics_rates` key `express_max_file_value_sar`, default **SAR 300,000**, confirmed by Mo on 2026-12-17 (there are no BOQ lines on production to calibrate it); at the measured accuracy a quarter of a file this size is about SAR 75,000, which one reviewer can still check line by line. Above it, the file must use the normal path. Only the GM changes it (the guard checks `can_approve_final_price`), so the approver cannot raise his own ceiling.
 
 ## Protections
 
