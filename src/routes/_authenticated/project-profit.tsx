@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import { useAuth } from "@/hooks/useSupabaseAuth";
 import { useI18n, formatNumber } from "@/lib/i18n";
 import { canSeePricingNav } from "@/lib/pricing-access";
 import { isFinanceManager } from "@/lib/roles";
-import { marginPct } from "@/lib/contract-billing";
+import { canSeeCollections, marginPct } from "@/lib/contract-billing";
 import { getLateFinancingRate, listProfit, setFinanceSetting } from "@/lib/contract-terms-actions";
 import { dbMessage, pick, type Bi } from "@/lib/pricing-text";
 
@@ -30,6 +30,8 @@ const TEXT = {
   desc: { en: "Each approved contract: what it sold for, what it costs, what was collected and what is late. Late collection costs money: net profit takes it off.", ar: "كل عقد معتمد: بكم بيع، وكم يكلّف، وكم حُصّل، وما المتأخر. تأخر التحصيل تكلفة: صافي الربح يخصمها." },
   noAccess: { en: "This page is for finance and management.", ar: "هذه الصفحة للمالية والإدارة." },
   none: { en: "No approved contracts yet.", ar: "لا توجد عقود معتمدة بعد." },
+  noneHint: { en: "Profit starts when a contract's terms are recorded and approved.", ar: "تبدأ الربحية بعد تسجيل شروط العقد واعتمادها." },
+  all: { en: "See all contracts and tenders", ar: "عرض كل العقود والمناقصات" },
   deal: { en: "Deal", ar: "الصفقة" },
   sold: { en: "Sold", ar: "البيع" },
   cost: { en: "Expected cost", ar: "التكلفة المتوقعة" },
@@ -47,6 +49,7 @@ const TEXT = {
 function ProjectProfitPage() {
   const { lang } = useI18n();
   const { roles } = useAuth();
+  const navigate = useNavigate();
   const qc = useQueryClient();
   const allowed = canSeePricingNav(roles);
   const finance = isFinanceManager(roles);
@@ -86,7 +89,8 @@ function ProjectProfitPage() {
         </div>
       ) : null}
       {list.length === 0 ? (
-        <EmptyState title={pick(TEXT.none, lang)} />
+        <EmptyState title={pick(TEXT.none, lang)} description={pick(TEXT.noneHint, lang)}
+          primaryAction={canSeeCollections(roles) ? { label: pick(TEXT.all, lang), onClick: () => void navigate({ to: "/finance-deals" }) } : undefined} />
       ) : (
         <Table>
           <TableHeader>

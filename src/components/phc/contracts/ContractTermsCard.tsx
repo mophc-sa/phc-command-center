@@ -24,6 +24,7 @@ import { ContractExecution } from "@/components/phc/contracts/ContractExecution"
 import { ContractBilling } from "@/components/phc/contracts/ContractBilling";
 import { ContractVariations } from "@/components/phc/contracts/ContractVariations";
 import { ContractCosts } from "@/components/phc/contracts/ContractCosts";
+import { LegacyContractDialog } from "@/components/phc/contracts/LegacyContractDialog";
 import { DocumentsPanel } from "@/components/phc/DocumentsPanel";
 import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
 
@@ -37,6 +38,7 @@ const TEXT = {
   none: { en: "No contract terms recorded yet.", ar: "لم تُسجَّل شروط العقد بعد." },
   noQuote: { en: "Issue and send the quotation first; the contract starts from it.", ar: "أصدر عرض السعر وأرسله أولاً؛ العقد يبدأ منه." },
   record: { en: "Record the contract", ar: "تسجيل العقد" },
+  legacy: { en: "Record a pre-system contract", ar: "تسجيل عقد قديم" },
   edit: { en: "Edit", ar: "تعديل" },
   submit: { en: "Send to finance", ar: "إرسال للمالية" },
   submitted: { en: "Sent to finance", ar: "أُرسل للمالية" },
@@ -87,6 +89,7 @@ export function ContractTermsCard({ opportunityId, ownerId }: { opportunityId: s
   const [formOpen, setFormOpen] = useState(false);
   const [approveOpen, setApproveOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
+  const [legacyOpen, setLegacyOpen] = useState(false);
   const terms = useQuery({ queryKey: ["contract-terms", opportunityId], queryFn: () => getDealContractTerms(opportunityId) });
   const quote = useQuery({ queryKey: ["contract-quote", opportunityId], queryFn: () => getCurrentQuote(opportunityId) });
   const payments = useQuery({
@@ -105,7 +108,7 @@ export function ContractTermsCard({ opportunityId, ownerId }: { opportunityId: s
   if (terms.isLoading || quote.isLoading) return null;
   const c = terms.data;
   const q = quote.data;
-  if (!c && !q && !canRecord) return null;
+  if (!c && !q && !canRecord && !isFinance) return null;
   const editable = !!c && (c.terms_status === "draft" || c.terms_status === "returned") && canRecord;
   const isAuthor = !!c && !!user && (user.id === c.terms_saved_by || user.id === c.submitted_by);
   const diff = c && q ? valueDifference(c.contract_value, q.subtotal_excl_vat) : null;
@@ -115,9 +118,14 @@ export function ContractTermsCard({ opportunityId, ownerId }: { opportunityId: s
       title={pick(TEXT.title, lang)}
       subtitle={pick(TEXT.subtitle, lang)}
       action={
-        canRecord && q && (!c || editable) ? (
-          <Button variant={c ? "outline" : "default"} onClick={() => setFormOpen(true)}>{pick(c ? TEXT.edit : TEXT.record, lang)}</Button>
-        ) : undefined
+        <div className="flex flex-wrap gap-2">
+          {canRecord && q && (!c || editable) ? (
+            <Button variant={c ? "outline" : "default"} onClick={() => setFormOpen(true)}>{pick(c ? TEXT.edit : TEXT.record, lang)}</Button>
+          ) : null}
+          {isFinance && !c ? (
+            <Button variant="outline" onClick={() => setLegacyOpen(true)}>{pick(TEXT.legacy, lang)}</Button>
+          ) : null}
+        </div>
       }
     >
       {!c ? (
@@ -212,6 +220,10 @@ export function ContractTermsCard({ opportunityId, ownerId }: { opportunityId: s
           </div>
         </div>
       )}
+
+      {isFinance && !c ? (
+        <LegacyContractDialog opportunityId={opportunityId} open={legacyOpen} onOpenChange={setLegacyOpen} onDone={refresh} />
+      ) : null}
 
       {q ? (
         <TermsForm

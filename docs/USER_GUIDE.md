@@ -625,6 +625,7 @@ After the quotation is sent, the deal page shows **Contract terms and payments**
 - A contract value different from the quotation needs a reason; finance sees the difference.
 - **Send to finance.** Finance gets a notification and sees *Review contract* on `/approvals`; on the deal it approves or returns with a reason. Nobody reviews a contract they recorded. Approved terms are final: the reference for invoicing and collection (next releases). A change after approval will go through a variation.
 - The panel below it still keeps the signature stage and the contract file.
+- **A contract signed before the system** *(2026-12-20)*: the finance manager sees **Record a pre-system contract** on a deal that has no contract yet (no quotation needed). Enter the value, the signing date, the reference, attach the **signed copy** (required) and the payments (30/20/30/20 by default, total 100%). Finance's recording is also its approval: the contract is approved at once, marked *legacy*, and the general manager is notified; the action is written to the audit log as self-approved. One contract per deal; the page then shows the billing, variations and costs like any approved contract. It has no quotation lines, so execution quantities start empty.
 - **Contract files** *(2026-12-17)*: once finance approves the contract, a **Contract files** panel sits at the bottom of the card (invoices, receipts, payment proofs). Finance and estimation can add files there and open them here; each person replaces or deletes the files they added themselves (a file someone else added is changed by its owner or a commercial manager).
 
 **After approval: approvals make payments due** *(B2, 2026-11-12)*
@@ -846,6 +847,7 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 | **Pricing queue** `/pricing` | Every open pricing file: its state, who owes the next step, days waiting and the deal's value. Zayed opens on *Estimation & finance*, Kalas on *Set selling price (GM)*. A pricer can open a file by hand for a deal whose RFQ came in before pricing files existed. |
 | **Pricing file** `/pricing/<id>` | One file per deal. Six tabs follow the work: Package, Supplier, Cost review, Selling price, Approval, Quotations. The history at the bottom lists every move. |
 | **Quotations** `/quotations` | Unchanged. |
+| **Contracts and tenders** `/finance-deals` *(2026-12-20, not deployed)* | Finance, the sales manager, the GM, MD and CEO. Every deal in the system in one list: contracts, verbal awards, submitted, priced but not submitted, not priced yet, on hold and lost, plus Tender Monitor records that have no deal yet. Press a card to see its records; search by project, code or client. A project quoted to several contractors shows each quote and counts once in the total. Under *Contracts*, the last column says whether the contract's terms are recorded and approved. Under *Not priced yet* and *Priced, not submitted*, a pricer sees **Price from past records**: it opens (or creates) the deal's pricing file; press *Price automatically* on its Package tab to price from the 2025-2026 price book. Otherwise read only: open the deal to act. |
 | **Pricing settings** `/pricing/settings` | Installation rate card (by type, with a start date), logistics rates, the installation fallback % (10% of materials until changed) and the default margin (25% on price until changed), the margin floor (whatever floor the system already holds from the margin rules; changed here), and the extras catalog (empty until filled). Estimation and finance edit the rates and the catalog. The default margin and the margin floor are changed by Kalas or finance. Everyone else here reads. At the bottom, *How good is the band?* *(2026-12-14, live since the 2026-12-14 release; shows nothing until a BOQ is imported into the file)*: every approved price keeps, per line, the supplier's unit cost, Kalas's unit selling price and the historical range shown then. Per month and sign family it shows how often the supplier fell inside the range and within ±15% of its middle, the typical bias, how often the selling price fell inside, files won and lost, and the hours from opening the file to the approved price. Below it, which families qualify to have a rate pre-filled (none does yet; nothing pre-fills). |
 
 **The pricing file, tab by tab**
@@ -1403,6 +1405,8 @@ A project now has a responsible salesperson, shown at the top of the project pag
 
 - The supplier link email is sent by you, not by the system, and the supplier gets no automatic email copy of its prices: it downloads the Excel or PDF from the page.
 
+- A contract recorded as *legacy* has no quotation lines and no opening balance: invoices already issued before the system cannot be entered against it yet.
+
 ### Read email into New Intake (2026-12-16)
 
 - **One conversation at a time, pasted by you** — or marked **PHC Pricing** in Outlook (below). Fixed 2026-12-16: a link used to read only that one message, so a link to a reminder filled almost nothing and brought no files; now the whole thread is read (up to 25 messages, 10 files in all, the same file once). The AI suggesting requests from your inbox is built (below).
@@ -1431,6 +1435,13 @@ A project now has a responsible salesperson, shown at the top of the project pag
 - **The learning loop sees only typed lines.** Lines the system priced and nobody changed are not recorded as decisions (so the book does not learn from its own guesses); the *How good is the band?* scoreboard therefore leans toward the lines people disagreed with. A live override-rate view is not built.
 - **No supplier price behind it.** The cost is the middle of the band of similar past lines; it is not a supplier's quote and is never sent to one.
 - **Not tested on real files:** production has no BOQ lines yet. Needs migration `20261217110000`, and `bun run gen:types` afterwards.
+
+### Contracts and tenders for finance (2026-12-20)
+
+- **It shows the deals; it does not create their contracts.** Project profit and Collections still start only when a contract's terms are recorded and approved on the deal, and that still needs a quotation issued and sent from the system. Contracts won before the system cannot be recorded yet (planned: finance plan, Phase 0).
+- **Submitted follows the deal's stage** (Submitted, BAFO, negotiation), not a check that a quotation file exists.
+- **Values are the deal's recorded contract value, or its quotation value.** A Tender Monitor record with no deal shows no value.
+- Frontend only, no migration (not deployed yet).
 
 ### Finance fixes: activities, files, margins, columns (2026-12-17)
 
@@ -2209,3 +2220,4 @@ the RFQ and the deal change together. A code already used by another deal is ref
 - **Tender Monitor:** click a tender's name to open its deal page. If it has no deal yet you are asked
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
 <!-- last reviewed 2026-12-18 · tender reader: AI proposals of BOQ lines and facts from the package files, off by default, GM switches shadow/live (branch feat/tender-file-reader) · previous: finance fixes (#478), pricing express lane (#475) -->
+<!-- last reviewed 2026-12-20 · Contracts and tenders for finance, /finance-deals (branch feat/finance-deals, not deployed) · previous: tender reader, 2026-12-18 -->
