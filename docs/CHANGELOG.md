@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-20 — Contracts and tenders: buttons (branch `feat/finance-deals-actions`, stacked on `feat/finance-deals`, frontend only, not deployed, Draft PR)
+
+**Export Excel** (rows on screen, `financeSheetRows`), **AI analysis** (runs the existing `risk_finance` agent on the deal, then opens the deal where `DealRiskPanel` shows the result for review; nothing applied; no new agent, prompt or quota), **Record contract** (finance managers, contract or verbal rows with no terms: opens the deal; the contract card records it, and its *Record a pre-system contract* button needs PR #483). Delete is deliberately not on this page. **Tests:** bun 3,712 (+1), typecheck, lint 0 errors. **Not verified:** the buttons in a browser; the AI agent on production data; the Excel file opened in Excel. AI analysis on Tender Monitor rows is not offered (the agent is per deal).
+
 ## 2026-12-20 — Legacy contract entry (branch `feat/legacy-contract-entry`, migration `20261220100000`, not deployed, Draft PR against main)
 
 Production has 0 contracts because `contract_terms_save` needs a sent quotation, so deals signed before the system could not reach finance. New `contract_legacy_record(opportunity, terms)`: finance manager only, one per deal, signed copy required, payments total 100%; creates the contract as `origin='legacy'`, approved by the same finance user (Mo's decision 2026-12-20), notifies the GM, audits `contract_terms.legacy_recorded` with `self_approved`. `contracts.origin` is protected by the terms guard. UI: **Record a pre-system contract** on the deal's contract card (finance only). **Tests:** pgTAP `contract_legacy` 13/13; the 5 existing contract suites unchanged (117 assertions) on a replayed database. **Not verified:** the dialog in a browser; the full `supplier_isolation_sweep` (harness limit; only its SECURITY DEFINER caller-check ran); no opening balance for invoices issued before the system.

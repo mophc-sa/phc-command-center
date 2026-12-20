@@ -13,11 +13,13 @@ import { SkeletonTable } from "@/components/phc/Skeleton";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { isFinanceManager } from "@/lib/roles";
+import { runAiAgent } from "@/lib/ai-orchestrator-actions";
 import { canSeeCollections } from "@/lib/contract-billing";
 import { TERMS_STATUS_LABEL } from "@/lib/contract-terms";
 import { fetchRequiredRows } from "@/lib/fetch-all";
 import {
-  FINANCE_GROUPS, FINANCE_GROUP_LABEL, financeDeals, financeTotals,
+  FINANCE_GROUPS, FINANCE_GROUP_LABEL, financeDeals, financeSheetRows, financeTotals,
   type FinanceGroup, type FinanceOpp, type FinanceTender,
 } from "@/lib/finance-deals";
 import { formatNumber, useI18n } from "@/lib/i18n";
@@ -59,6 +61,11 @@ const TEXT = {
   price: { en: "Price from past records", ar: "سعّر من السجلات" },
   priceHint: { en: "Opens the pricing file. On its Package tab, press Price automatically.", ar: "يفتح ملف التسعير. من تبويب الباكيج اضغط «سعّر تلقائياً»." },
   actions: { en: "Actions", ar: "إجراءات" },
+  export: { en: "Export Excel", ar: "تصدير Excel" },
+  record: { en: "Record contract", ar: "تسجيل عقد" },
+  recordHint: { en: "Opens the deal; the contract card there records it.", ar: "يفتح الصفقة؛ وبطاقة العقد فيها تسجّله." },
+  ai: { en: "AI analysis", ar: "تحليل بالذكاء الاصطناعي" },
+  aiHint: { en: "Runs the risk agent on this deal and opens it to review the result. Nothing is applied.", ar: "يشغّل وكيل المخاطر على هذه الصفقة ويفتحها لمراجعة النتيجة. لا يُطبَّق شيء." },
   records: { en: "records", ar: "سجل" },
 } satisfies Record<string, Bi>;
 
@@ -72,6 +79,24 @@ function FinanceDealsPage() {
   const rights = usePricingRights();
   const canPrice = canOpenPricing(rights.data ?? NO_RIGHTS);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const canRecord = isFinanceManager(roles);
+  async function analyse(id: string) {
+    setBusyId(id);
+    try {
+      await runAiAgent({ agent: "risk_finance", entityType: "opportunities", entityId: id });
+      await navigate({ to: "/opportunities/$id", params: { id } });
+    } catch (e) {
+      toast.error(dbMessage(e, lang));
+    } finally {
+      setBusyId(null);
+    }
+  }
+  async function exportExcel(list: Parameters<typeof financeSheetRows>[0]) {
+    const XLSX = await import("xlsx");
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(financeSheetRows(list, lang, (st) => t(canonicalStageLabelKey(st)))), "Contracts and tenders");
+    XLSX.writeFile(wb, `contracts-and-tenders-${group}.xlsx`);
+  }
   async function priceFrom(id: string) {
     setBusyId(id);
     try {
@@ -124,8 +149,11 @@ function FinanceDealsPage() {
           </button>
         ))}
       </div>
+      <div className="flex flex-wrap items-center gap-2">
       <Input type="search" value={text} onChange={(e) => setText(e.target.value)} className="max-w-sm"
         placeholder={pick(TEXT.search, lang)} aria-label={pick(TEXT.search, lang)} />
+        <Button variant="outline" disabled={rows.length === 0} onClick={() => void exportExcel(rows)}>{pick(TEXT.export, lang)}</Button>
+      </div>
       {rows.length === 0 ? (
         <EmptyState title={pick(TEXT.none, lang)} />
       ) : (
@@ -138,7 +166,7 @@ function FinanceDealsPage() {
               <TableHead>{pick(TEXT.stage, lang)}</TableHead>
               <TableHead className="text-end">{pick(TEXT.value, lang)}</TableHead>
               {group === "contracts" ? <TableHead>{pick(TEXT.terms, lang)}</TableHead> : null}
-              {canPrice && (group === "unpriced" || group === "priced") ? <TableHead>{pick(TEXT.actions, lang)}</TableHead> : null}
+              <TableHead>{pick(TEXT.actions, lang)}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -166,15 +194,25 @@ function FinanceDealsPage() {
                     </StatusPill>
                   </TableCell>
                 ) : null}
-                {canPrice && (group === "unpriced" || group === "priced") ? (
-                  <TableCell>
-                    {r.kind === "deal" ? (
-                      <Button size="sm" variant="outline" title={pick(TEXT.priceHint, lang)} disabled={busyId === r.id} onClick={() => void priceFrom(r.id)}>
-                        {pick(TEXT.price, lang)}
+                <TableCell>
+                  {r.kind === "deal" ? (
+                    <div className="flex flex-wrap gap-2">
+                      {canPrice && (group === "unpriced" || group === "priced") ? (
+                        <Button size="sm" variant="outline" title={pick(TEXT.priceHint, lang)} disabled={busyId === r.id} onClick={() => void priceFrom(r.id)}>
+                          {pick(TEXT.price, lang)}
+                        </Button>
+                      ) : null}
+                      {canRecord && (group === "contracts" || group === "verbal") && r.terms == null ? (
+                        <Button size="sm" variant="outline" title={pick(TEXT.recordHint, lang)} asChild>
+                          <Link to="/opportunities/$id" params={{ id: r.id }}>{pick(TEXT.record, lang)}</Link>
+                        </Button>
+                      ) : null}
+                      <Button size="sm" variant="outline" title={pick(TEXT.aiHint, lang)} disabled={busyId === r.id} onClick={() => void analyse(r.id)}>
+                        {pick(TEXT.ai, lang)}
                       </Button>
-                    ) : null}
-                  </TableCell>
-                ) : null}
+                    </div>
+                  ) : null}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
