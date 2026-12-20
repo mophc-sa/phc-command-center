@@ -200,6 +200,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { kind: "link", to: "/pricing", key: "nav_pricing_queue", icon: Calculator, showIf: canSeePricingNav },
       { kind: "link", to: "/pricing/settings", key: "nav_pricing_settings", icon: SlidersHorizontal, showIf: canSeePricingNav },
+      { kind: "link", to: "/finance-deals", key: "nav_finance_deals", icon: FileText, showIf: canSeeCollections },
       { kind: "link", to: "/collections", key: "nav_collections", icon: Wallet, showIf: canSeeCollections },
       { kind: "link", to: "/project-profit", key: "nav_project_profit", icon: TrendingUp, showIf: canSeePricingNav },
     ],
