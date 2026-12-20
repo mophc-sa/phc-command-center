@@ -45,3 +45,15 @@ export async function downloadLinkFile(session: string, fileId: string): Promise
   if (!(data instanceof Blob)) throw new Error("Could not download the file. | تعذّر تنزيل الملف.");
   return data;
 }
+
+// ---- Staff side (a pricer, signed in): issue and revoke the link of an open request ----------------
+export type IssuedLink = { token: string; code: string; expires_at: string };
+export async function issueSupplierLink(invitationId: string): Promise<IssuedLink> {
+  const { data, error } = await supabase.rpc("supplier_link_issue" as never, { _invitation_id: invitationId } as never);
+  if (error) throw error;
+  return data as unknown as IssuedLink;
+}
+export async function revokeSupplierLink(invitationId: string): Promise<void> {
+  const { error } = await supabase.rpc("supplier_link_revoke" as never, { _invitation_id: invitationId } as never);
+  if (error) throw error;
+}

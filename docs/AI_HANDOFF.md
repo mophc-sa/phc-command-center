@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-20 — Supplier emailed link, slice 3 (branch `feat/supplier-link-send`, not deployed)
+
+The pricer's `SupplierLinkPanel` shows the link and code once (only hashes are stored); the pricer sends the message themselves (`mailto:` or copy) because only the compose modal may call `send_email` (enforced by `email-send.contract.test.ts`). To email suppliers automatically, change that rule deliberately and add the sender to the test. The supplier's copy is built in the browser (`supplier-link.ts` `copyRows` + SheetJS; PDF = print). The link feature is now complete end to end but NOTHING is deployed: three migrations, the `supplier-link` function and the frontend are all still on branches.
+
 ## 2026-12-20 — Supplier emailed link, slice 2 (branch `feat/supplier-link-page`, not deployed)
 
 To know before you touch it: (a) `supplier-link` is the only unauthenticated function that reaches supplier data; its whole surface is `_shared/supplier-link.ts`, keep it thin; (b) the session lives in `sessionStorage` per token, never in a cookie or URL; (c) the page reuses `InvitationForm` through its `actions` prop, so a rule change to the form applies to both portals; (d) CORS allows only the app origin (`corsHeadersFor`); (e) nothing creates links from the UI yet (slice 3). Deploy needs `supabase functions deploy supplier-link` plus the three migrations: not done.
