@@ -56,6 +56,10 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // Without this the comment below is a lie: nothing prefetched on hover, so
+    // every click paid for the page's code (and the files it imports, one wave
+    // after another) before it could even start its data calls.
+    defaultPreload: "intent",
     // Hovering a nav link prefetches the route; 30s of reuse means the click
     // that follows is instant instead of repeating the fetch.
     defaultPreloadStaleTime: 30_000,

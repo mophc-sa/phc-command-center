@@ -2,11 +2,12 @@ import { riyadhDay, addDays } from "@/lib/riyadh-day";
 import { supabase } from "@/integrations/supabase/client";
 import { callBackend } from "@/lib/backend";
 import type { ProjectStage } from "@/lib/crm-actions";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

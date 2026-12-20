@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { callBackend } from "@/lib/backend";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 export type LeadStage = Database["public"]["Enums"]["lead_stage"];
@@ -21,7 +22,7 @@ export const LEAD_STAGES: LeadStage[] = [
 ];
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

@@ -18,6 +18,7 @@ import { createCompany, createContact, createProject, type CompanyType, type Con
 import { createRfq, createRfqWithOpportunity } from "@/lib/rfq-actions";
 import { createTender } from "@/lib/tender-actions";
 import { createLead } from "@/lib/lead-actions";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 export type InboxSourceType = Database["public"]["Enums"]["inbox_source_type"];
@@ -71,7 +72,7 @@ export const INBOX_CLASSIFICATIONS: InboxClassification[] = [
 ];
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

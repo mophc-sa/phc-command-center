@@ -7,6 +7,7 @@
 // error — the compose action itself must never be blocked by logging.
 
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalUser } from "@/lib/auth-user";
 
 export type OutlookComposeLog = {
   linked_record_type: string;
@@ -24,7 +25,7 @@ export type OutlookComposeLog = {
 
 export async function logOutlookComposeOpened(input: OutlookComposeLog): Promise<void> {
   try {
-    const { data: userRes } = await supabase.auth.getUser();
+    const { data: userRes } = await getLocalUser();
     const uid = userRes.user?.id ?? null;
 
     // Reuse the existing `activities` table with the `email_draft` type,

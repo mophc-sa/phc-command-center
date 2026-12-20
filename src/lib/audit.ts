@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalUser } from "@/lib/auth-user";
 
 /**
  * Append one row to the audit log.
@@ -19,7 +20,7 @@ export async function audit(
   after?: unknown,
   before?: unknown,
 ) {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   const { error } = await supabase.from("audit_log").insert({
     actor_id: data.user?.id ?? null,
     actor_type: "user",

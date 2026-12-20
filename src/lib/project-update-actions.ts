@@ -5,6 +5,7 @@
 // disagree.
 import { supabase } from "@/integrations/supabase/client";
 import type { SiteStage, UpdateKind } from "@/lib/project-tracking";
+import { getLocalUser } from "@/lib/auth-user";
 
 export type ProjectUpdate = {
   id: string;
@@ -49,7 +50,7 @@ export async function postProjectUpdate(input: {
   pct: number | null;
   stage: SiteStage | null;
 }) {
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth } = await getLocalUser();
   const { error } = await supabase.from("opportunity_updates").insert({
     opportunity_id: input.opportunityId,
     kind: input.kind,

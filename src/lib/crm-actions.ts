@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { callBackend } from "@/lib/backend";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 export type CompanyType = Database["public"]["Enums"]["company_type"];
@@ -13,7 +14,7 @@ export type SourceConfidence = Database["public"]["Enums"]["confidence_level"];
 export type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 
