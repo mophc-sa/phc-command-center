@@ -284,3 +284,8 @@ export async function listContractDeals(contractIds: string[]): Promise<Map<stri
   if (error) throw error;
   return new Map(((data ?? []) as { id: string; opportunity_id: string }[]).map((c) => [c.id, c.opportunity_id]));
 }
+
+/** Finance records a contract signed before the system, already approved (Mo, 2026-12-20). */
+export type LegacyTermsInput = Omit<TermsInput, "value_difference_reason"> & { document_id: string };
+export const recordLegacyContract = (opportunityId: string, terms: LegacyTermsInput) =>
+  call<string>("contract_legacy_record", { _opportunity_id: opportunityId, _terms: terms });

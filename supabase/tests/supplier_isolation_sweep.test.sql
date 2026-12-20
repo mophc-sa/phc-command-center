@@ -4,7 +4,7 @@
 -- Test user UUIDs use the 8f prefix.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(27);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -313,6 +313,10 @@ select is((select array_agg(p.proname::text order by p.proname::text) from pg_pr
             where n.nspname = 'public' and p.proname like 'supplier\_portal\_%' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   array['supplier_portal_confirmation','supplier_portal_file','supplier_portal_invitation','supplier_portal_invitations','supplier_portal_submit'],
   'The supplier portal API is exactly these five functions; a new supplier_portal_ function must be reviewed here');
+select is((select array_agg(p.proname::text order by p.proname::text) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname like 'supplier\_link\_%' and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
+  array['supplier_link_issue','supplier_link_revoke'],
+  'The supplier link API open to signed-in users is issue and revoke (pricers only); verify, read and submit are service_role only');
 select cmp_ok((select n from sw_cov where what = 'functions'), '>=', 100, 'The function sweep found the catalog (not an empty list)');
 select cmp_ok((select n from sw_cov where what = 'tables and views'), '>=', 150, 'The table sweep found the catalog (not an empty list)');
 

@@ -36,7 +36,7 @@ describe("supplier portal contract", () => {
   });
 
   it("supplier_portal_invitation never returns a site, a deal or a BOQ id", () => {
-    const fn = SQL.slice(SQL.lastIndexOf("CREATE OR REPLACE FUNCTION public.supplier_portal_invitation("));
+    const fn = SQL.slice(SQL.lastIndexOf("CREATE OR REPLACE FUNCTION public._supplier_invitation_read("));
     const body = fn.slice(0, fn.indexOf("END $$;"));
     expect(body).toContain("'line_id', il.id");
     for (const leak of ["'location'", "'opportunity_id'", "'project_name'", "'boq_line_id'", "'vendor_id'"]) {
@@ -82,7 +82,7 @@ describe("supplier portal contract", () => {
   });
 
   it("a PortalLine has exactly the keys the database sends for a line", () => {
-    const fn = SQL.slice(SQL.lastIndexOf("CREATE OR REPLACE FUNCTION public.supplier_portal_invitation("));
+    const fn = SQL.slice(SQL.lastIndexOf("CREATE OR REPLACE FUNCTION public._supplier_invitation_read("));
     const body = fn.slice(0, fn.indexOf("END $$;"));
     const lines = body.slice(body.indexOf("'line_id', il.id"), body.indexOf("ORDER BY bl.line_number"));
     const sent = [...lines.matchAll(/'(\w+)',\s*(?!')/g)].map((m) => m[1]).sort();
