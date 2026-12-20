@@ -7,13 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { StatusPill } from "@/components/phc/StatusPill";
-import { useI18n, localeFor, formatNumber } from "@/lib/i18n";
+import { useI18n, localeFor, formatNumber, type Lang } from "@/lib/i18n";
 import { formatBytes } from "@/lib/document-actions";
 import { draftText } from "@/lib/pricing-input";
 import { dbMessage, draftError, pick, type Bi } from "@/lib/pricing-text";
 import {
   buildSubmission, daysLeft, LEAD_RULES, PORTAL_CONFIRMATION, PORTAL_STATUS_LABEL, PRICE_RULES, riyadhToday,
-  type LineDraft, type PortalFile, type PortalInvitation, type PortalLine, type SubmissionProblem, type TermsDraft,
+  type LineDraft, type PortalFile, type PortalInvitation, type PortalLine, type SubmissionLine, type SubmissionProblem, type SubmissionTerms, type TermsDraft,
 } from "@/lib/supplier-portal";
 import { downloadPortalFile, submitPortalQuote } from "@/lib/supplier-portal-actions";
 
@@ -61,7 +61,14 @@ function specs(l: PortalLine): string {
   return [l.description, l.dimensions, size, l.material, l.mounting, l.illumination, l.finish].filter(Boolean).join(" · ");
 }
 
-export function InvitationForm({ invitation }: { invitation: PortalInvitation }) {
+/** The link page (/quote/<token>) has no account: it passes its own calls and what to do after sending. */
+export type InvitationActions = {
+  submit: (lines: SubmissionLine[], terms: SubmissionTerms, lang: Lang) => Promise<unknown>;
+  download: (fileId: string) => Promise<Blob>;
+  afterSubmit: () => void | Promise<void>;
+};
+
+export function InvitationForm({ invitation, actions }: { invitation: PortalInvitation; actions?: InvitationActions }) {
   const { lang } = useI18n();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -109,7 +116,7 @@ export function InvitationForm({ invitation }: { invitation: PortalInvitation })
   // The bytes come back from sales-os-api; save them under the neutral name.
   async function download(f: PortalFile) {
     try {
-      const blob = await downloadPortalFile(invitation.invitation_id, f.file_id);
+      const blob = await (actions ? actions.download(f.file_id) : downloadPortalFile(invitation.invitation_id, f.file_id));
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -134,10 +141,16 @@ export function InvitationForm({ invitation }: { invitation: PortalInvitation })
     }
     setBusy(true);
     try {
-      await submitPortalQuote(invitation.invitation_id, built.lines, built.terms, lang);
-      toast.success(pick(TEXT.submitted, lang));
-      await qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("supplier-portal") });
-      void navigate({ to: "/supplier" });
+      if (actions) {
+        await actions.submit(built.lines, built.terms, lang);
+        toast.success(pick(TEXT.submitted, lang));
+        await actions.afterSubmit();
+      } else {
+        await submitPortalQuote(invitation.invitation_id, built.lines, built.terms, lang);
+        toast.success(pick(TEXT.submitted, lang));
+        await qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("supplier-portal") });
+        void navigate({ to: "/supplier" });
+      }
     } catch (e) {
       toast.error(dbMessage(e, lang));
     } finally {

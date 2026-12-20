@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-20 — Supplier emailed link, slice 2 (branch `feat/supplier-link-page`, not deployed)
+
+To know before you touch it: (a) `supplier-link` is the only unauthenticated function that reaches supplier data; its whole surface is `_shared/supplier-link.ts`, keep it thin; (b) the session lives in `sessionStorage` per token, never in a cookie or URL; (c) the page reuses `InvitationForm` through its `actions` prop, so a rule change to the form applies to both portals; (d) CORS allows only the app origin (`corsHeadersFor`); (e) nothing creates links from the UI yet (slice 3). Deploy needs `supabase functions deploy supplier-link` plus the three migrations: not done.
+
 ## 2026-12-20 — Supplier emailed link, slice 1 (branch `feat/supplier-link-db`, not deployed)
 
 To know before you touch it: (a) the link path has NO user: `supplier_quotes.created_by` and `supplier_invitation_submissions.submitted_by` are NULL, the audit actor is NULL/`system`; (b) never raise on a wrong code in `supplier_link_verify`, a raise would roll back the failed-attempt counter; (c) sessions die when the link is revoked, re-issued, locked or expired (`_supplier_link_session_invitation`); (d) any change to submit/read rules goes in `_supplier_submit_core` / `_supplier_invitation_read`, both portals use them; (e) the sweep pins the link API: only issue and revoke are open to signed-in users. Next: slice 2 Edge Function and page, slice 3 email and PDF/Excel copies.
