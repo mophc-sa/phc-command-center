@@ -55,6 +55,7 @@ import { Route as AuthenticatedTargetsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedTenderConversionRouteImport } from './routes/_authenticated/tender-conversion'
 import { Route as AuthenticatedTendersRouteImport } from './routes/_authenticated/tenders'
 import { Route as AuthenticatedVendorsRouteImport } from './routes/_authenticated/vendors'
+import { Route as QuoteTokenRouteImport } from './routes/quote.$token'
 import { Route as SupplierIndexRouteImport } from './routes/supplier.index'
 import { Route as SupplierInvitationIdRouteImport } from './routes/supplier.$invitationId'
 import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
@@ -318,6 +319,11 @@ const AuthenticatedVendorsRoute = AuthenticatedVendorsRouteImport.update({
   path: '/vendors',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const QuoteTokenRoute = QuoteTokenRouteImport.update({
+  id: '/quote/$token',
+  path: '/quote/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SupplierIndexRoute = SupplierIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -471,6 +477,7 @@ export interface FileRoutesByFullPath {
   '/tender-conversion': typeof AuthenticatedTenderConversionRoute
   '/tenders': typeof AuthenticatedTendersRoute
   '/vendors': typeof AuthenticatedVendorsRoute
+  '/quote/$token': typeof QuoteTokenRoute
   '/supplier/$invitationId': typeof SupplierInvitationIdRoute
   '/supplier/': typeof SupplierIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -534,6 +541,7 @@ export interface FileRoutesByTo {
   '/tender-conversion': typeof AuthenticatedTenderConversionRoute
   '/tenders': typeof AuthenticatedTendersRoute
   '/vendors': typeof AuthenticatedVendorsRoute
+  '/quote/$token': typeof QuoteTokenRoute
   '/supplier/$invitationId': typeof SupplierInvitationIdRoute
   '/supplier': typeof SupplierIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -602,6 +610,7 @@ export interface FileRoutesById {
   '/_authenticated/tender-conversion': typeof AuthenticatedTenderConversionRoute
   '/_authenticated/tenders': typeof AuthenticatedTendersRoute
   '/_authenticated/vendors': typeof AuthenticatedVendorsRoute
+  '/quote/$token': typeof QuoteTokenRoute
   '/supplier/$invitationId': typeof SupplierInvitationIdRoute
   '/supplier/': typeof SupplierIndexRoute
   '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
@@ -670,6 +679,7 @@ export interface FileRouteTypes {
     | '/tender-conversion'
     | '/tenders'
     | '/vendors'
+    | '/quote/$token'
     | '/supplier/$invitationId'
     | '/supplier/'
     | '/.lovable/oauth/consent'
@@ -733,6 +743,7 @@ export interface FileRouteTypes {
     | '/tender-conversion'
     | '/tenders'
     | '/vendors'
+    | '/quote/$token'
     | '/supplier/$invitationId'
     | '/supplier'
     | '/.lovable/oauth/consent'
@@ -800,6 +811,7 @@ export interface FileRouteTypes {
     | '/_authenticated/tender-conversion'
     | '/_authenticated/tenders'
     | '/_authenticated/vendors'
+    | '/quote/$token'
     | '/supplier/$invitationId'
     | '/supplier/'
     | '/.lovable/oauth/consent'
@@ -832,6 +844,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SupplierRoute: typeof SupplierRouteWithChildren
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
+  QuoteTokenRoute: typeof QuoteTokenRoute
   DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
 }
 
@@ -1159,6 +1172,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVendorsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/quote/$token': {
+      id: '/quote/$token'
+      path: '/quote/$token'
+      fullPath: '/quote/$token'
+      preLoaderRoute: typeof QuoteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/supplier/': {
       id: '/supplier/'
       path: '/'
@@ -1458,6 +1478,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupplierRoute: SupplierRouteWithChildren,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
+  QuoteTokenRoute: QuoteTokenRoute,
   DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
 }
 export const routeTree = rootRouteImport

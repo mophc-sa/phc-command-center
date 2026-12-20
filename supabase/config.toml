@@ -62,5 +62,10 @@ verify_jwt = false
 [functions.outlook-sync]
 verify_jwt = false
 
+# A supplier opens an emailed link: no user JWT. The token + 6-digit code in the link are the
+# credential, checked by supplier_link_verify; every later call carries the 8-hour session it returns.
+[functions.supplier-link]
+verify_jwt = false
+
 [functions.research-collect]
 verify_jwt = false
