@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { callBackend } from "@/lib/backend";
 import type { Database } from "@/integrations/supabase/types";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 export type TenderStage = Database["public"]["Enums"]["tender_stage"];
@@ -24,7 +25,7 @@ export function nextTenderStages(from: TenderStage): TenderStage[] {
 }
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

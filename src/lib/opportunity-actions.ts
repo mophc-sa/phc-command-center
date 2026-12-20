@@ -3,11 +3,12 @@ import { callBackend } from "@/lib/backend";
 import { scoreOpportunity, type OpportunityScoreResult, type OpportunityScoreTier } from "@/lib/opportunity-scoring";
 import { createFlag, resolveFlag, ACTIVE_FLAG_STATUSES, type RiskFlag } from "@/lib/workflow-actions";
 import type { Recurrence } from "@/lib/follow-up-recurrence";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

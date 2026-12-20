@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 
@@ -37,7 +38,7 @@ export async function createBudgetItem(input: {
   actualAmount?: number | null;
   notes?: string | null;
 }) {
-  const { data: userData } = await supabase.auth.getUser();
+  const { data: userData } = await getLocalUser();
   const { data, error } = await supabase
     .from("project_budget_items")
     .insert({

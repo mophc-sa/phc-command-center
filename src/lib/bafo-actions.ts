@@ -4,6 +4,7 @@
 // final approval); see 20260727220000_bafo_approval_chain.sql for the
 // server-side ordering/role enforcement this file's actions rely on.
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 
@@ -47,7 +48,7 @@ export type BafoRequest = {
 };
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

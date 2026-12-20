@@ -19,6 +19,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { compressImage, shouldCompress } from "@/lib/image-compress";
 import { uploadAttachment } from "@/lib/storage-actions";
 import { audit } from "@/lib/audit";
+import { getLocalUser } from "@/lib/auth-user";
 
 export type DocumentEntityType =
   | "opportunity" | "rfq" | "tender" | "project"
@@ -116,7 +117,7 @@ async function sha256(file: File): Promise<string | null> {
 }
 
 async function currentUserId(): Promise<string | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

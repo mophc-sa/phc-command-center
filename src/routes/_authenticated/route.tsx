@@ -64,12 +64,13 @@ export const Route = createFileRoute("/_authenticated")({
       return { user: null, redirectTo: { to: "/auth", search: { next } } };
     }
 
-    // Check account status — only active users may access the app.
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("status")
-      .eq("id", data.user.id)
-      .single();
+    // Check account status — only active users may access the app. Profile and
+    // roles are independent, so they go out together: one Tokyo round trip
+    // (~0.4s) instead of two in a row on every cold start.
+    const [{ data: profile }, { data: rolesRows }] = await Promise.all([
+      supabase.from("profiles").select("status").eq("id", data.user.id).single(),
+      supabase.from("user_roles").select("role").eq("user_id", data.user.id),
+    ]);
 
     if (!profile || profile.status === "pending_approval") {
       return { user: null, redirectTo: { to: "/pending-approval" } };
@@ -85,7 +86,6 @@ export const Route = createFileRoute("/_authenticated")({
     // factor exists yet (force enrollment); aal2 with currentLevel still
     // aal1 means a factor exists but this session hasn't stepped up yet
     // (force the verify challenge).
-    const { data: rolesRows } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
     const roleList = (rolesRows ?? []).map((r) => r.role as AppRole);
     // A supplier account (pricing loop PR 3) never gets the staff app: it has its own portal and guard.
     if (isSupplier(roleList)) {

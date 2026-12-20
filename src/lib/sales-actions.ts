@@ -2,13 +2,14 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { callBackend } from "@/lib/backend";
 import { validateConversionTarget, normalizePeriodStart } from "@/lib/targets-metrics";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 export type QuotationStatus = Database["public"]["Enums"]["quotation_status"];
 export type BoqStatus = Database["public"]["Enums"]["boq_status"];
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

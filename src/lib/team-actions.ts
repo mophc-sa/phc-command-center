@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { type AppRole, ALL_ROLES } from "@/lib/roles";
+import { getLocalUser } from "@/lib/auth-user";
 
 export { type AppRole, ALL_ROLES };
 
@@ -21,7 +22,7 @@ export type PendingUser = {
 };
 
 async function currentUserId(): Promise<string | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

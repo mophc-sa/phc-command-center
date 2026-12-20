@@ -2,6 +2,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { callBackend } from "@/lib/backend";
 import { logActivity } from "@/lib/activity-actions";
 import type { Database } from "@/integrations/supabase/types";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 export type SalesStage = Database["public"]["Enums"]["sales_stage"];
@@ -99,7 +100,7 @@ export async function runAutomations() {
 /* ---------------- Flags / Sales Action Queue (action required / risk) ---------------- */
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 
@@ -130,7 +131,7 @@ export async function createFlag(input: {
   priority?: "A" | "B" | "C";
   reason?: string;
 }) {
-  const { data: userData } = await supabase.auth.getUser();
+  const { data: userData } = await getLocalUser();
   const { data, error } = await supabase
     .from("opportunity_flags")
     .insert({
@@ -246,7 +247,7 @@ export async function setHumanWinProbability(
   if (!Number.isInteger(probability) || probability < 0 || probability > 100) {
     throw new Error("Probability must be a whole number between 0 and 100.");
   }
-  const { data: userData } = await supabase.auth.getUser();
+  const { data: userData } = await getLocalUser();
   const uid = userData.user?.id ?? null;
   const { error } = await supabase
     .from("opportunities")
@@ -291,7 +292,7 @@ export async function setCommercialHandoff(
   if (!SALES_SETTABLE_HANDOFF.includes(state)) {
     throw new Error(`Sales cannot set the handoff state "${state}" — it belongs to a later stage of the flow.`);
   }
-  const { data: userData } = await supabase.auth.getUser();
+  const { data: userData } = await getLocalUser();
   const uid = userData.user?.id ?? null;
   const { error } = await supabase
     .from("opportunities")

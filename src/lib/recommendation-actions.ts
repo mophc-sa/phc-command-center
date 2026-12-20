@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { callBackend } from "@/lib/backend";
+import { getLocalUser } from "@/lib/auth-user";
 
 type Uuid = string;
 
@@ -32,7 +33,7 @@ export const APPROVAL_TYPES = [
 ] as const;
 
 async function currentUserId(): Promise<Uuid | null> {
-  const { data } = await supabase.auth.getUser();
+  const { data } = await getLocalUser();
   return data.user?.id ?? null;
 }
 

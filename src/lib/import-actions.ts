@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { type AppRole, ROLE_GROUPS } from "@/lib/roles";
 import { requestDelete } from "@/lib/record-lifecycle-actions";
 import type { AiAgentCallResult, AiAgentOutput, ImportSplitProposal } from "@/integrations/supabase/types";
+import { getLocalUser } from "@/lib/auth-user";
 export type { AiAgentCallResult, ImportSplitProposal } from "@/integrations/supabase/types";
 
 // Import tables are not in the auto-generated Supabase types yet.
@@ -177,7 +178,7 @@ export type DuplicateCandidate = {
 export async function createBatch(
   opts: { target_entity?: ImportTargetEntity } = {},
 ): Promise<ImportBatch> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getLocalUser();
   if (!user) throw new Error("Not authenticated");
 
   const { data, error } = await db.from("import_batches").insert({
@@ -271,7 +272,7 @@ export async function cancelBatch(id: string): Promise<void> {
 // -- Archive / Soft delete / Purge --------------------------------------------
 
 export async function archiveImportBatch(id: string): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getLocalUser();
   if (!user) throw new Error("Not authenticated");
   const { error } = await db.from("import_batches").update({
     archived_at: new Date().toISOString(),
@@ -288,7 +289,7 @@ export async function unarchiveImportBatch(id: string): Promise<void> {
 }
 
 export async function softDeleteImportBatch(id: string, reason: string): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getLocalUser();
   if (!user) throw new Error("Not authenticated");
   if (!reason?.trim()) throw new Error("A reason is required to delete a batch");
   const { error } = await db.from("import_batches").update({
@@ -572,7 +573,7 @@ export async function resolveDuplicate(
   candidateId: string,
   resolution: "skip" | "merge" | "create_new",
 ): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getLocalUser();
   if (!user) throw new Error("Not authenticated");
 
   const { error } = await db
@@ -620,7 +621,7 @@ export async function updateImportRow(
   rowId: string,
   patch: { raw_data: Record<string, unknown>; edit_reason?: string },
 ): Promise<ImportRow> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getLocalUser();
   if (!user) throw new Error("Not authenticated");
   const { data, error } = await db.from("import_rows").update({
     raw_data: patch.raw_data,
@@ -637,7 +638,7 @@ export async function updateImportRow(
 // Exclude a row from validation/dry-run. Uses the dedicated excluded_* columns
 // (distinct from soft-delete). The row is preserved for restore/audit.
 export async function excludeImportRow(rowId: string): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getLocalUser();
   if (!user) throw new Error("Not authenticated");
   const { error } = await db.from("import_rows").update({
     is_excluded: true,
@@ -661,7 +662,7 @@ export async function restoreImportRow(rowId: string): Promise<void> {
 
 // Soft-delete a staged row (kept for audit; distinct from exclude).
 export async function softDeleteImportRow(rowId: string): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getLocalUser();
   if (!user) throw new Error("Not authenticated");
   const { error } = await db.from("import_rows").update({
     row_status: "deleted",
@@ -1305,7 +1306,7 @@ export async function reviewSplitProposal(
   proposalId: string,
   status: "accepted" | "rejected",
 ): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user } } = await getLocalUser();
   const { error } = await db
     .from("import_split_proposals")
     .update({

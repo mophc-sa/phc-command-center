@@ -8,6 +8,7 @@
 // logging.
 
 import { supabase } from "@/integrations/supabase/client";
+import { getLocalUser } from "@/lib/auth-user";
 
 export type WhatsAppComposeLog = {
   linked_record_type: string;
@@ -24,7 +25,7 @@ export type WhatsAppComposeLog = {
 
 export async function logWhatsAppOpened(input: WhatsAppComposeLog): Promise<void> {
   try {
-    const { data: userRes } = await supabase.auth.getUser();
+    const { data: userRes } = await getLocalUser();
     const uid = userRes.user?.id ?? null;
 
     const summary = `[whatsapp_opened] ${input.message}`.slice(0, 500);

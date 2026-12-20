@@ -16,7 +16,7 @@
 // =============================================================================
 
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -67,6 +67,12 @@ describe("QueryClient caching defaults", () => {
     const m = router.match(/defaultPreloadStaleTime:\s*([0-9_]+)/);
     expect(m).not.toBeNull();
     expect(Number(m![1].replace(/_/g, ""))).toBeGreaterThan(0);
+  });
+
+  // Hovering a link must warm the page's code. Without this option the router
+  // prefetches nothing, whatever the comment above it says.
+  it("prefetches a page's code when the pointer reaches its link", () => {
+    expect(router).toMatch(/defaultPreload:\s*"intent"/);
   });
 
   it("explains why, so the next person does not tidy it away", () => {
@@ -142,5 +148,19 @@ describe("mutations still show the user their own change", () => {
   it("the opportunity page keeps its granular per-record invalidation too", () => {
     const s = readFile("src/routes/_authenticated/opportunities.$id.tsx");
     expect(s).toContain('queryKey: ["opp", id]');
+  });
+});
+
+describe("actions do not pay a network lookup just to learn who is signed in", () => {
+  // getUser() is a request to the auth server in Tokyo (~0.4s from Saudi Arabia)
+  // made before the action's own call even starts. The id is already in the
+  // stored session; the database re-checks identity from the JWT regardless.
+  it("src/lib uses getLocalUser, never the server lookup", () => {
+    const offenders: string[] = [];
+    for (const f of readdirSync(join(root, "src/lib"))) {
+      if (!f.endsWith(".ts") || f.endsWith(".test.ts") || f === "auth-user.ts") continue;
+      if (readFileSync(join(root, "src/lib", f), "utf8").includes("supabase.auth.getUser(")) offenders.push(f);
+    }
+    expect(offenders).toEqual([]);
   });
 });
