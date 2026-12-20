@@ -140,7 +140,7 @@ BEGIN
     JOIN public.supplier_invitations i ON i.id = l.invitation_id
    WHERE s.token_hash = public._supplier_link_hash(coalesce(_session, ''))
      AND s.expires_at > now() AND l.expires_at > now()
-     AND l.revoked_at IS NULL AND l.locked_at IS NULL AND i.status <> 'cancelled';
+     AND l.revoked_at IS NULL AND i.status <> 'cancelled';  -- a lock guards verify, not sessions already open (a leaked link must not end the supplier's work)
   IF NOT FOUND THEN
     RAISE EXCEPTION 'This link is not valid. | هذا الرابط غير صالح.' USING ERRCODE = '42501';
   END IF;

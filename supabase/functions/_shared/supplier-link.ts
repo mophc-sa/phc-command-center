@@ -27,12 +27,15 @@ function reply(headers: Record<string, string>, body: unknown, status = 200): Re
 function rpcError(headers: Record<string, string>, e: { message?: string; code?: string } | null): Response {
   if (e?.code === "22P02") return reply(headers, { error: "Invalid request. | طلب غير صالح." }, 400);
   const status = e?.code === "42501" ? 403 : e?.code === "23514" ? 400 : 409;
-  return reply(headers, { error: e?.code && RULE_CODES.has(e.code) && e.message ? e.message : UNKNOWN }, status);
+  // Only our own bilingual rule texts ("English | عربي"); Postgres' native text can name tables and constraints.
+  const own = e?.code && RULE_CODES.has(e.code) && e.message && e.message.includes(" | ");
+  return reply(headers, { error: own ? e.message : UNKNOWN }, status);
 }
 
 export async function handleSupplierLink(req: Request, svc: Rpc, headers: Record<string, string>): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
   if (req.method !== "POST") return reply(headers, { error: "Method not allowed" }, 405);
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BODY) return reply(headers, { error: "Too large" }, 413);
   const raw = await req.text();
   if (raw.length > MAX_BODY) return reply(headers, { error: "Too large" }, 413);
   let b: Record<string, unknown>;

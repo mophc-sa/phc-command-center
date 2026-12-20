@@ -16,7 +16,7 @@ import { clearLinkSession, downloadLinkFile, getLinkSession, readLink, submitLin
 // Step 1 the 6-digit code from the same email; step 2 the request, the same form as the portal.
 export const Route = createFileRoute("/quote/$token")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Pricing request — PHC" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Pricing request — PHC" }, { name: "robots", content: "noindex" }, { name: "referrer", content: "no-referrer" }] }),
   component: QuotePage,
 });
 

@@ -40,10 +40,18 @@ Deno.test("a rule error keeps its bilingual text; any other database error is ma
   assertEquals((await other.json()).error.includes("secret_table"), false);
 });
 
+Deno.test("a native Postgres message with a rule code is masked too", async () => {
+  const r = await handleSupplierLink(post({ action: "read", session: "s" }),
+    svc({ supplier_link_read: { error: { code: "42501", message: 'permission denied for table supplier_links' } } }), {});
+  assertEquals((await r.json()).error.includes("supplier_links"), false);
+});
+
 Deno.test("only POST, only known actions, and the body is capped", async () => {
   assertEquals((await handleSupplierLink(new Request("https://x.invalid/"), svc({}), {})).status, 405);
   assertEquals((await handleSupplierLink(post({ action: "drop" }), svc({}), {})).status, 400);
   assertEquals((await handleSupplierLink(post({ action: "read", pad: "x".repeat(2_100_000) }), svc({}), {})).status, 413);
+  const big = new Request("https://x.invalid/", { method: "POST", headers: { "content-length": "5000000" }, body: "{}" });
+  assertEquals((await handleSupplierLink(big, svc({}), {})).status, 413);
 });
 
 Deno.test("the link points at the app's /quote page", () => {
