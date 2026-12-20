@@ -1,5 +1,9 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-20 — Legacy contract entry (branch `feat/legacy-contract-entry`, migration `20261220100000`, not deployed, Draft PR)
+
+`contract_legacy_record` is the only way to create an approved contract without a quotation; it bypasses the maker-checker rule (D4) on purpose, for finance only, and says so in the audit log. `contracts.origin` is guarded in `contracts_terms_guard`. Gaps: no opening balance for pre-system invoices; the B2 approval RPCs still need the deal owner or a pipeline operator. Related read-only page lives in PR #482 (`/finance-deals`).
+
 ## 2026-12-20 — Contracts and tenders for finance (branch `feat/finance-deals`, not deployed, PR against main)
 
 `/finance-deals` is read only and frontend only: it reads `opportunities` (with `contracts.terms_status`) and unconverted `tenders` under existing row security. Groups come from the canonical stage; totals use `toRec().value`. It does not open the billing chain for contracts won before the system: that is T1 (legacy contract entry) in the finance plan, still to build.
