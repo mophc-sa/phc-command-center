@@ -5,6 +5,7 @@
 import { toRec, type ClosingOpp } from "@/lib/board-closing";
 import { CONTRACT_STAGES, dealTrack, type Track } from "@/lib/bd-dashboard";
 import type { TermsStatus } from "@/lib/contract-terms";
+import type { Lang } from "@/lib/i18n";
 import type { Bi } from "@/lib/pricing-text";
 import type { CanonicalStage } from "@/lib/stage-canonical";
 
@@ -82,3 +83,22 @@ export function financeTotals(rows: FinanceDeal[]): Record<FinanceGroup, { count
   }
   return out;
 }
+
+/** The Excel the Export button writes: the rows on screen, with the labels the user reads. */
+export function financeSheetRows(
+  rows: FinanceDeal[], lang: Lang, stageLabel: (s: CanonicalStage) => string,
+): (string | number | null)[][] {
+  const ar = lang === "ar";
+  const head = ar
+    ? ["المشروع", "الكود", "العميل", "النوع", "المرحلة", "الحالة", "القيمة (ر.س)", "محسوبة في الإجمالي"]
+    : ["Project", "Code", "Client", "Type", "Stage", "Status", "Value (SAR)", "Counted in total"];
+  const track = (r: FinanceDeal) => (r.track === "jih" ? "JIH" : r.track === "tender" ? (ar ? "مناقصة" : "Tender") : "");
+  return [
+    head,
+    ...rows.map((r) => [
+      r.name, r.code, r.client, track(r), r.stage ? stageLabel(r.stage) : (r.kind === "tender" ? (ar ? "متابعة المناقصات" : "Tender Monitor") : ""),
+      pickLabel(FINANCE_GROUP_LABEL[r.group], lang), r.amount, r.counted,
+    ]),
+  ];
+}
+const pickLabel = (b: Bi, lang: Lang) => (lang === "ar" ? b.ar : b.en);
