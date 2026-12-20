@@ -621,6 +621,7 @@ After the quotation is sent, the deal page shows **Contract terms and payments**
 - A contract value different from the quotation needs a reason; finance sees the difference.
 - **Send to finance.** Finance gets a notification and sees *Review contract* on `/approvals`; on the deal it approves or returns with a reason. Nobody reviews a contract they recorded. Approved terms are final: the reference for invoicing and collection (next releases). A change after approval will go through a variation.
 - The panel below it still keeps the signature stage and the contract file.
+- **A contract signed before the system** *(2026-12-20)*: the finance manager sees **Record a pre-system contract** on a deal that has no contract yet (no quotation needed). Enter the value, the signing date, the reference, attach the **signed copy** (required) and the payments (30/20/30/20 by default, total 100%). Finance's recording is also its approval: the contract is approved at once, marked *legacy*, and the general manager is notified; the action is written to the audit log as self-approved. One contract per deal; the page then shows the billing, variations and costs like any approved contract. It has no quotation lines, so execution quantities start empty.
 - **Contract files** *(2026-12-17)*: once finance approves the contract, a **Contract files** panel sits at the bottom of the card (invoices, receipts, payment proofs). Finance and estimation can add files there and open them here; each person replaces or deletes the files they added themselves (a file someone else added is changed by its owner or a commercial manager).
 
 **After approval: approvals make payments due** *(B2, 2026-11-12)*
@@ -1396,6 +1397,8 @@ A project now has a responsible salesperson, shown at the top of the project pag
   follow-up only appeared as an Action Center item.
 
 ## 10. Current limitations
+
+- A contract recorded as *legacy* has no quotation lines and no opening balance: invoices already issued before the system cannot be entered against it yet.
 
 ### Read email into New Intake (2026-12-16)
 
