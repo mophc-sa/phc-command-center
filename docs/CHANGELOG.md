@@ -1,5 +1,9 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-20 — Contracts and tenders: buttons (branch `feat/finance-deals-actions`, stacked on `feat/finance-deals`, frontend only, not deployed, Draft PR)
+
+**Export Excel** (rows on screen, `financeSheetRows`), **AI analysis** (runs the existing `risk_finance` agent on the deal, then opens the deal where `DealRiskPanel` shows the result for review; nothing applied; no new agent, prompt or quota), **Record contract** (finance managers, contract or verbal rows with no terms: opens the deal; the contract card records it, and its *Record a pre-system contract* button needs PR #483). Delete is deliberately not on this page. **Tests:** bun 3,712 (+1), typecheck, lint 0 errors. **Not verified:** the buttons in a browser; the AI agent on production data; the Excel file opened in Excel. AI analysis on Tender Monitor rows is not offered (the agent is per deal).
+
 ## 2026-12-20 — Finance sees every contract and tender (branch `feat/finance-deals`, no migration, not deployed)
 
 The finance screens read approved contract terms only, and production has none, so finance saw nothing although the deals were in the system. New page `/finance-deals` (Pricing & Finance; same roles as Collections) lists every live deal by status plus Tender Monitor records with no deal, using the board's own stage and value rules (`toRec`), so a project quoted to several contractors counts once. Project profit's empty state explains why it is empty and links to the page. Logic in `src/lib/finance-deals.ts` (4 tests). `contract_profit` and all finance RPCs are unchanged.

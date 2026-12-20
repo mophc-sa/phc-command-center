@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { financeDeals, financeTotals, type FinanceOpp } from "@/lib/finance-deals";
+import { financeDeals, financeSheetRows, financeTotals, type FinanceOpp } from "@/lib/finance-deals";
 
 const opp = (o: Partial<FinanceOpp> & { id: string }): FinanceOpp =>
   ({ project_name: o.id, owner_id: null, stage: "quotation", contract_value: null, quotation_value: null, ...o }) as FinanceOpp;
@@ -38,4 +38,12 @@ test("a contract counts its contract value and carries its terms status", () => 
 
 test("a tender with no deal is listed without a price", () => {
   expect(by("t")).toMatchObject({ kind: "tender", client: "Main Co", amount: null });
+});
+
+test("the Excel has a header and one row per record, with counted value blank on a second copy", () => {
+  const sheet = financeSheetRows([by("sent"), by("copy")], "en", (s) => s);
+  expect(sheet).toHaveLength(3);
+  expect(sheet[0]![0]).toBe("Project");
+  expect(sheet[1]!.slice(6)).toEqual([30, 30]);
+  expect(sheet[2]!.slice(6)).toEqual([31, null]);
 });
