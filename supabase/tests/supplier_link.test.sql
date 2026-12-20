@@ -2,7 +2,7 @@
 -- Test user UUIDs use the a7 prefix.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(25);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 select '00000000-0000-0000-0000-000000000000', ('a7000000-0000-0000-0000-00000000000' || n)::uuid, 'authenticated','authenticated',
@@ -105,7 +105,11 @@ select set_config('request.jwt.claims','',true); -- the Edge Function carries no
 set local role service_role;
 insert into sl_ref select 'ver3', public.supplier_link_verify((select v::jsonb->>'token' from sl_ref where k='issue3'),
   (select v::jsonb->>'code' from sl_ref where k='issue3'))::text;
+-- Five wrong codes lock the link for new verifications, but the open session keeps working.
+select is((select string_agg(public.supplier_link_verify((select v::jsonb->>'token' from sl_ref where k='issue3'), '00000' || n)->>'reason', ',' order by n)
+             from generate_series(1,5) n), 'invalid,invalid,invalid,invalid,locked', 'Someone with only the token can lock the link');
 insert into sl_ref select 'line', (public.supplier_link_read((select v::jsonb->>'session' from sl_ref where k='ver3'))->'lines'->0->>'line_id');
+select is((select jsonb_array_length(public.supplier_link_read((select v::jsonb->>'session' from sl_ref where k='ver3'))->'lines')), 1, 'but the supplier''s open session still works');
 select throws_ok(format($$select public.supplier_link_submit('bad', '[{"line_id":"%s","unit_cost":"10"}]'::jsonb,
   '{"lead_time_days":30,"payment_terms":"x","valid_until":"2099-12-31"}'::jsonb, 'en')$$, (select v from sl_ref where k='line')), '42501', null,
   'A bad session cannot submit');
