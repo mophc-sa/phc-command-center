@@ -14,6 +14,7 @@ import {
 import { daysLeft, inviteMessage, portalLink, riyadhToday } from "@/lib/supplier-portal";
 import { asError, pick, type Bi } from "@/lib/pricing-text";
 import { CopyText } from "@/components/phc/pricing/CopyText";
+import { SupplierLinkPanel } from "@/components/phc/pricing/SupplierLinkPanel";
 import { SupplierAccountsPanel } from "@/components/phc/pricing/SupplierAccountsPanel";
 import type { PricingRights } from "@/lib/pricing-access";
 
@@ -141,6 +142,9 @@ export function SupplierInvitationPanel({
             <Button variant="outline" onClick={() => setDialog("extend")}>{pick(TEXT.extend, lang)}</Button>
             <Button variant="outline" onClick={() => setDialog("cancel")}>{pick(TEXT.cancel, lang)}</Button>
           </div>
+        ) : null}
+        {isOpen && rights.is_pricer ? (
+          <SupplierLinkPanel invitationId={invitation.id} vendorId={invitation.vendor_id} projectCode={invitation.project_code} replyBy={invitation.reply_by} />
         ) : null}
         {isOpen && canManageAccounts ? <SupplierAccountsPanel key={invitation.vendor_id} vendorId={invitation.vendor_id} /> : null}
       </div>

@@ -6,8 +6,10 @@ import { PageHeader } from "@/components/phc/PageHeader";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { SkeletonTable } from "@/components/phc/Skeleton";
 import { InvitationForm, type InvitationActions } from "@/components/phc/supplier/InvitationForm";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Lang } from "@/lib/i18n";
+import type { PortalInvitation } from "@/lib/supplier-portal";
 import { pick, type Bi } from "@/lib/pricing-text";
+import { copyRows } from "@/lib/supplier-link";
 import { clearLinkSession, downloadLinkFile, getLinkSession, readLink, submitLink, verifyLink } from "@/lib/supplier-link-actions";
 
 // The page a supplier opens from the emailed link (design 2026-12-20): no account, no staff shell.
@@ -28,6 +30,9 @@ const TEXT = {
   expired: { en: "Your session ended or the link is no longer valid. Enter the code again, or ask PHC for a new link.", ar: "انتهت الجلسة أو لم يعد الرابط صالحاً. أدخل الرمز من جديد أو اطلب من PHC رابطاً جديداً." },
   eyebrow: { en: "Pricing request", ar: "طلب تسعير" },
   unavailable: { en: "This request is not available", ar: "هذا الطلب غير متاح" },
+  copy: { en: "Your copy", ar: "نسختكم" },
+  excel: { en: "Download Excel", ar: "تنزيل Excel" },
+  pdf: { en: "Save as PDF", ar: "حفظ PDF" },
 } satisfies Record<string, Bi>;
 
 function QuotePage() {
@@ -104,6 +109,13 @@ function QuotePage() {
           <>
             <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={<span dir="ltr">{inv.data.project_code}</span>} />
             <InvitationForm key={inv.data.invitation_id + inv.data.status} invitation={inv.data} actions={actions} />
+            {inv.data.status === "submitted" ? (
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <span className="text-sm text-muted-foreground">{pick(TEXT.copy, lang)}</span>
+                <Button variant="outline" onClick={() => void downloadExcel(inv.data!, lang)}>{pick(TEXT.excel, lang)}</Button>
+                <Button variant="outline" onClick={() => window.print()}>{pick(TEXT.pdf, lang)}</Button>
+              </div>
+            ) : null}
           </>
         ) : (
           <EmptyState variant="error" title={pick(TEXT.unavailable, lang)} />
@@ -111,4 +123,12 @@ function QuotePage() {
       </main>
     </div>
   );
+}
+
+/** The supplier's own Excel copy of what it sent (the PDF is the browser's Save as PDF of this page). */
+async function downloadExcel(inv: PortalInvitation, lang: Lang) {
+  const XLSX = await import("xlsx");
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(copyRows(inv, lang)), "Quote");
+  XLSX.writeFile(wb, `${inv.project_code}-quote.xlsx`);
 }

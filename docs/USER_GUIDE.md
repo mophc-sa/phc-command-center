@@ -612,6 +612,10 @@ The order is enforced by the database. Step 3 cannot happen before step 2.
 Steps 2 and 3 are both Ahmed Zaid, who holds Finance and Estimation. The independent
 check is step 4.
 
+### Supplier prices by emailed link *(2026-12-20, not live yet)*
+
+On a request open at a supplier, estimation or finance sees **Link and code by email (no account)**. *Make a link* shows a link and a 6-digit code **once**; copy the message or open it in your email app and send it to the supplier from your own mailbox (the system does not send it). The supplier opens the link, types the code, prices the lines and presses send; the accountant is notified as with the portal. The link works until two days after the reply-by date, locks after five wrong codes, and *Make a new link* or *Revoke* ends the old one. After sending, the supplier can download an Excel copy or save the page as PDF. Whoever holds the supplier's email can price as the supplier until the link ends, so review every answer before using it.
+
 ### Step 7b — Contract terms and payments *(2026-11-12)*
 
 After the quotation is sent, the deal page shows **Contract terms and payments**.
@@ -1398,6 +1402,8 @@ A project now has a responsible salesperson, shown at the top of the project pag
   follow-up only appeared as an Action Center item.
 
 ## 10. Current limitations
+
+- The supplier link email is sent by you, not by the system, and the supplier gets no automatic email copy of its prices: it downloads the Excel or PDF from the page.
 
 - A contract recorded as *legacy* has no quotation lines and no opening balance: invoices already issued before the system cannot be entered against it yet.
 
