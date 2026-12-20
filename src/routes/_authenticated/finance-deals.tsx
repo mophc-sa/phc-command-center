@@ -1,6 +1,9 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { usePricingRights } from "@/components/phc/pricing/usePricingRights";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/phc/EmptyState";
@@ -18,7 +21,9 @@ import {
   type FinanceGroup, type FinanceOpp, type FinanceTender,
 } from "@/lib/finance-deals";
 import { formatNumber, useI18n } from "@/lib/i18n";
-import { pick, type Bi } from "@/lib/pricing-text";
+import { dbMessage, pick, type Bi } from "@/lib/pricing-text";
+import { openPricingFile } from "@/lib/pricing-actions";
+import { canOpenPricing, NO_RIGHTS } from "@/lib/pricing-access";
 import { canonicalStageLabelKey } from "@/lib/stage-canonical";
 import { cn } from "@/lib/utils";
 
@@ -51,6 +56,9 @@ const TEXT = {
   tender: { en: "Tender", ar: "مناقصة" },
   early: { en: "Tender Monitor, no deal yet", ar: "متابعة المناقصات، بلا صفقة بعد" },
   once: { en: "Counted on another contractor's record", ar: "محسوبة في سجل مقاول آخر" },
+  price: { en: "Price from past records", ar: "سعّر من السجلات" },
+  priceHint: { en: "Opens the pricing file. On its Package tab, press Price automatically.", ar: "يفتح ملف التسعير. من تبويب الباكيج اضغط «سعّر تلقائياً»." },
+  actions: { en: "Actions", ar: "إجراءات" },
   records: { en: "records", ar: "سجل" },
 } satisfies Record<string, Bi>;
 
@@ -60,6 +68,21 @@ function FinanceDealsPage() {
   const allowed = canSeeCollections(roles);
   const [group, setGroup] = useState<FinanceGroup>("contracts");
   const [text, setText] = useState("");
+  const navigate = useNavigate();
+  const rights = usePricingRights();
+  const canPrice = canOpenPricing(rights.data ?? NO_RIGHTS);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  async function priceFrom(id: string) {
+    setBusyId(id);
+    try {
+      const f = await openPricingFile(id);
+      await navigate({ to: "/pricing/$id", params: { id: f.id }, search: {} });
+    } catch (e) {
+      toast.error(dbMessage(e, lang));
+    } finally {
+      setBusyId(null);
+    }
+  }
   const q = useQuery({
     queryKey: ["finance-deals"],
     enabled: allowed,
@@ -115,6 +138,7 @@ function FinanceDealsPage() {
               <TableHead>{pick(TEXT.stage, lang)}</TableHead>
               <TableHead className="text-end">{pick(TEXT.value, lang)}</TableHead>
               {group === "contracts" ? <TableHead>{pick(TEXT.terms, lang)}</TableHead> : null}
+              {canPrice && (group === "unpriced" || group === "priced") ? <TableHead>{pick(TEXT.actions, lang)}</TableHead> : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -140,6 +164,15 @@ function FinanceDealsPage() {
                     <StatusPill tone={r.terms === "approved" ? "positive" : r.terms ? "neutral" : "attention"}>
                       {pick(r.terms ? TERMS_STATUS_LABEL[r.terms] : TEXT.noTerms, lang)}
                     </StatusPill>
+                  </TableCell>
+                ) : null}
+                {canPrice && (group === "unpriced" || group === "priced") ? (
+                  <TableCell>
+                    {r.kind === "deal" ? (
+                      <Button size="sm" variant="outline" title={pick(TEXT.priceHint, lang)} disabled={busyId === r.id} onClick={() => void priceFrom(r.id)}>
+                        {pick(TEXT.price, lang)}
+                      </Button>
+                    ) : null}
                   </TableCell>
                 ) : null}
               </TableRow>
