@@ -36,6 +36,7 @@ import { Route as AuthenticatedContactsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedDataImportRouteImport } from './routes/_authenticated/data-import'
 import { Route as AuthenticatedDataSyncRouteImport } from './routes/_authenticated/data-sync'
 import { Route as AuthenticatedDiscoveryRouteImport } from './routes/_authenticated/discovery'
+import { Route as AuthenticatedFinanceDealsRouteImport } from './routes/_authenticated/finance-deals'
 import { Route as AuthenticatedFollowUpsRouteImport } from './routes/_authenticated/follow-ups'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedKnowledgeRouteImport } from './routes/_authenticated/knowledge'
@@ -214,6 +215,12 @@ const AuthenticatedDiscoveryRoute = AuthenticatedDiscoveryRouteImport.update({
   path: '/discovery',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFinanceDealsRoute =
+  AuthenticatedFinanceDealsRouteImport.update({
+    id: '/finance-deals',
+    path: '/finance-deals',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedFollowUpsRoute = AuthenticatedFollowUpsRouteImport.update({
   id: '/follow-ups',
   path: '/follow-ups',
@@ -445,6 +452,7 @@ export interface FileRoutesByFullPath {
   '/data-import': typeof AuthenticatedDataImportRouteWithChildren
   '/data-sync': typeof AuthenticatedDataSyncRoute
   '/discovery': typeof AuthenticatedDiscoveryRoute
+  '/finance-deals': typeof AuthenticatedFinanceDealsRoute
   '/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/home': typeof AuthenticatedHomeRoute
   '/knowledge': typeof AuthenticatedKnowledgeRoute
@@ -507,6 +515,7 @@ export interface FileRoutesByTo {
   '/contacts': typeof AuthenticatedContactsRoute
   '/data-sync': typeof AuthenticatedDataSyncRoute
   '/discovery': typeof AuthenticatedDiscoveryRoute
+  '/finance-deals': typeof AuthenticatedFinanceDealsRoute
   '/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/home': typeof AuthenticatedHomeRoute
   '/knowledge': typeof AuthenticatedKnowledgeRoute
@@ -574,6 +583,7 @@ export interface FileRoutesById {
   '/_authenticated/data-import': typeof AuthenticatedDataImportRouteWithChildren
   '/_authenticated/data-sync': typeof AuthenticatedDataSyncRoute
   '/_authenticated/discovery': typeof AuthenticatedDiscoveryRoute
+  '/_authenticated/finance-deals': typeof AuthenticatedFinanceDealsRoute
   '/_authenticated/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/knowledge': typeof AuthenticatedKnowledgeRoute
@@ -641,6 +651,7 @@ export interface FileRouteTypes {
     | '/data-import'
     | '/data-sync'
     | '/discovery'
+    | '/finance-deals'
     | '/follow-ups'
     | '/home'
     | '/knowledge'
@@ -703,6 +714,7 @@ export interface FileRouteTypes {
     | '/contacts'
     | '/data-sync'
     | '/discovery'
+    | '/finance-deals'
     | '/follow-ups'
     | '/home'
     | '/knowledge'
@@ -769,6 +781,7 @@ export interface FileRouteTypes {
     | '/_authenticated/data-import'
     | '/_authenticated/data-sync'
     | '/_authenticated/discovery'
+    | '/_authenticated/finance-deals'
     | '/_authenticated/follow-ups'
     | '/_authenticated/home'
     | '/_authenticated/knowledge'
@@ -1011,6 +1024,13 @@ declare module '@tanstack/react-router' {
       path: '/discovery'
       fullPath: '/discovery'
       preLoaderRoute: typeof AuthenticatedDiscoveryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/finance-deals': {
+      id: '/_authenticated/finance-deals'
+      path: '/finance-deals'
+      fullPath: '/finance-deals'
+      preLoaderRoute: typeof AuthenticatedFinanceDealsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/follow-ups': {
@@ -1324,6 +1344,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDataImportRoute: typeof AuthenticatedDataImportRouteWithChildren
   AuthenticatedDataSyncRoute: typeof AuthenticatedDataSyncRoute
   AuthenticatedDiscoveryRoute: typeof AuthenticatedDiscoveryRoute
+  AuthenticatedFinanceDealsRoute: typeof AuthenticatedFinanceDealsRoute
   AuthenticatedFollowUpsRoute: typeof AuthenticatedFollowUpsRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedKnowledgeRoute: typeof AuthenticatedKnowledgeRoute
@@ -1374,6 +1395,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDataImportRoute: AuthenticatedDataImportRouteWithChildren,
   AuthenticatedDataSyncRoute: AuthenticatedDataSyncRoute,
   AuthenticatedDiscoveryRoute: AuthenticatedDiscoveryRoute,
+  AuthenticatedFinanceDealsRoute: AuthenticatedFinanceDealsRoute,
   AuthenticatedFollowUpsRoute: AuthenticatedFollowUpsRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedKnowledgeRoute: AuthenticatedKnowledgeRoute,
