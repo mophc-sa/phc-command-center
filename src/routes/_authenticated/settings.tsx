@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { Check, Loader2, ShieldCheck, ShieldAlert } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { OutlookConnectionCard } from "@/components/phc/OutlookConnectionCard";
+import { AiPreferencesCard } from "@/components/phc/AiPreferencesCard";
 import { FirefliesConnectionCard } from "@/components/phc/FirefliesConnectionCard";
 
 // Verifies a password by signing in on a throwaway, non-persisting client —
@@ -110,6 +111,10 @@ function SettingsPage() {
 
       <div className="mt-6">
         <FirefliesConnectionCard />
+      </div>
+
+      <div className="mt-6">
+        <AiPreferencesCard />
       </div>
 
       <div className="mt-6">

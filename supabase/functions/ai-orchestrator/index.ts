@@ -54,6 +54,7 @@ import {
 import { resolveProviderConfig, generateStructured } from "../_shared/ai-providers.ts";
 import { z } from "zod";
 import { PROMPT_VERSION } from "../_shared/ai-prompts.ts";
+import { MAX_PREFERENCES, withPreferences } from "../_shared/ai-preferences.ts";
 import { interpretClaimRpcResult, type ClaimRpcRow } from "../_shared/ai-idempotency.ts";
 import { computeRequestFingerprint, resolveEffectiveProviderOverride } from "../_shared/ai-fingerprint.ts";
 
@@ -454,7 +455,12 @@ async function handleRequest(req: Request): Promise<Response> {
   }
 
   // ---- 9. Build prompt -------------------------------------------------------------
-  const prompt = agentDef.buildPrompt(contextResult.contextText);
+  let prompt = agentDef.buildPrompt(contextResult.contextText);
+  // The person's own standing preferences (best effort: a read failure never blocks the request).
+  if (!caller.service) {
+    const { data: prefs } = await svc.from("ai_user_preferences").select("note").eq("user_id", caller.userId).order("created_at").limit(MAX_PREFERENCES);
+    prompt = withPreferences(prompt, (prefs ?? []).map((r: { note: string }) => r.note));
+  }
 
   // ---- 10. Resolve configured provider -----------------------------------------------
   // Provider override is only honored for system_admin — every other

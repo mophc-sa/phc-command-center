@@ -9,7 +9,7 @@ import { StatusPill } from "@/components/phc/StatusPill";
 import { useI18n, formatNumber } from "@/lib/i18n";
 import { CHANNEL_LABEL, TIER_LABEL, gauges, type ClaimChannel } from "@/lib/contract-billing";
 import {
-  getBillingSummary, listClaims, listDuesToInvoice, listReceivables, recordClaim, recordInvoice, recordReceipt, voidInvoice,
+  certifyInvoice, getBillingSummary, getCertificationSummary, listCertifications, listClaims, listDuesToInvoice, listReceivables, recordClaim, recordInvoice, recordReceipt, voidInvoice,
 } from "@/lib/contract-terms-actions";
 import { asError, dbMessage, pick, type Bi } from "@/lib/pricing-text";
 import { riyadhToday } from "@/lib/supplier-portal";
@@ -59,6 +59,14 @@ const TEXT = {
   forInvoice: { en: "Invoice (optional)", ar: "الفاتورة (اختياري)" },
   claimDone: { en: "Claim logged", ar: "سُجّلت المطالبة" },
   paid: { en: "Paid", ar: "مدفوعة" },
+  certified: { en: "Certified", ar: "المعتمد" },
+  certify: { en: "Record certification", ar: "تسجيل اعتماد" },
+  certifyDesc: { en: "What the client approved on this invoice, including VAT. It cannot be below what was received or above the invoice.", ar: "ما اعتمده العميل من هذه الفاتورة، شامل الضريبة. لا يقل عن المستلم ولا يتجاوز الفاتورة." },
+  certifiedDone: { en: "Certification recorded", ar: "سُجّل الاعتماد" },
+  notCertified: { en: "Awaiting client", ar: "بانتظار العميل" },
+  submitted: { en: "Submitted", ar: "المقدَّم" },
+  cut: { en: "Cut by client", ar: "المخصوم من العميل" },
+  toCollect: { en: "Certified, not received", ar: "معتمد ولم يصل" },
 } satisfies Record<string, Bi>;
 
 const TONE = { 0: "neutral", 1: "attention", 2: "danger", 3: "danger" } as const;
@@ -77,8 +85,11 @@ export function ContractBilling({
   const [receiptFor, setReceiptFor] = useState<string | null>(null);
   const [voidFor, setVoidFor] = useState<string | null>(null);
   const [claimOpen, setClaimOpen] = useState(false);
+  const [certifyFor, setCertifyFor] = useState<string | null>(null);
   const summary = useQuery({ queryKey: ["contract-billing", contractId], queryFn: () => getBillingSummary(contractId) });
   const invoices = useQuery({ queryKey: ["contract-receivables", contractId], queryFn: () => listReceivables(contractId) });
+  const cert = useQuery({ queryKey: ["contract-certification", contractId], queryFn: () => getCertificationSummary(contractId) });
+  const certs = useQuery({ queryKey: ["contract-certifications", contractId], queryFn: () => listCertifications(contractId) });
   const claims = useQuery({ queryKey: ["contract-claims", contractId], queryFn: () => listClaims(contractId) });
   const money = (n: number | null | undefined) =>
     n == null ? "—" : formatNumber(Number(n), lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -97,6 +108,16 @@ export function ContractBilling({
         <div><dt className="text-muted-foreground">{pick(TEXT.received, lang)}</dt><dd className="tabular-nums">{money(s.received)} · {g.collectedPct}%</dd></div>
         <div><dt className="text-muted-foreground">{pick(TEXT.outstanding, lang)}</dt><dd className="tabular-nums">{money(s.outstanding)}</dd></div>
         <div><dt className="text-muted-foreground">{pick(TEXT.late, lang)}</dt><dd className={`tabular-nums ${Number(s.late_outstanding) > 0 ? "font-medium text-destructive" : ""}`}>{money(s.late_outstanding)}</dd></div>
+        {cert.data && Number(cert.data.awaiting_certification) > 0 ? (
+          <div><dt className="text-muted-foreground">{pick(TEXT.notCertified, lang)}</dt><dd className="tabular-nums">{money(cert.data.awaiting_certification)}</dd></div>
+        ) : null}
+        {cert.data && (Number(cert.data.certified) > 0 || Number(cert.data.cut) > 0) ? (
+          <>
+            <div><dt className="text-muted-foreground">{pick(TEXT.submitted, lang)} → {pick(TEXT.certified, lang)}</dt><dd className="tabular-nums">{money(cert.data.submitted)} → {money(cert.data.certified)}</dd></div>
+            <div><dt className="text-muted-foreground">{pick(TEXT.cut, lang)}</dt><dd className="tabular-nums">{money(cert.data.cut)}</dd></div>
+            <div><dt className="text-muted-foreground">{pick(TEXT.toCollect, lang)}</dt><dd className="tabular-nums">{money(cert.data.to_collect)}</dd></div>
+          </>
+        ) : null}
       </dl>
       {s.dues_not_invoiced > 0 ? (
         <p className="text-xs text-muted-foreground">{pick(TEXT.notInvoiced, lang).replace("{n}", String(s.dues_not_invoiced))}</p>
@@ -110,6 +131,7 @@ export function ContractBilling({
               <TableHead>{pick(TEXT.date, lang)}</TableHead>
               <TableHead>{pick(TEXT.dueOn, lang)}</TableHead>
               <TableHead className="text-end">{pick(TEXT.total, lang)}</TableHead>
+              <TableHead className="text-end">{pick(TEXT.certified, lang)}</TableHead>
               <TableHead className="text-end">{pick(TEXT.outstanding, lang)}</TableHead>
               <TableHead>{pick(TEXT.status, lang)}</TableHead>
               <TableHead />
@@ -122,6 +144,7 @@ export function ContractBilling({
                 <TableCell className="tabular-nums">{r.invoice_date}</TableCell>
                 <TableCell className="tabular-nums">{r.due_on}</TableCell>
                 <TableCell className="text-end tabular-nums">{money(r.total_incl_vat)}</TableCell>
+                <TableCell className="text-end tabular-nums">{certs.data?.[r.invoice_id] ? money(certs.data[r.invoice_id].amount) : pick(TEXT.notCertified, lang)}</TableCell>
                 <TableCell className="text-end tabular-nums">{money(r.outstanding)}</TableCell>
                 <TableCell>
                   {Number(r.outstanding) <= 0 ? (
@@ -131,6 +154,11 @@ export function ContractBilling({
                   )}
                 </TableCell>
                 <TableCell className="text-end">
+                  {isFinance ? (
+                    <div className="flex justify-end gap-1">
+                      <Button size="sm" variant="outline" onClick={() => setCertifyFor(r.invoice_id)}>{pick(TEXT.certify, lang)}</Button>
+                    </div>
+                  ) : null}
                   {isFinance && Number(r.outstanding) > 0 ? (
                     <div className="flex justify-end gap-1">
                       <Button size="sm" variant="outline" onClick={() => setReceiptFor(r.invoice_id)}>{pick(TEXT.receipt, lang)}</Button>
@@ -187,6 +215,30 @@ export function ContractBilling({
           try {
             await recordReceipt(receiptFor, v.receivedOn, Number(v.amount), v.reference || null, v.note || null);
             toast.success(pick(TEXT.receiptDone, lang));
+            onChanged();
+          } catch (e) {
+            throw asError(e, lang);
+          }
+        }}
+      />
+      <ActionDialog
+        open={certifyFor != null}
+        onOpenChange={(o) => !o && setCertifyFor(null)}
+        recordId={certifyFor}
+        title={pick(TEXT.certify, lang)}
+        description={pick(TEXT.certifyDesc, lang)}
+        fields={[
+          { key: "certifiedOn", type: "date", label: pick(TEXT.date, lang), required: true, defaultValue: riyadhToday() },
+          { key: "amount", type: "text", label: pick(TEXT.amount, lang), required: true,
+            defaultValue: String(certifyFor ? (certs.data?.[certifyFor]?.amount ?? inv.find((r) => r.invoice_id === certifyFor)?.total_incl_vat ?? "") : "") },
+          { key: "note", type: "textarea", label: pick(TEXT.note, lang) },
+        ]}
+        submitLabel={pick(TEXT.save, lang)}
+        onSubmit={async (v) => {
+          if (!certifyFor) return;
+          try {
+            await certifyInvoice(certifyFor, v.certifiedOn, Number(v.amount), v.note || null);
+            toast.success(pick(TEXT.certifiedDone, lang));
             onChanged();
           } catch (e) {
             throw asError(e, lang);
