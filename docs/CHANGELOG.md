@@ -1,5 +1,8 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-23 — Finance Ant Design redesign (branch feat/finance-antd-redesign, frontend only, not deployed)
+All finance menu pages use Ant Design with the PHC brand theme (`AntdScope`), charts (funnel, ageing donut, waterfall, signed bars, budget vs actual) and a shared toast/confirm bridge (`useFinanceUi`). No migration. User guide not yet updated.
+
 ## 2026-12-23 — AI preferences and feedback (same branch, migration `20261223150000_ai_user_preferences.sql`, not deployed)
 `ai_user_preferences` (own rows, max 10, 3-300 chars), RPCs `ai_pref_add`, `ai_pref_delete`, `ai_feedback_stats` (own outputs, 90 days) and `ai_output_decide_own` (requester decides only `ledger_tag_suggester` outputs, once). `ai-orchestrator` appends the caller's preferences to their own request after the context (`_shared/ai-preferences.ts`; a note cannot close the block; not applied to service calls). Settings gets "How your AI assistant works with you": add/delete preferences and hints from the person's own accept/reject history. 19 pgTAP assertions, 5 bun tests, Deno check clean. Not run against a real model or in the browser.
 
