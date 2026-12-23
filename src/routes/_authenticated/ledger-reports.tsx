@@ -1,20 +1,21 @@
-import { TableSearch, matchesQuery } from "@/components/phc/TableSearch";
+import { matchesQuery } from "@/components/phc/TableSearch";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button, Card, Flex, Input, Table as AntTable, Tabs, Tag, Typography } from "antd";
+import { DownloadOutlined, SearchOutlined } from "@ant-design/icons";
+import { AntdScope } from "@/components/phc/finance/AntdScope";
+import { Donut, SignedBars, Waterfall } from "@/components/phc/finance/charts";
+import { brand } from "@/components/phc/finance/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { SkeletonTable } from "@/components/phc/Skeleton";
-import { StatusPill } from "@/components/phc/StatusPill";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import { canReadLedger, ledgerRpc, ledgerTable, MGMT_CLASS_LABEL, type MgmtClass } from "@/lib/finance/ledger-actions";
 import { formatNumber, useI18n } from "@/lib/i18n";
 import { pick, type Bi } from "@/lib/pricing-text";
-import { cn } from "@/lib/utils";
+const { Text } = Typography;
 
 // Phase 7-3: management statements read from the accepted ledger runs. Al-Awael remains the official books.
 export const Route = createFileRoute("/_authenticated/ledger-reports")({
@@ -41,6 +42,9 @@ const TEXT = {
   from: { en: "From", ar: "من" },
   to: { en: "To / as of", ar: "إلى / حتى" },
   none: { en: "No data for this period. Upload a journal on the sync page first.", ar: "لا بيانات لهذه الفترة. ارفع يومية من صفحة المزامنة أولاً." },
+  search: { en: "Filter this table", ar: "ابحث في الجدول" },
+  income: { en: "Net result", ar: "الصافي" },
+  chart: { en: "At a glance", ar: "نظرة سريعة" },
   export: { en: "Export Excel", ar: "تصدير Excel" },
   grossNote: { en: "Receivables and payables are shown gross, never netted against each other. “Not mapped” accounts are listed so the sheet is never silently incomplete.", ar: "الذمم المدينة والدائنة بالإجمالي ولا تُقاص ببعضها. الحسابات «غير المربوطة» مدرجة حتى لا تكون القائمة ناقصة بصمت." },
   unnote: { en: "The row without a cost centre is revenue and cost nobody has tagged yet. Without it every project margin would look better than it is.", ar: "الصف بلا مركز كلفة هو إيراد وتكلفة لم يوسمهما أحد بعد. بدونه يبدو هامش كل مشروع أحسن مما هو." },
@@ -85,16 +89,17 @@ function ReportTable({ cols, rows: allRows, empty, exportName }: { cols: Col[]; 
     XLSX.writeFile(wb, `${exportName}.xlsx`);
   }
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <TableSearch value={q} onChange={setQ} />
-        <Button size="sm" variant="outline" onClick={() => void exportExcel()}>{pick(TEXT.export, lang)}</Button>
-      </div>
-      <Table>
-        <TableHeader><TableRow>{cols.map((c) => <TableHead key={c.label.en} className={c.num ? "text-end" : undefined}>{pick(c.label, lang)}</TableHead>)}</TableRow></TableHeader>
-        <TableBody>{rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j} className={cn(cols[j].num && "text-end tabular-nums")}>{c}</TableCell>)}</TableRow>)}</TableBody>
-      </Table>
-    </div>
+    <Card styles={{ body: { padding: 0 } }}>
+      <Flex gap={12} wrap align="center" style={{ padding: 16 }}>
+        <Input allowClear prefix={<SearchOutlined />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={pick(TEXT.search, lang)} style={{ width: 260 }} />
+        <Button icon={<DownloadOutlined />} onClick={() => void exportExcel()}>{pick(TEXT.export, lang)}</Button>
+      </Flex>
+      <AntTable
+        size="middle" pagination={false} scroll={{ x: 720 }} rowKey="k"
+        dataSource={rows.map((r, i) => ({ k: i, r }))}
+        columns={cols.map((c, j) => ({ title: pick(c.label, lang), key: c.label.en, align: c.num ? ("end" as const) : undefined, render: (_: unknown, row: { r: Cell[] }) => (c.num ? <span className="num">{row.r[j]}</span> : row.r[j]) }))}
+      />
+    </Card>
   );
 }
 
@@ -140,31 +145,44 @@ function LedgerReportsPage() {
   if (span.error || data.error) return <QueryFailure retry={() => { void span.refetch(); void data.refetch(); }} />;
   const rows = data.data ?? [];
 
+  const sumBy = (k: string) => rows.reduce((t0, r) => t0 + Number(r[k] ?? 0), 0);
+  const chart: ReactNode =
+    tab === "income" && rows.length ? (
+      <Waterfall lang={lang} resultLabel={pick(TEXT.income, lang)} items={(["revenue", "direct_cost", "overhead", "finance", "zakat"] as const).map((c) => ({ label: cls(c), amount: rows.filter((r) => r.mgmt_class === c).reduce((t0, r) => t0 + Number(r.amount), 0), kind: c === "revenue" ? ("up" as const) : ("down" as const) })).filter((i) => i.amount !== 0)} />
+    ) : (tab === "receivables" || tab === "payables") && rows.length ? (
+      <Donut lang={lang} title={pick(TEXT.total, lang)} slices={[
+        { label: pick(TEXT.b030, lang), value: sumBy("b_0_30"), color: "#8A9099" }, { label: pick(TEXT.b3160, lang), value: sumBy("b_31_60"), color: brand.gold },
+        { label: pick(TEXT.b6190, lang), value: sumBy("b_61_90"), color: brand.bronze }, { label: pick(TEXT.b90, lang), value: sumBy("b_90_plus"), color: brand.danger },
+      ]} />
+    ) : tab === "projects" && rows.length ? (
+      <SignedBars lang={lang} rows={rows.filter((r) => r.cost_center).map((r) => ({ label: String(r.cost_center), value: Number(r.margin) }))} />
+    ) : null;
   let body: ReactNode;
   if (data.isLoading) body = <SkeletonTable />;
   else if (tab === "income") body = <ReportTable exportName="income-statement" empty={!rows.length} cols={[{ label: TEXT.class }, { label: TEXT.item }, { label: TEXT.amount, num: true }]} rows={rows.map((r) => [cls(r.mgmt_class), r.line_item || "—", m(r.amount)])} />;
-  else if (tab === "balance") body = (<><p className="text-sm text-muted-foreground">{pick(TEXT.grossNote, lang)}</p><ReportTable exportName="financial-position" empty={!rows.length} cols={[{ label: TEXT.class }, { label: TEXT.account }, { label: TEXT.balance, num: true }]} rows={rows.map((r) => [cls(r.mgmt_class), r.account_code ? `${r.account_code} ${r.account_name}` : "—", m(r.balance)])} /></>);
+  else if (tab === "balance") body = (<><p style={{ fontSize: 14, color: brand.inkMuted, margin: 0 }}>{pick(TEXT.grossNote, lang)}</p><ReportTable exportName="financial-position" empty={!rows.length} cols={[{ label: TEXT.class }, { label: TEXT.account }, { label: TEXT.balance, num: true }]} rows={rows.map((r) => [cls(r.mgmt_class), r.account_code ? `${r.account_code} ${r.account_name}` : "—", m(r.balance)])} /></>);
   else if (tab === "trial") body = <ReportTable exportName="trial-balance" empty={!rows.length} cols={[{ label: TEXT.account }, { label: TEXT.class }, { label: TEXT.opening, num: true }, { label: TEXT.debit, num: true }, { label: TEXT.credit, num: true }, { label: TEXT.closing, num: true }]} rows={rows.map((r) => [`${r.account_code} ${r.account_name}`, cls(r.mgmt_class), m(r.opening), m(r.period_debit), m(r.period_credit), m(r.closing)])} />;
   else if (tab === "receivables" || tab === "payables") body = <ReportTable exportName={`${tab}-ageing`} empty={!rows.length} cols={[{ label: TEXT.account }, { label: TEXT.b030, num: true }, { label: TEXT.b3160, num: true }, { label: TEXT.b6190, num: true }, { label: TEXT.b90, num: true }, { label: TEXT.unapplied, num: true }, { label: TEXT.total, num: true }]} rows={rows.map((r) => [`${r.account_code} ${r.account_name}`, m(r.b_0_30), m(r.b_31_60), m(r.b_61_90), m(r.b_90_plus), m(r.unapplied), m(r.total)])} />;
-  else if (tab === "projects") body = (<><p className="text-sm text-muted-foreground">{pick(TEXT.unnote, lang)}</p><ReportTable exportName="project-profit" empty={!rows.length} cols={[{ label: TEXT.cc }, { label: TEXT.contract }, { label: TEXT.revenue, num: true }, { label: TEXT.cost, num: true }, { label: TEXT.margin, num: true }, { label: TEXT.pct, num: true }, { label: TEXT.lines, num: true }, { label: TEXT.unreviewed, num: true }]} rows={rows.map((r) => [r.cost_center ?? pick(TEXT.untagged, lang), r.contract_name ?? "—", m(r.revenue), m(r.direct_cost), m(r.margin), r.margin_pct == null ? "—" : `${r.margin_pct}%`, formatNumber(r.line_count, lang), formatNumber(r.unreviewed, lang)])} /></>);
+  else if (tab === "projects") body = (<><p style={{ fontSize: 14, color: brand.inkMuted, margin: 0 }}>{pick(TEXT.unnote, lang)}</p><ReportTable exportName="project-profit" empty={!rows.length} cols={[{ label: TEXT.cc }, { label: TEXT.contract }, { label: TEXT.revenue, num: true }, { label: TEXT.cost, num: true }, { label: TEXT.margin, num: true }, { label: TEXT.pct, num: true }, { label: TEXT.lines, num: true }, { label: TEXT.unreviewed, num: true }]} rows={rows.map((r) => [r.cost_center ?? pick(TEXT.untagged, lang), r.contract_name ?? "—", m(r.revenue), m(r.direct_cost), m(r.margin), r.margin_pct == null ? "—" : `${r.margin_pct}%`, formatNumber(r.line_count, lang), formatNumber(r.unreviewed, lang)])} /></>);
   else body = rows.every((r) => Number(r.n) === 0) ? <EmptyState title={pick(TEXT.clean, lang)} /> : (
     <ReportTable exportName="data-quality" empty={false} cols={[{ label: TEXT.check }, { label: TEXT.count, num: true }, { label: TEXT.amount, num: true }, { label: TEXT.sample }]}
-      rows={rows.filter((r) => Number(r.n) > 0).map((r) => [pick(QUALITY_LABEL[r.check_name] ?? { en: r.check_name, ar: r.check_name }, lang), <StatusPill key={r.check_name} tone={r.severity === "error" ? "danger" : r.severity === "warn" ? "attention" : "neutral"}>{formatNumber(r.n, lang)}</StatusPill>, r.amount == null ? "—" : m(r.amount), (r.sample ?? []).slice(0, 6).join("، ")])} />
+      rows={rows.filter((r) => Number(r.n) > 0).map((r) => [pick(QUALITY_LABEL[r.check_name] ?? { en: r.check_name, ar: r.check_name }, lang), <Tag key={r.check_name} color={r.severity === "error" ? "error" : r.severity === "warn" ? "warning" : "default"}>{formatNumber(r.n, lang)}</Tag>, r.amount == null ? "—" : m(r.amount), (r.sample ?? []).slice(0, 6).join("، ")])} />
   );
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4">
-      <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
-      <div className="flex flex-wrap gap-2" role="tablist">
-        {TABS.map((x) => <Button key={x.key} size="sm" role="tab" aria-selected={tab === x.key} variant={tab === x.key ? "default" : "outline"} onClick={() => setTab(x.key)}>{pick(x.label, lang)}</Button>)}
-      </div>
-      {tab !== "quality" ? (
-        <div className="flex flex-wrap items-end gap-3">
-          {tab === "income" || tab === "trial" || tab === "projects" ? <label className="text-sm">{pick(TEXT.from, lang)} <Input type="date" value={f} onChange={(e) => setFrom(e.target.value)} className="w-40" /></label> : null}
-          <label className="text-sm">{pick(TEXT.to, lang)} <Input type="date" value={t} onChange={(e) => setTo(e.target.value)} className="w-40" /></label>
-        </div>
-      ) : null}
-      {!span.data && tab !== "quality" ? <EmptyState title={pick(TEXT.none, lang)} /> : body}
-    </div>
+    <AntdScope>
+      <Flex vertical gap={16} style={{ maxWidth: 1280, margin: "0 auto" }}>
+        <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
+        <Tabs activeKey={tab} onChange={(k) => setTab(k as TabKey)} items={TABS.map((x) => ({ key: x.key, label: pick(x.label, lang) }))} />
+        {tab !== "quality" ? (
+          <Flex wrap gap={12} align="end">
+            {tab === "income" || tab === "trial" || tab === "projects" ? <label style={{ fontSize: 14 }}>{pick(TEXT.from, lang)} <Input type="date" value={f} onChange={(e) => setFrom(e.target.value)} style={{ width: 160 }} /></label> : null}
+            <label style={{ fontSize: 14 }}>{pick(TEXT.to, lang)} <Input type="date" value={t} onChange={(e) => setTo(e.target.value)} style={{ width: 160 }} /></label>
+          </Flex>
+        ) : null}
+        {chart ? <Card title={pick(TEXT.chart, lang)}>{chart}</Card> : null}
+        {!span.data && tab !== "quality" ? <EmptyState title={pick(TEXT.none, lang)} /> : body}
+      </Flex>
+    </AntdScope>
   );
 }

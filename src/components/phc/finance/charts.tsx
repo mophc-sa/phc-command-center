@@ -1,5 +1,5 @@
 import { Flex, Typography } from "antd";
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatNumber } from "@/lib/i18n";
 import { brand } from "./theme";
 
@@ -58,5 +58,56 @@ export function Donut({ lang, title, slices }: { lang: Lang; title: string; slic
         ))}
       </Flex>
     </Flex>
+  );
+}
+
+const grid = "rgba(19,22,27,0.08)";
+const axis = { tick: { fontSize: 12, fill: brand.inkMuted }, axisLine: false, tickLine: false } as const;
+const short = (n: number, lang: Lang) => (Math.abs(n) >= 1000 ? `${nf(n / 1000, lang)}k` : nf(n, lang));
+const signed = (v: unknown, lang: Lang) => { const n = Number(v); return n < 0 ? `(${short(-n, lang)})` : short(n, lang); };
+
+// Waterfall: first item rises, the rest fall (amounts are positive costs), the last bar is the running result.
+export function Waterfall({ lang, items, resultLabel }: { lang: Lang; items: { label: string; amount: number; kind: "up" | "down" }[]; resultLabel: string }) {
+  let run = 0;
+  const data = items.map((it) => {
+    const start = run;
+    run += it.kind === "up" ? it.amount : -it.amount;
+    return { n: it.label, base: Math.min(start, run), v: Math.abs(it.amount), c: it.kind === "up" ? brand.gold : brand.danger, label: it.kind === "up" ? it.amount : -it.amount };
+  });
+  data.push({ n: resultLabel, base: Math.min(0, run), v: Math.abs(run), c: brand.bronze, label: run });
+  const rtl = lang === "ar";
+  return (
+    <ResponsiveContainer width="100%" height={280}>
+      <BarChart data={data} margin={{ top: 20, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={grid} />
+        <XAxis dataKey="n" reversed={rtl} interval={0} {...axis} />
+        <YAxis orientation={rtl ? "right" : "left"} tickFormatter={(v) => short(Number(v), lang)} width={48} {...axis} />
+        <Tooltip formatter={(_v: unknown, _n: unknown, p: { payload?: { label: number } }) => nf(p.payload?.label ?? 0, lang)} />
+        <Bar dataKey="base" stackId="w" fill="transparent" />
+        <Bar dataKey="v" stackId="w" radius={[6, 6, 0, 0]} maxBarSize={44}>
+          {data.map((d) => <Cell key={d.n} fill={d.c} />)}
+          <LabelList dataKey="label" position="top" formatter={(v: unknown) => signed(v, lang)} style={{ fontSize: 12, fill: brand.ink }} />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+// Horizontal bars with a signed value; negatives in red.
+export function SignedBars({ lang, rows }: { lang: Lang; rows: { label: string; value: number }[] }) {
+  const rtl = lang === "ar";
+  return (
+    <ResponsiveContainer width="100%" height={Math.max(160, rows.length * 44 + 40)}>
+      <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 48, left: 8, bottom: 0 }}>
+        <CartesianGrid horizontal={false} stroke={grid} />
+        <XAxis type="number" reversed={rtl} tickFormatter={(v) => short(Number(v), lang)} {...axis} />
+        <YAxis type="category" dataKey="label" orientation={rtl ? "right" : "left"} width={110} {...axis} />
+        <Tooltip formatter={(v: unknown) => nf(Number(v), lang)} />
+        <Bar dataKey="value" radius={6} barSize={16}>
+          {rows.map((d) => <Cell key={d.label} fill={d.value < 0 ? brand.danger : brand.gold} />)}
+          <LabelList dataKey="value" position="right" formatter={(v: unknown) => signed(v, lang)} style={{ fontSize: 12, fill: brand.ink }} />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
