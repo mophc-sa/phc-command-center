@@ -12,6 +12,7 @@ import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { canImportMasterList, isBdOrSalesOps, isSalesManager, isSalesTeam, requiresMfa } from "@/lib/roles";
 import { canSeePricingNav } from "@/lib/pricing-access";
 import { canSeeCollections } from "@/lib/contract-billing";
+import { canReadLedger } from "@/lib/finance/ledger-actions";
 import { CommandPalette, RECORD_TYPE_ICONS } from "@/components/phc/CommandPalette";
 import { NotificationCenter } from "@/components/phc/NotificationCenter";
 import { NewIntakeDialog } from "@/components/phc/NewIntakeDialog";
@@ -73,6 +74,7 @@ import {
   SlidersHorizontal,
   Wallet,
   TrendingUp,
+  Upload,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -196,10 +198,22 @@ const NAV_GROUPS: NavGroup[] = [
   {
     // Commercial & Finance: the pricing loop and the money after the award.
     key: "navgroup_pricing_finance",
-    fallback: "Pricing & Finance",
+    fallback: "Pricing",
     items: [
       { kind: "link", to: "/pricing", key: "nav_pricing_queue", icon: Calculator, showIf: canSeePricingNav },
       { kind: "link", to: "/pricing/settings", key: "nav_pricing_settings", icon: SlidersHorizontal, showIf: canSeePricingNav },
+    ],
+  },
+  {
+    // Finance: the monthly routine (/finance lists the steps in order), then contracts and collection.
+    key: "navgroup_finance",
+    fallback: "Finance",
+    items: [
+      { kind: "link", to: "/finance", key: "nav_finance_home", icon: Wallet, showIf: canReadLedger },
+      { kind: "link", to: "/ledger-sync", key: "nav_ledger_sync", icon: Upload, showIf: canReadLedger },
+      { kind: "link", to: "/ledger-allocation", key: "nav_ledger_allocation", icon: Layers, showIf: canReadLedger },
+      { kind: "link", to: "/ledger-reports", key: "nav_ledger_reports", icon: FileText, showIf: canReadLedger },
+      { kind: "link", to: "/budget", key: "nav_budget", icon: Calculator, showIf: canReadLedger },
       { kind: "link", to: "/finance-deals", key: "nav_finance_deals", icon: FileText, showIf: canSeeCollections },
       { kind: "link", to: "/collections", key: "nav_collections", icon: Wallet, showIf: canSeeCollections },
       { kind: "link", to: "/project-profit", key: "nav_project_profit", icon: TrendingUp, showIf: canSeePricingNav },

@@ -88,3 +88,9 @@ test("info_mail_triage prompt lists every request key with its type", async () =
   expect(prompt).toMatch(/deadline[^\n]*YYYY-MM-DD/);
   expect(prompt.toLowerCase()).toContain("every key");
 });
+
+test("every registered agent's system prompt carries the shared working standard", async () => {
+  const { AGENT_PROMPT_BUILDERS } = await import("../../supabase/functions/_shared/ai-prompts");
+  const missing = Object.entries(AGENT_PROMPT_BUILDERS).filter(([, build]) => !build("ctx").systemPrompt.includes("WORKING STANDARD")).map(([k]) => k);
+  expect(missing).toEqual([]);
+});

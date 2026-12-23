@@ -56,6 +56,8 @@ export const AGENT_KEYS = [
   "mail_inbox_scan",
   // 2026-12-18 tender-file reader — proposes BOQ lines and per-line facts from one chunk of a tender file; each line quotes the file.
   "tender_reader",
+  // 2026-12-23 finance ledger mirror — proposes a cost-centre tag for untagged revenue/cost lines; a person confirms every one.
+  "ledger_tag_suggester",
 ] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
 
@@ -90,6 +92,8 @@ export const ENTITY_TYPES = [
   "research_items",
   // One staged chunk of a tender file — tender_reader: one output per chunk, so chunks never supersede each other.
   "tender_read_chunks",
+  // Sentinel (nil uuid), like "reports" — ledger_tag_suggester looks at the company-wide list of untagged ledger lines.
+  "ledger_lines",
 ] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
 
@@ -531,6 +535,26 @@ export const SalesReportInsightsOutputSchema = z
   .strict();
 export type SalesReportInsightsOutput = z.infer<typeof SalesReportInsightsOutputSchema>;
 
+// ledger_tag_suggester — for a batch of untagged revenue/cost lines, a cost
+// centre per line taken from the centres already in use (or null), with a
+// confidence and a short reason. Entity "ledger_lines" is a sentinel.
+export const LedgerTagSuggesterOutputSchema = z
+  .object({
+    suggestions: z
+      .array(
+        z.object({
+          line_key: z.string().min(1).max(80),
+          cost_center: z.string().regex(/^[A-Za-z0-9-]{1,20}$/).nullable(),
+          confidence: z.number().min(0).max(1),
+          reason: z.string().min(1).max(200),
+        }).strict(),
+      )
+      .max(40),
+    note: z.string().max(300),
+  })
+  .strict();
+export type LedgerTagSuggesterOutput = z.infer<typeof LedgerTagSuggesterOutputSchema>;
+
 // ---------------------------------------------------------------------------
 // Import Intelligence v2 — 7 classification pipeline agents
 // ---------------------------------------------------------------------------
@@ -937,6 +961,7 @@ export const AGENT_OUTPUT_SCHEMAS = {
   project_job_notes: ProjectJobNotesOutputSchema,
   project_budget_variance: BudgetVarianceOutputSchema,
   sales_report_insights: SalesReportInsightsOutputSchema,
+  ledger_tag_suggester: LedgerTagSuggesterOutputSchema,
   deal_correspondence_summary: DealCorrespondenceSummaryOutputSchema,
   daily_email_brief: DailyEmailBriefOutputSchema,
   info_mail_triage: InfoMailTriageOutputSchema,
@@ -967,6 +992,7 @@ export const AGENT_OUTPUT_TYPES = {
   project_job_notes: "recommendation",
   project_budget_variance: "recommendation",
   sales_report_insights: "recommendation",
+  ledger_tag_suggester: "recommendation",
   deal_correspondence_summary: "recommendation",
   daily_email_brief: "recommendation",
   info_mail_triage: "staged_classification",

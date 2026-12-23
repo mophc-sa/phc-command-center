@@ -3,6 +3,15 @@
 > الأحدث في الأعلى. لا تحذف قرارًا — إن تغيّر، أضِف قرارًا جديدًا يشير إليه.
 > القرارات أدناه مستخلَصة من الحالة القائمة للمستودع (يوليو 2026) — راجعها وصحّح أي تفصيل.
 
+## 2026-12-23 — D5 settled: the light payment model (submitted → certified → received)
+Mo adopted it after the options were laid out. Each invoice gets a certified amount and date (`contract_invoice_certify`, finance only; not below what was received, not above the invoice). No retention or certificate model; that is added only if the 3-5 real contracts (docs/finance-d5-contract-questions.md) show retention. Reverses the earlier "investigate first" (C) by Mo's own choice.
+
+## 2026-12-23 — Budget: the preparer never approves, one approved original per year
+Same separation as every finance flow (principle 3), enforced in `budget_approve`, not only in the page, and tested with a user holding both roles. A year has one approved original; a change is a revised version with a reason (the approved one is never edited). Revenue is typed by line item for now; the plan's three revenue layers wait for Phase 2 data.
+
+## 2026-12-23 — The sync period is declared, not guessed; a longer export replaces the runs it covers
+Deriving the period from the file's first/last entry date made a re-export of the open month (new entries, later last date) look like a partial overlap and be refused, the opposite of plan 7-1 step 4. The caller now declares the period (the export's own range); an accepted run is superseded by a new file whose period fully contains it; a partial overlap is refused. Each run keeps its own opening-balance lines, so reports must take the earliest run's opening only (7-3).
+
 ## 2026-12-18 — قارئ ملفات المناقصة بالذكاء الاصطناعي
 - **يقترح ولا يكتب:** مقترحات في جدول وسيط `boq_line_proposals`، والتطبيق بضغطة المسعّر عبر `tender_proposals_apply` فقط (يمر على `pricing_boq_import` و`pricing_boq_line_update`). لا حقل مال في المخطط ولا الجدول ولا الطلب. **السبب:** الوكلاء يقترحون والبشر يطبّقون (قرار 2026-12-16).
 - **وكيل جديد `tender_reader` داخل `ai-orchestrator` لا دالة جديدة،** وحصة مستقلة `tender_read` (300 يوميًا للمستخدم و600 عامة). **السبب:** مناقصة كبيرة لا يجوز أن تُجوِّع الوكلاء التفاعليين.

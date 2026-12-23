@@ -1294,6 +1294,46 @@ async function loadSalesReportInsightsContext(
 }
 
 // ---------------------------------------------------------------------------
+// ledger_tag_suggester (2026-12-23) — company-wide list of untagged revenue/cost
+// ledger lines, plus the cost centres already in use with a few tagged memos each.
+// Sentinel entity "ledger_lines". The role gate (finance_manager) is the access rule.
+// ---------------------------------------------------------------------------
+
+async function checkLedgerTagAccess(): Promise<AgentAccessResult> {
+  return { ok: true };
+}
+
+async function loadLedgerTagContext(svc: SupabaseClient): Promise<AgentContextResult> {
+  const clip = (s: unknown, n: number) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const [untagged, tagged, rules] = await Promise.all([
+    svc.from("ledger_allocatable").select("line_key, account_code, account_name, mgmt_class, debit, credit, memo")
+      .is("cost_center", null).order("entry_date", { ascending: false }).limit(40).throwOnError(),
+    svc.from("ledger_allocatable").select("cost_center, memo").not("cost_center", "is", null)
+      .order("entry_date", { ascending: false }).limit(300).throwOnError(),
+    svc.from("ledger_alloc_rules").select("match_text, cost_center").eq("active", true).limit(50).throwOnError(),
+  ]);
+  const lines = (untagged.data ?? []).map((l: Record<string, unknown>) => ({
+    line_key: l.line_key, account: `${l.account_code} ${clip(l.account_name, 60)}`, class: l.mgmt_class,
+    memo: clip(l.memo, 160), amount: Math.round((Number(l.mgmt_class === "revenue" ? Number(l.credit) - Number(l.debit) : Number(l.debit) - Number(l.credit))) * 100) / 100,
+  }));
+  if (lines.length === 0) return { ok: false, code: "AI_INPUT_INVALID", message: "No untagged lines to look at." };
+  const byCc = new Map<string, string[]>();
+  for (const t of (tagged.data ?? []) as { cost_center: string; memo: string }[]) {
+    const a = byCc.get(t.cost_center) ?? [];
+    if (a.length < 3 && t.memo) a.push(clip(t.memo, 120));
+    byCc.set(t.cost_center, a);
+  }
+  const centres = [...byCc.entries()].slice(0, 20).map(([code, memos]) => ({ code, tagged_memos: memos }));
+  const ruleRows = (rules.data ?? []).map((r: Record<string, unknown>) => ({ match: clip(r.match_text, 80), centre: r.cost_center }));
+  return {
+    ok: true, contextText: JSON.stringify({ lines, centres, rules: ruleRows }), recordCount: lines.length + centres.length,
+    manifest: { fields_loaded: ["line_key", "account", "class", "memo", "amount", "centres", "rules"],
+      record_counts: { lines: lines.length, centres: centres.length, rules: ruleRows.length },
+      source_entity_types: ["ledger_lines"], redacted_identifiers: {} },
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Agents 8-14 — Import Intelligence v2 classification pipeline
 // All agents operate on import_batches — no per-record owner concept;
 // access is role-gated (matching the real import pipeline).
@@ -2220,6 +2260,18 @@ export const AGENT_REGISTRY: Record<AgentKey, AgentDefinition> = {
     outputSchema: AGENT_OUTPUT_SCHEMAS.sales_report_insights,
     outputType: AGENT_OUTPUT_TYPES.sales_report_insights,
     maxContextRecords: 20,
+    allowProviderFallback: true,
+  },
+  ledger_tag_suggester: {
+    key: "ledger_tag_suggester",
+    allowedEntityTypes: AGENT_ENTITY_ALLOWLIST.ledger_tag_suggester,
+    hasRole: AGENT_ROLE_CHECK.ledger_tag_suggester,
+    checkAccess: checkLedgerTagAccess,
+    loadContext: loadLedgerTagContext,
+    buildPrompt: AGENT_PROMPT_BUILDERS.ledger_tag_suggester,
+    outputSchema: AGENT_OUTPUT_SCHEMAS.ledger_tag_suggester,
+    outputType: AGENT_OUTPUT_TYPES.ledger_tag_suggester,
+    maxContextRecords: 80,
     allowProviderFallback: true,
   },
   info_mail_triage: {

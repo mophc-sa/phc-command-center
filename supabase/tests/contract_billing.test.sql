@@ -3,7 +3,7 @@
 -- Users: 1 rep (deal owner), 2 finance, 3 another rep, 4 sales manager.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(34);
 
 insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
@@ -101,6 +101,22 @@ select is((select tier from public.contract_receivables where invoice_id = curre
        when current_date - date '2026-11-01' >= 1 then 1 else 0 end, 'The tier follows the days late');
 select throws_ok(format($$select public.contract_invoice_void('%s', 'Wrong number')$$, current_setting('cb.inv1')),
   'P0001', null, 'An invoice with a receipt cannot be voided');
+
+-- ===== Certification: submitted, certified, received (D5) =====
+select throws_ok(format($$select public.contract_invoice_certify('%s', current_date, 9000, null)$$, current_setting('cb.inv1')),
+  '23514', null, 'Not below what was already received');
+select throws_ok(format($$select public.contract_invoice_certify('%s', current_date, 20000, null)$$, current_setting('cb.inv1')),
+  '23514', null, 'Not above the invoice total');
+select throws_ok(format($$select public.contract_invoice_certify('%s', '2026-09-01', 15000, null)$$, current_setting('cb.inv1')),
+  '23514', null, 'Not dated before the invoice');
+select lives_ok(format($$select public.contract_invoice_certify('%s', '2026-10-25', 16000, 'Client deducted snagging')$$, current_setting('cb.inv1')),
+  'Finance records the certified amount');
+select is((select submitted::text || '/' || certified::text || '/' || received::text || '/' || cut::text || '/' || to_collect::text || '/' || awaiting_certification::text
+             from public.contract_certification_summary where contract_id = current_setting('cb.id')::uuid),
+  '18354.00/16000.00/10000.00/2354.00/6000.00/0.00', 'Three amounts side by side');
+reset role;
+select is((select count(*)::int from public.audit_log where action = 'contract_invoice.certified'), 1, 'Certification is audited');
+set local role authenticated;
 
 -- ===== The rep's view and the claim log =====
 select set_config('request.jwt.claims','{"sub":"9b000000-0000-0000-0000-000000000001","role":"authenticated","aal":"aal2"}',true);

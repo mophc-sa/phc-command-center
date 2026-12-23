@@ -29,6 +29,7 @@ import { Route as AuthenticatedApprovalsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAwardQueueRouteImport } from './routes/_authenticated/award-queue'
 import { Route as AuthenticatedBoardRouteImport } from './routes/_authenticated/board'
 import { Route as AuthenticatedBoqRouteImport } from './routes/_authenticated/boq'
+import { Route as AuthenticatedBudgetRouteImport } from './routes/_authenticated/budget'
 import { Route as AuthenticatedCalendarRouteImport } from './routes/_authenticated/calendar'
 import { Route as AuthenticatedCollectionsRouteImport } from './routes/_authenticated/collections'
 import { Route as AuthenticatedCommandCenterRouteImport } from './routes/_authenticated/command-center'
@@ -36,11 +37,15 @@ import { Route as AuthenticatedContactsRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedDataImportRouteImport } from './routes/_authenticated/data-import'
 import { Route as AuthenticatedDataSyncRouteImport } from './routes/_authenticated/data-sync'
 import { Route as AuthenticatedDiscoveryRouteImport } from './routes/_authenticated/discovery'
+import { Route as AuthenticatedFinanceRouteImport } from './routes/_authenticated/finance'
 import { Route as AuthenticatedFinanceDealsRouteImport } from './routes/_authenticated/finance-deals'
 import { Route as AuthenticatedFollowUpsRouteImport } from './routes/_authenticated/follow-ups'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedKnowledgeRouteImport } from './routes/_authenticated/knowledge'
 import { Route as AuthenticatedLeadTenderInboxRouteImport } from './routes/_authenticated/lead-tender-inbox'
+import { Route as AuthenticatedLedgerAllocationRouteImport } from './routes/_authenticated/ledger-allocation'
+import { Route as AuthenticatedLedgerReportsRouteImport } from './routes/_authenticated/ledger-reports'
+import { Route as AuthenticatedLedgerSyncRouteImport } from './routes/_authenticated/ledger-sync'
 import { Route as AuthenticatedMyDashboardRouteImport } from './routes/_authenticated/my-dashboard'
 import { Route as AuthenticatedMyWorkspaceRouteImport } from './routes/_authenticated/my-workspace'
 import { Route as AuthenticatedProjectProfitRouteImport } from './routes/_authenticated/project-profit'
@@ -179,6 +184,11 @@ const AuthenticatedBoqRoute = AuthenticatedBoqRouteImport.update({
   path: '/boq',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedBudgetRoute = AuthenticatedBudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedCalendarRoute = AuthenticatedCalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
@@ -216,6 +226,11 @@ const AuthenticatedDiscoveryRoute = AuthenticatedDiscoveryRouteImport.update({
   path: '/discovery',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedFinanceRoute = AuthenticatedFinanceRouteImport.update({
+  id: '/finance',
+  path: '/finance',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedFinanceDealsRoute =
   AuthenticatedFinanceDealsRouteImport.update({
     id: '/finance-deals',
@@ -243,6 +258,23 @@ const AuthenticatedLeadTenderInboxRoute =
     path: '/lead-tender-inbox',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedLedgerAllocationRoute =
+  AuthenticatedLedgerAllocationRouteImport.update({
+    id: '/ledger-allocation',
+    path: '/ledger-allocation',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLedgerReportsRoute =
+  AuthenticatedLedgerReportsRouteImport.update({
+    id: '/ledger-reports',
+    path: '/ledger-reports',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedLedgerSyncRoute = AuthenticatedLedgerSyncRouteImport.update({
+  id: '/ledger-sync',
+  path: '/ledger-sync',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMyDashboardRoute =
   AuthenticatedMyDashboardRouteImport.update({
     id: '/my-dashboard',
@@ -451,6 +483,7 @@ export interface FileRoutesByFullPath {
   '/award-queue': typeof AuthenticatedAwardQueueRoute
   '/board': typeof AuthenticatedBoardRoute
   '/boq': typeof AuthenticatedBoqRoute
+  '/budget': typeof AuthenticatedBudgetRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/collections': typeof AuthenticatedCollectionsRoute
   '/command-center': typeof AuthenticatedCommandCenterRoute
@@ -458,11 +491,15 @@ export interface FileRoutesByFullPath {
   '/data-import': typeof AuthenticatedDataImportRouteWithChildren
   '/data-sync': typeof AuthenticatedDataSyncRoute
   '/discovery': typeof AuthenticatedDiscoveryRoute
+  '/finance': typeof AuthenticatedFinanceRoute
   '/finance-deals': typeof AuthenticatedFinanceDealsRoute
   '/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/home': typeof AuthenticatedHomeRoute
   '/knowledge': typeof AuthenticatedKnowledgeRoute
   '/lead-tender-inbox': typeof AuthenticatedLeadTenderInboxRoute
+  '/ledger-allocation': typeof AuthenticatedLedgerAllocationRoute
+  '/ledger-reports': typeof AuthenticatedLedgerReportsRoute
+  '/ledger-sync': typeof AuthenticatedLedgerSyncRoute
   '/my-dashboard': typeof AuthenticatedMyDashboardRoute
   '/my-workspace': typeof AuthenticatedMyWorkspaceRoute
   '/project-profit': typeof AuthenticatedProjectProfitRoute
@@ -516,17 +553,22 @@ export interface FileRoutesByTo {
   '/award-queue': typeof AuthenticatedAwardQueueRoute
   '/board': typeof AuthenticatedBoardRoute
   '/boq': typeof AuthenticatedBoqRoute
+  '/budget': typeof AuthenticatedBudgetRoute
   '/calendar': typeof AuthenticatedCalendarRoute
   '/collections': typeof AuthenticatedCollectionsRoute
   '/command-center': typeof AuthenticatedCommandCenterRoute
   '/contacts': typeof AuthenticatedContactsRoute
   '/data-sync': typeof AuthenticatedDataSyncRoute
   '/discovery': typeof AuthenticatedDiscoveryRoute
+  '/finance': typeof AuthenticatedFinanceRoute
   '/finance-deals': typeof AuthenticatedFinanceDealsRoute
   '/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/home': typeof AuthenticatedHomeRoute
   '/knowledge': typeof AuthenticatedKnowledgeRoute
   '/lead-tender-inbox': typeof AuthenticatedLeadTenderInboxRoute
+  '/ledger-allocation': typeof AuthenticatedLedgerAllocationRoute
+  '/ledger-reports': typeof AuthenticatedLedgerReportsRoute
+  '/ledger-sync': typeof AuthenticatedLedgerSyncRoute
   '/my-dashboard': typeof AuthenticatedMyDashboardRoute
   '/my-workspace': typeof AuthenticatedMyWorkspaceRoute
   '/project-profit': typeof AuthenticatedProjectProfitRoute
@@ -584,6 +626,7 @@ export interface FileRoutesById {
   '/_authenticated/award-queue': typeof AuthenticatedAwardQueueRoute
   '/_authenticated/board': typeof AuthenticatedBoardRoute
   '/_authenticated/boq': typeof AuthenticatedBoqRoute
+  '/_authenticated/budget': typeof AuthenticatedBudgetRoute
   '/_authenticated/calendar': typeof AuthenticatedCalendarRoute
   '/_authenticated/collections': typeof AuthenticatedCollectionsRoute
   '/_authenticated/command-center': typeof AuthenticatedCommandCenterRoute
@@ -591,11 +634,15 @@ export interface FileRoutesById {
   '/_authenticated/data-import': typeof AuthenticatedDataImportRouteWithChildren
   '/_authenticated/data-sync': typeof AuthenticatedDataSyncRoute
   '/_authenticated/discovery': typeof AuthenticatedDiscoveryRoute
+  '/_authenticated/finance': typeof AuthenticatedFinanceRoute
   '/_authenticated/finance-deals': typeof AuthenticatedFinanceDealsRoute
   '/_authenticated/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/knowledge': typeof AuthenticatedKnowledgeRoute
   '/_authenticated/lead-tender-inbox': typeof AuthenticatedLeadTenderInboxRoute
+  '/_authenticated/ledger-allocation': typeof AuthenticatedLedgerAllocationRoute
+  '/_authenticated/ledger-reports': typeof AuthenticatedLedgerReportsRoute
+  '/_authenticated/ledger-sync': typeof AuthenticatedLedgerSyncRoute
   '/_authenticated/my-dashboard': typeof AuthenticatedMyDashboardRoute
   '/_authenticated/my-workspace': typeof AuthenticatedMyWorkspaceRoute
   '/_authenticated/project-profit': typeof AuthenticatedProjectProfitRoute
@@ -653,6 +700,7 @@ export interface FileRouteTypes {
     | '/award-queue'
     | '/board'
     | '/boq'
+    | '/budget'
     | '/calendar'
     | '/collections'
     | '/command-center'
@@ -660,11 +708,15 @@ export interface FileRouteTypes {
     | '/data-import'
     | '/data-sync'
     | '/discovery'
+    | '/finance'
     | '/finance-deals'
     | '/follow-ups'
     | '/home'
     | '/knowledge'
     | '/lead-tender-inbox'
+    | '/ledger-allocation'
+    | '/ledger-reports'
+    | '/ledger-sync'
     | '/my-dashboard'
     | '/my-workspace'
     | '/project-profit'
@@ -718,17 +770,22 @@ export interface FileRouteTypes {
     | '/award-queue'
     | '/board'
     | '/boq'
+    | '/budget'
     | '/calendar'
     | '/collections'
     | '/command-center'
     | '/contacts'
     | '/data-sync'
     | '/discovery'
+    | '/finance'
     | '/finance-deals'
     | '/follow-ups'
     | '/home'
     | '/knowledge'
     | '/lead-tender-inbox'
+    | '/ledger-allocation'
+    | '/ledger-reports'
+    | '/ledger-sync'
     | '/my-dashboard'
     | '/my-workspace'
     | '/project-profit'
@@ -785,6 +842,7 @@ export interface FileRouteTypes {
     | '/_authenticated/award-queue'
     | '/_authenticated/board'
     | '/_authenticated/boq'
+    | '/_authenticated/budget'
     | '/_authenticated/calendar'
     | '/_authenticated/collections'
     | '/_authenticated/command-center'
@@ -792,11 +850,15 @@ export interface FileRouteTypes {
     | '/_authenticated/data-import'
     | '/_authenticated/data-sync'
     | '/_authenticated/discovery'
+    | '/_authenticated/finance'
     | '/_authenticated/finance-deals'
     | '/_authenticated/follow-ups'
     | '/_authenticated/home'
     | '/_authenticated/knowledge'
     | '/_authenticated/lead-tender-inbox'
+    | '/_authenticated/ledger-allocation'
+    | '/_authenticated/ledger-reports'
+    | '/_authenticated/ledger-sync'
     | '/_authenticated/my-dashboard'
     | '/_authenticated/my-workspace'
     | '/_authenticated/project-profit'
@@ -990,6 +1052,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBoqRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/budget': {
+      id: '/_authenticated/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof AuthenticatedBudgetRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/calendar': {
       id: '/_authenticated/calendar'
       path: '/calendar'
@@ -1039,6 +1108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDiscoveryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/finance': {
+      id: '/_authenticated/finance'
+      path: '/finance'
+      fullPath: '/finance'
+      preLoaderRoute: typeof AuthenticatedFinanceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/finance-deals': {
       id: '/_authenticated/finance-deals'
       path: '/finance-deals'
@@ -1072,6 +1148,27 @@ declare module '@tanstack/react-router' {
       path: '/lead-tender-inbox'
       fullPath: '/lead-tender-inbox'
       preLoaderRoute: typeof AuthenticatedLeadTenderInboxRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ledger-allocation': {
+      id: '/_authenticated/ledger-allocation'
+      path: '/ledger-allocation'
+      fullPath: '/ledger-allocation'
+      preLoaderRoute: typeof AuthenticatedLedgerAllocationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ledger-reports': {
+      id: '/_authenticated/ledger-reports'
+      path: '/ledger-reports'
+      fullPath: '/ledger-reports'
+      preLoaderRoute: typeof AuthenticatedLedgerReportsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ledger-sync': {
+      id: '/_authenticated/ledger-sync'
+      path: '/ledger-sync'
+      fullPath: '/ledger-sync'
+      preLoaderRoute: typeof AuthenticatedLedgerSyncRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/my-dashboard': {
@@ -1357,6 +1454,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAwardQueueRoute: typeof AuthenticatedAwardQueueRoute
   AuthenticatedBoardRoute: typeof AuthenticatedBoardRoute
   AuthenticatedBoqRoute: typeof AuthenticatedBoqRoute
+  AuthenticatedBudgetRoute: typeof AuthenticatedBudgetRoute
   AuthenticatedCalendarRoute: typeof AuthenticatedCalendarRoute
   AuthenticatedCollectionsRoute: typeof AuthenticatedCollectionsRoute
   AuthenticatedCommandCenterRoute: typeof AuthenticatedCommandCenterRoute
@@ -1364,11 +1462,15 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDataImportRoute: typeof AuthenticatedDataImportRouteWithChildren
   AuthenticatedDataSyncRoute: typeof AuthenticatedDataSyncRoute
   AuthenticatedDiscoveryRoute: typeof AuthenticatedDiscoveryRoute
+  AuthenticatedFinanceRoute: typeof AuthenticatedFinanceRoute
   AuthenticatedFinanceDealsRoute: typeof AuthenticatedFinanceDealsRoute
   AuthenticatedFollowUpsRoute: typeof AuthenticatedFollowUpsRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedKnowledgeRoute: typeof AuthenticatedKnowledgeRoute
   AuthenticatedLeadTenderInboxRoute: typeof AuthenticatedLeadTenderInboxRoute
+  AuthenticatedLedgerAllocationRoute: typeof AuthenticatedLedgerAllocationRoute
+  AuthenticatedLedgerReportsRoute: typeof AuthenticatedLedgerReportsRoute
+  AuthenticatedLedgerSyncRoute: typeof AuthenticatedLedgerSyncRoute
   AuthenticatedMyDashboardRoute: typeof AuthenticatedMyDashboardRoute
   AuthenticatedMyWorkspaceRoute: typeof AuthenticatedMyWorkspaceRoute
   AuthenticatedProjectProfitRoute: typeof AuthenticatedProjectProfitRoute
@@ -1408,6 +1510,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAwardQueueRoute: AuthenticatedAwardQueueRoute,
   AuthenticatedBoardRoute: AuthenticatedBoardRoute,
   AuthenticatedBoqRoute: AuthenticatedBoqRoute,
+  AuthenticatedBudgetRoute: AuthenticatedBudgetRoute,
   AuthenticatedCalendarRoute: AuthenticatedCalendarRoute,
   AuthenticatedCollectionsRoute: AuthenticatedCollectionsRoute,
   AuthenticatedCommandCenterRoute: AuthenticatedCommandCenterRoute,
@@ -1415,11 +1518,15 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDataImportRoute: AuthenticatedDataImportRouteWithChildren,
   AuthenticatedDataSyncRoute: AuthenticatedDataSyncRoute,
   AuthenticatedDiscoveryRoute: AuthenticatedDiscoveryRoute,
+  AuthenticatedFinanceRoute: AuthenticatedFinanceRoute,
   AuthenticatedFinanceDealsRoute: AuthenticatedFinanceDealsRoute,
   AuthenticatedFollowUpsRoute: AuthenticatedFollowUpsRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedKnowledgeRoute: AuthenticatedKnowledgeRoute,
   AuthenticatedLeadTenderInboxRoute: AuthenticatedLeadTenderInboxRoute,
+  AuthenticatedLedgerAllocationRoute: AuthenticatedLedgerAllocationRoute,
+  AuthenticatedLedgerReportsRoute: AuthenticatedLedgerReportsRoute,
+  AuthenticatedLedgerSyncRoute: AuthenticatedLedgerSyncRoute,
   AuthenticatedMyDashboardRoute: AuthenticatedMyDashboardRoute,
   AuthenticatedMyWorkspaceRoute: AuthenticatedMyWorkspaceRoute,
   AuthenticatedProjectProfitRoute: AuthenticatedProjectProfitRoute,

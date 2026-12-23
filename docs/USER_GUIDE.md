@@ -637,6 +637,7 @@ After the quotation is sent, the deal page shows **Contract terms and payments**
 **Billing and collection** *(B3, 2026-11-12)*
 - **Invoices come from the accounting system** (the ZATCA-compliant tax invoice). Finance then presses *Record invoice* on the deal: the invoice number and date, and the dues it covers (tick them). Its amount is their total; VAT 15% is added. It is due the contract's credit period after the invoice date.
 - **Receipts:** finance records each payment received against its invoice (including VAT; part payments are fine). An invoice with nothing received can be voided with a reason (its dues can then be invoiced again). An approval whose due is invoiced cannot be voided: void the invoice first.
+- **Certification** *(2026-12-23)*: finance presses *Record certification* on an invoice to enter what the client approved (including VAT; not below what was received, not above the invoice; it can be corrected). The card then shows submitted → certified → received side by side: what the client **cut** and what is **certified but not yet received**. An invoice with no certification shows *Awaiting client*. There is no retention or full payment-certificate model: that is added only if the real contracts show retention.
 - **The two measures** on the card: how much of the contract is invoiced and how much is left to invoice; how much of what was invoiced is collected, outstanding, and late.
 - **Claims:** the rep (or finance) logs each claim to the client: date, how (email, letter, call, meeting), a note and the follow-up date.
 - **Lateness:** the day after an invoice's due date the rep is told to claim it; at 30 days the sales manager; at 60 days the GM ("needs escalation"). Once each. Finance is told about a due past its date that nobody invoiced.
@@ -924,6 +925,23 @@ Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. 
 - The cost behind a price under review cannot change.
 - One supplier per file in this release.
 - A quotation from a pricing file carries exactly the price Zayed approved; its lines add up to it. It is approved when it is issued: no second GM signature (the GM set the price). Only the BD or sales manager issues it and marks it sent.
+
+### Finance home and the sidebar *(2026-12-23)*
+Finance (finance, GM, MD, CEO) has its own **Finance** group in the sidebar; Pricing keeps the pricing queue and settings. Open **Finance home** (`/finance`) first: it lists the monthly routine in order, each step with where it stands. 1. Upload the Al-Awael journal. 2. Give each account its class (on the same page). 3. Tag revenue and cost to projects. 4. Read the statements. 5. The budget. Steps 1-3 show *Done* or *To do* with the count still open. Below it: Contracts and tenders, Collections, Project profit.
+
+### Ledger mirror — مرآة دفتر الأوائل *(2026-12-23, branch feat/finance-ledger-mirror, not deployed)*
+
+Al-Awael stays the only official ledger. These three pages (Pricing & Finance, finance manager and executives only) hold a **read-only analytical mirror** of it; nothing is ever sent back.
+
+- **Ledger sync — مزامنة الدفتر.** The finance manager uploads the journal exported from Al-Awael (Excel). The page shows the lines it read and the period (editable); **Send for acceptance** has the server recompute every total. The file is **refused, with the reason in plain words,** if: the period or an entry does not balance, an account is not in the account tree (a button adds it from the file's own names), a closed month is touched, it partly overlaps an accepted upload, or opening + period disagrees with a loaded trial balance. A longer export of the same open period replaces the uploads it fully covers. Above the uploads list, **Trial balance and account tree**: the finance manager uploads the trial balance exported from Al-Awael, picks the date it is as of, and **Load tree and balances** loads the account tree (with parents, rebuilt from the file's own sums) and each account's closing balance; a journal whose period ends on that date is then checked against it. **Suggest the management map from the tree** fills only the accounts that have no class yet. The trial balance omits accounts that net to zero at its date, so a journal can name accounts the tree lacks: the page offers to add them from the journal (without a parent). On the same page: the **management map** (each account gets a class: revenue, direct cost, overhead, finance, zakat, asset, liability, equity; receivable and payable accounts also get the line item `receivables` / `payables`) and **closed months** (finance closes; only the GM reopens, with a reason).
+- **Cost-centre allocation — توزيع مراكز الكلفة.** Revenue and direct-cost lines are tagged with the project's cost centre by hand or by **wording rules** ("if the narration contains X, it is cost centre Y"). A line two rules send to different centres is left for the finance manager. Rule-made tags are marked and can be confirmed. A cost centre can be linked to a contract.
+- **Management statements — القوائم الإدارية.** Income statement, financial position (receivables and payables **gross**), trial balance, receivables and payables ageing, project profit, and data-quality checks. Project profit shows **revenue and cost nobody has tagged as its own row**, so a project's margin is never flattered by missing lines.
+
+The statements are management figures. The official statements, ZATCA invoices, VAT and zakat remain in Al-Awael.
+
+### Company budget — الموازنة التقديرية *(2026-12-23, branch feat/finance-ledger-mirror, not deployed)*
+
+**Pricing & Finance → Budget** (finance manager prepares; executives read and approve). Pick the fiscal year and create the **original** budget: a grid of line items (category: revenue, direct cost, overhead, finance, capex) by 12 months. **Save**, then **Submit for approval**. The GM **approves** or **returns** it with a reason (it goes back to draft). **The person who prepared a budget never approves it.** An approved budget is never edited: a change is a **new revised version** with a reason, and a year has only one approved original. Under the grid, **Budget against actual** compares any date range with the ledger mirror by line item: use the same line items as the management map (`sales`, `operating`, `admin`…) so they join; an item with actuals and no budget shows as "not budgeted", and capex has no ledger actual. Not in this release: revenue built from signed contracts and the weighted pipeline, bank guarantees, an Excel template, the rolling forecast.
 
 ### Supplier portal — بوابة الموردين *(2026-11-08)*
 
@@ -1400,9 +1418,12 @@ A project now has a responsible salesperson, shown at the top of the project pag
   Follow-ups and in My Workspace, and count in the day's tasks.
 - **A follow-up due today notifies its owner** in the bell, at the 07:00 run. Before this a due
   follow-up only appeared as an Action Center item.
+- **Budget limits.** Revenue is typed by finance, not built from contracts and opportunities yet. The comparison needs the budget's line items to match the management map's, and a month nobody uploaded to the ledger mirror shows zero actual. Capex has no actual.
+- **Ledger mirror limits.** It only knows what is uploaded: a month nobody uploaded is simply absent (the data-quality tab flags gaps between uploads). A file is refused unless it balances; a file that disagrees with a loaded trial balance is refused, and until a trial balance is loaded the upload is accepted but marked "not loaded". Only the earliest upload's opening balances are used. Receivables ageing assigns the open balance to the newest invoices first. The statements are management figures, not the official ones. Project profit is only as complete as the cost-centre tagging.
 
 ## 10. Current limitations
 
+- Payment certificates: the contract card records only the certified amount per invoice (submitted → certified → received). There is no retention, no certificate number or lines; they are added only if the real contracts show retention (D5, 2026-12-23).
 - The supplier link email is sent by you, not by the system, and the supplier gets no automatic email copy of its prices: it downloads the Excel or PDF from the page.
 
 - A contract recorded as *legacy* has no quotation lines and no opening balance: invoices already issued before the system cannot be entered against it yet.
@@ -2223,3 +2244,14 @@ the RFQ and the deal change together. A code already used by another deal is ref
   which contractor we quoted and where it stands, then the deal opens. The **i** icon shows the summary.
 <!-- last reviewed 2026-12-18 · tender reader: AI proposals of BOQ lines and facts from the package files, off by default, GM switches shadow/live (branch feat/tender-file-reader) · previous: finance fixes (#478), pricing express lane (#475) -->
 <!-- last reviewed 2026-12-20 · Contracts and tenders for finance, /finance-deals (branch feat/finance-deals, not deployed) · previous: tender reader, 2026-12-18 -->
+<!-- last reviewed 2026-12-23 · ledger mirror pages: /ledger-sync, /ledger-allocation, /ledger-reports, /budget (branch feat/finance-ledger-mirror, not deployed) · previous: Contracts and tenders, 2026-12-20 -->
+<!-- last reviewed 2026-12-23 · invoice certification (submitted → certified → received) on the contract card (branch feat/finance-ledger-mirror, not deployed) · previous: ledger mirror pages, 2026-12-23 -->
+<!-- last reviewed 2026-12-23 · Finance home /finance and the Finance sidebar group (branch feat/finance-ledger-mirror, not deployed) · previous: invoice certification, 2026-12-23 -->
+
+<!-- last reviewed 2026-12-23 · filter/edit/delete in finance inner tables, certification on Collections (branch feat/finance-ledger-mirror, not deployed). Section text for these pages not yet expanded. -->
+
+<!-- last reviewed 2026-12-23 · AI tag suggestions on /ledger-allocation (finance manager; a person confirms every tag). Section text not yet expanded. -->
+
+<!-- last reviewed 2026-12-23 · Finance home opens with "Needs you today" (urgent rows, routine grouped), read-only. Section text not yet expanded. -->
+
+<!-- last reviewed 2026-12-23 · Settings: "How your AI assistant works with you" (standing preferences, accept/reject hints) (branch feat/finance-ledger-mirror, not deployed). Section text not yet expanded. -->

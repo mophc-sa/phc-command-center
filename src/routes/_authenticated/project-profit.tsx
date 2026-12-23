@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/project-profit")({
 });
 
 const TEXT = {
-  eyebrow: { en: "Pricing & Finance", ar: "التسعير والمالية" },
+  eyebrow: { en: "Finance", ar: "المالية" },
   title: { en: "Project profit", ar: "ربحية المشاريع" },
   desc: { en: "Each approved contract: what it sold for, what it costs, what was collected and what is late. Late collection costs money: net profit takes it off.", ar: "كل عقد معتمد: بكم بيع، وكم يكلّف، وكم حُصّل، وما المتأخر. تأخر التحصيل تكلفة: صافي الربح يخصمها." },
   noAccess: { en: "This page is for finance and management.", ar: "هذه الصفحة للمالية والإدارة." },

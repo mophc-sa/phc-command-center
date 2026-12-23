@@ -131,6 +131,8 @@ export const recordInvoice = (contractId: string, number: string, invoiceDate: s
 export const voidInvoice = (invoiceId: string, reason: string) => call("contract_invoice_void", { _invoice_id: invoiceId, _reason: reason });
 export const recordReceipt = (invoiceId: string, receivedOn: string, amount: number, reference: string | null, note: string | null) =>
   call<string>("contract_receipt_record", { _invoice_id: invoiceId, _received_on: receivedOn, _amount: amount, _reference: reference, _note: note });
+export const certifyInvoice = (invoiceId: string, certifiedOn: string, amount: number, note: string | null) =>
+  call("contract_invoice_certify", { _invoice_id: invoiceId, _certified_on: certifiedOn, _amount: amount, _note: note });
 export const voidReceipt = (receiptId: string, reason: string) => call("contract_receipt_void", { _receipt_id: receiptId, _reason: reason });
 export const recordClaim = (c: { contractId: string; invoiceId: string | null; claimedOn: string; channel: string; note: string; followUpOn: string | null }) =>
   call<string>("contract_claim_record", {
@@ -153,6 +155,36 @@ export async function listBillingSummaries(): Promise<BillingSummary[]> {
   const { data, error } = await db.from("contract_billing_summary").select(SUMMARY_COLUMNS).limit(1000);
   if (error) throw error;
   return (data ?? []) as BillingSummary[];
+}
+
+/** D5: submitted / certified / received side by side, from contract_certification_summary (null until an invoice exists). */
+export type CertificationSummary = {
+  contract_id: string; submitted: number; certified: number; received: number;
+  awaiting_certification: number; cut: number; to_collect: number;
+};
+export async function getCertificationSummary(contractId: string): Promise<CertificationSummary | null> {
+  const { data, error } = await db.from("contract_certification_summary").select("contract_id, submitted, certified, received, awaiting_certification, cut, to_collect").eq("contract_id", contractId).maybeSingle();
+  if (error) throw error;
+  return (data ?? null) as CertificationSummary | null;
+}
+/** Invoice id -> certified amount and date, read from the invoices themselves. */
+/** All contracts: the three amounts side by side, for the collections totals. */
+export async function listCertificationSummaries(): Promise<CertificationSummary[]> {
+  const { data, error } = await db.from("contract_certification_summary").select("contract_id, submitted, certified, received, awaiting_certification, cut, to_collect").limit(1000);
+  if (error) throw error;
+  return (data ?? []) as CertificationSummary[];
+}
+/** All invoices: invoice id -> certified amount, for the collections table. */
+export async function listAllCertifications(): Promise<Record<string, number>> {
+  const { data, error } = await db.from("contract_invoices").select("id, certified_amount").not("certified_amount", "is", null).limit(3000);
+  if (error) throw error;
+  return Object.fromEntries((data ?? []).map((r: { id: string; certified_amount: number }) => [r.id, Number(r.certified_amount)]));
+}
+export async function listCertifications(contractId: string): Promise<Record<string, { amount: number; on: string }>> {
+  const { data, error } = await db.from("contract_invoices").select("id, certified_amount, certified_on")
+    .eq("contract_id", contractId).not("certified_amount", "is", null);
+  if (error) throw error;
+  return Object.fromEntries((data ?? []).map((r: { id: string; certified_amount: number; certified_on: string }) => [r.id, { amount: Number(r.certified_amount), on: r.certified_on }]));
 }
 
 export type ReceivableRow = {

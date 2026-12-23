@@ -56,6 +56,7 @@ export const AGENT_ENTITY_ALLOWLIST: Record<AgentKey, readonly EntityType[]> = {
   // Reports dashboard-wide summary — sentinel "reports" entity type, like
   // project_radar's "pipeline".
   sales_report_insights: ["reports"],
+  ledger_tag_suggester: ["ledger_lines"],
   deal_correspondence_summary: ["opportunities"],
   meeting_notes_draft: ["opportunities"],
   daily_email_brief: ["my_email"],
@@ -119,6 +120,8 @@ export const AGENT_ROLE_CHECK: Record<AgentKey, (roles: AppRole[]) => boolean> =
   // Same pipeline-wide gate as project_radar — a dashboard-level summary,
   // not a single record.
   sales_report_insights: (roles) => canManageSalesPipeline(roles),
+  // Finance writes the tags (same gate as the ledger RPCs: finance_manager only).
+  ledger_tag_suggester: (roles) => roles.includes("finance_manager"),
   // Salespeople summarise their own deals' email; who may read a given deal
   // is decided per record by can_read_boq in the registry's checkAccess.
   deal_correspondence_summary: (roles) => canCreateSalesRecords(roles),
