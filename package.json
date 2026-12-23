@@ -107,6 +107,7 @@
   },
   "overrides": {
     "nanoid": "^3.3.18",
+    "es-toolkit": "^1.53.1",
     "cross-spawn": "^7.1.0",
     "ws": "^8.23.0",
     "js-yaml": "^4.3.2",
