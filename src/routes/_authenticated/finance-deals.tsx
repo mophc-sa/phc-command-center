@@ -1,16 +1,16 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Card, Flex, Input, Space, Table as AntTable, Tag, Typography } from "antd";
+import { DownloadOutlined, SearchOutlined } from "@ant-design/icons";
+import { AntdScope } from "@/components/phc/finance/AntdScope";
+import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
+import { brand } from "@/components/phc/finance/theme";
 import { usePricingRights } from "@/components/phc/pricing/usePricingRights";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { SkeletonTable } from "@/components/phc/Skeleton";
-import { StatusPill } from "@/components/phc/StatusPill";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { isFinanceManager } from "@/lib/roles";
@@ -70,6 +70,13 @@ const TEXT = {
 } satisfies Record<string, Bi>;
 
 function FinanceDealsPage() {
+  return <AntdScope><DealsInner /></AntdScope>;
+}
+
+const { Text } = Typography;
+
+function DealsInner() {
+  const { toast } = useFinanceUi();
   const { lang, t } = useI18n();
   const { roles } = useAuth();
   const allowed = canSeeCollections(roles);
@@ -133,91 +140,50 @@ function FinanceDealsPage() {
     (r) => r.group === group && (!needle || [r.name, r.code, r.client].some((v) => v?.toLowerCase().includes(needle))),
   );
 
+  type Row = (typeof rows)[number];
+  const TERMS_TAG = (r: Row) => (r.terms === "approved" ? "success" : r.terms ? "default" : "warning");
+  const colsAll = [
+    { title: pick(TEXT.deal, lang), key: "d", ellipsis: true, render: (_: unknown, r: Row) => (
+      <span>{r.kind === "deal" ? <Link to="/opportunities/$id" params={{ id: r.id }}>{r.name}</Link> : <Link to="/tenders">{r.name}</Link>}{r.code ? <><br /><Text type="secondary" style={{ fontSize: 12 }}>{r.code}</Text></> : null}</span>
+    ) },
+    { title: pick(TEXT.client, lang), key: "c", width: 170, ellipsis: true, render: (_: unknown, r: Row) => r.client ?? "—" },
+    { title: pick(TEXT.track, lang), key: "t", width: 110, render: (_: unknown, r: Row) => (r.track === "jih" ? "JIH" : r.track === "tender" ? pick(TEXT.tender, lang) : "—") },
+    { title: pick(TEXT.stage, lang), key: "s", width: 160, render: (_: unknown, r: Row) => (r.kind === "tender" ? pick(TEXT.early, lang) : r.stage ? t(canonicalStageLabelKey(r.stage)) : "—") },
+    { title: pick(TEXT.value, lang), key: "v", align: "end" as const, width: 170, render: (_: unknown, r: Row) => <span><span className="num">{money(r.amount)}</span>{r.secondary ? <><br /><Text type="secondary" style={{ fontSize: 12 }}>{pick(TEXT.once, lang)}</Text></> : null}</span> },
+    ...(group === "contracts" ? [{ title: pick(TEXT.terms, lang), key: "x", width: 150, render: (_: unknown, r: Row) => <Tag color={TERMS_TAG(r)}>{pick(r.terms ? TERMS_STATUS_LABEL[r.terms] : TEXT.noTerms, lang)}</Tag> }] : []),
+    { title: pick(TEXT.actions, lang), key: "a", width: 330, render: (_: unknown, r: Row) => (r.kind === "deal" ? (
+      <Space size={6} wrap>
+        {canPrice && (group === "unpriced" || group === "priced") ? <Button size="small" title={pick(TEXT.priceHint, lang)} disabled={busyId === r.id} onClick={() => void priceFrom(r.id)}>{pick(TEXT.price, lang)}</Button> : null}
+        {canRecord && (group === "contracts" || group === "verbal") && r.terms == null ? <Link to="/opportunities/$id" params={{ id: r.id }}><Button size="small" title={pick(TEXT.recordHint, lang)}>{pick(TEXT.record, lang)}</Button></Link> : null}
+        <Button size="small" title={pick(TEXT.aiHint, lang)} disabled={busyId === r.id} onClick={() => void analyse(r.id)}>{pick(TEXT.ai, lang)}</Button>
+      </Space>
+    ) : null) },
+  ];
+
   return (
-    <div className="mx-auto max-w-7xl space-y-4">
+    <Flex vertical gap={16} style={{ maxWidth: 1280, margin: "0 auto" }}>
       <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
-      <div role="group" aria-label={pick(TEXT.groups, lang)} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <div role="group" aria-label={pick(TEXT.groups, lang)} style={{ display: "grid", gap: 12, gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))" }}>
         {FINANCE_GROUPS.map((g) => (
-          <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)}
-            className={cn(
-              "rounded-lg border p-4 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              group === g ? "border-primary bg-primary/5" : "border-border/70 bg-surface/60 hover:border-primary/50",
-            )}>
-            <span className="block text-sm text-muted-foreground">{pick(FINANCE_GROUP_LABEL[g], lang)}</span>
-            <span className="mt-1 block text-lg font-semibold tabular-nums">{money(totals[g].value)}</span>
-            <span className="block text-xs text-muted-foreground">{formatNumber(totals[g].count, lang)} {pick(TEXT.records, lang)}</span>
-          </button>
+          <Card key={g} size="small" hoverable role="button" tabIndex={0} aria-pressed={group === g} onClick={() => setGroup(g)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setGroup(g); } }}
+            style={{ height: "100%", borderColor: group === g ? brand.gold : undefined, background: group === g ? brand.goldSoft + "88" : undefined }}>
+            <Flex vertical justify="space-between" style={{ minHeight: 84 }}>
+              <span style={{ fontSize: 13, color: brand.inkMuted, lineHeight: "18px", minHeight: 36 }}>{pick(FINANCE_GROUP_LABEL[g], lang)}</span>
+              <span className="num" style={{ fontSize: 20, fontWeight: 500 }}>{money(totals[g].value)}</span>
+              <span style={{ fontSize: 12, color: brand.inkMuted }}>{formatNumber(totals[g].count, lang)} {pick(TEXT.records, lang)}</span>
+            </Flex>
+          </Card>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-      <Input type="search" value={text} onChange={(e) => setText(e.target.value)} className="max-w-sm"
-        placeholder={pick(TEXT.search, lang)} aria-label={pick(TEXT.search, lang)} />
-        <Button variant="outline" disabled={rows.length === 0} onClick={() => void exportExcel(rows)}>{pick(TEXT.export, lang)}</Button>
-      </div>
-      {rows.length === 0 ? (
-        <EmptyState title={pick(TEXT.none, lang)} />
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{pick(TEXT.deal, lang)}</TableHead>
-              <TableHead>{pick(TEXT.client, lang)}</TableHead>
-              <TableHead>{pick(TEXT.track, lang)}</TableHead>
-              <TableHead>{pick(TEXT.stage, lang)}</TableHead>
-              <TableHead className="text-end">{pick(TEXT.value, lang)}</TableHead>
-              {group === "contracts" ? <TableHead>{pick(TEXT.terms, lang)}</TableHead> : null}
-              <TableHead>{pick(TEXT.actions, lang)}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={`${r.kind}-${r.id}`}>
-                <TableCell>
-                  {r.kind === "deal" ? (
-                    <Link to="/opportunities/$id" params={{ id: r.id }} className="hover:underline">{r.name}</Link>
-                  ) : (
-                    <Link to="/tenders" className="hover:underline">{r.name}</Link>
-                  )}
-                  {r.code ? <div className="text-xs text-muted-foreground">{r.code}</div> : null}
-                </TableCell>
-                <TableCell>{r.client ?? "—"}</TableCell>
-                <TableCell>{r.track === "jih" ? "JIH" : r.track === "tender" ? pick(TEXT.tender, lang) : "—"}</TableCell>
-                <TableCell>{r.kind === "tender" ? pick(TEXT.early, lang) : r.stage ? t(canonicalStageLabelKey(r.stage)) : "—"}</TableCell>
-                <TableCell className="text-end tabular-nums">
-                  {money(r.amount)}
-                  {r.secondary ? <div className="text-xs text-muted-foreground">{pick(TEXT.once, lang)}</div> : null}
-                </TableCell>
-                {group === "contracts" ? (
-                  <TableCell>
-                    <StatusPill tone={r.terms === "approved" ? "positive" : r.terms ? "neutral" : "attention"}>
-                      {pick(r.terms ? TERMS_STATUS_LABEL[r.terms] : TEXT.noTerms, lang)}
-                    </StatusPill>
-                  </TableCell>
-                ) : null}
-                <TableCell>
-                  {r.kind === "deal" ? (
-                    <div className="flex flex-wrap gap-2">
-                      {canPrice && (group === "unpriced" || group === "priced") ? (
-                        <Button size="sm" variant="outline" title={pick(TEXT.priceHint, lang)} disabled={busyId === r.id} onClick={() => void priceFrom(r.id)}>
-                          {pick(TEXT.price, lang)}
-                        </Button>
-                      ) : null}
-                      {canRecord && (group === "contracts" || group === "verbal") && r.terms == null ? (
-                        <Button size="sm" variant="outline" title={pick(TEXT.recordHint, lang)} asChild>
-                          <Link to="/opportunities/$id" params={{ id: r.id }}>{pick(TEXT.record, lang)}</Link>
-                        </Button>
-                      ) : null}
-                      <Button size="sm" variant="outline" title={pick(TEXT.aiHint, lang)} disabled={busyId === r.id} onClick={() => void analyse(r.id)}>
-                        {pick(TEXT.ai, lang)}
-                      </Button>
-                    </div>
-                  ) : null}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </div>
+      <Card styles={{ body: { padding: 0 } }}>
+        <Flex wrap gap={12} align="center" style={{ padding: 16 }}>
+          <Input allowClear prefix={<SearchOutlined />} value={text} onChange={(e) => setText(e.target.value)} style={{ width: 300 }} placeholder={pick(TEXT.search, lang)} aria-label={pick(TEXT.search, lang)} />
+          <Button icon={<DownloadOutlined />} disabled={rows.length === 0} onClick={() => void exportExcel(rows)}>{pick(TEXT.export, lang)}</Button>
+        </Flex>
+        {rows.length === 0 ? <div style={{ padding: "0 16px 16px" }}><EmptyState title={pick(TEXT.none, lang)} /></div> : (
+          <AntTable size="middle" pagination={false} rowKey={(r) => `${r.kind}-${r.id}`} dataSource={rows} columns={colsAll} scroll={{ x: 1000 }} />
+        )}
+      </Card>
+    </Flex>
   );
 }
