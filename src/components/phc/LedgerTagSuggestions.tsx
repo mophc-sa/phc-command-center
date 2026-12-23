@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { Button, Card, Checkbox, Flex, Progress, Space, Tag, Typography } from "antd";
 import { RobotOutlined } from "@ant-design/icons";
+import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
 import { brand } from "@/components/phc/finance/theme";
 import { AGGREGATE_ENTITY_ID, runAiAgent } from "@/lib/ai-orchestrator-actions";
 import { decideOwnOutput } from "@/lib/ai-preferences-actions";
@@ -29,6 +29,7 @@ type Suggestion = { line_key: string; cost_center: string; confidence: number; r
 
 /** Proposes a cost centre for the untagged lines on screen. A person ticks and confirms; the tag goes through the same RPC as a manual one. */
 export function LedgerTagSuggestions({ lines, onApplied }: { lines: Line[]; onApplied: () => void }) {
+  const { toast } = useFinanceUi();
   const { lang } = useI18n();
   const [items, setItems] = useState<Suggestion[] | null>(null);
   const [outputId, setOutputId] = useState<string | null>(null);

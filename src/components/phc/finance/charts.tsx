@@ -1,5 +1,5 @@
 import { Flex, Typography } from "antd";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Legend, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatNumber } from "@/lib/i18n";
 import { brand } from "./theme";
 
@@ -107,6 +107,24 @@ export function SignedBars({ lang, rows }: { lang: Lang; rows: { label: string; 
           {rows.map((d) => <Cell key={d.label} fill={d.value < 0 ? brand.danger : brand.gold} />)}
           <LabelList dataKey="value" position="right" formatter={(v: unknown) => signed(v, lang)} style={{ fontSize: 12, fill: brand.ink }} />
         </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+// Budget against actual per line item (two bars each).
+export function BudgetBars({ lang, rows, budgetLabel, actualLabel }: { lang: Lang; rows: { label: string; budget: number; actual: number }[]; budgetLabel: string; actualLabel: string }) {
+  const rtl = lang === "ar";
+  return (
+    <ResponsiveContainer width="100%" height={280}>
+      <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={grid} />
+        <XAxis dataKey="label" reversed={rtl} interval={0} {...axis} />
+        <YAxis orientation={rtl ? "right" : "left"} tickFormatter={(v) => short(Number(v), lang)} width={48} {...axis} />
+        <Tooltip formatter={(v: unknown) => nf(Number(v), lang)} />
+        <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+        <Bar dataKey="budget" name={budgetLabel} fill={brand.gold} radius={[6, 6, 0, 0]} maxBarSize={28} />
+        <Bar dataKey="actual" name={actualLabel} fill={brand.bronze} radius={[6, 6, 0, 0]} maxBarSize={28} />
       </BarChart>
     </ResponsiveContainer>
   );

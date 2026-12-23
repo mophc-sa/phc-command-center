@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
 import { Button, Card, Flex, Input, Segmented, Select, Space, Switch, Table as AntTable, Tag, Typography } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
+import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
 import { AntdScope } from "@/components/phc/finance/AntdScope";
 import { brand } from "@/components/phc/finance/theme";
-import { confirmAction } from "@/components/phc/ConfirmHost";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -74,6 +73,11 @@ type Contract = { id: string; contract_name: string };
 type Mode = "untagged" | "review" | "all";
 
 function LedgerAllocationPage() {
+  return <AntdScope><AllocationInner /></AntdScope>;
+}
+
+function AllocationInner() {
+  const { toast, confirmAction } = useFinanceUi();
   const { lang } = useI18n();
   const { roles } = useAuth();
   const qc = useQueryClient();
@@ -114,7 +118,7 @@ function LedgerAllocationPage() {
   const toggle = (k: string) => { const n = new Set(picked); if (n.has(k)) n.delete(k); else n.add(k); setPicked(n); };
 
   return (
-    <AntdScope>
+    <>
       <Flex vertical gap={16} style={{ maxWidth: 1280, margin: "0 auto" }}>
         <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
 
@@ -160,11 +164,12 @@ function LedgerAllocationPage() {
         <RulesSection rules={rules.data ?? []} canWrite={canWrite} onRun={() => run.mutate()} running={run.isPending} />
         <LinksSection links={links.data ?? []} contracts={contracts.data ?? []} canWrite={canWrite} />
       </Flex>
-    </AntdScope>
+    </>
   );
 }
 
 function RulesSection(p: { rules: Rule[]; canWrite: boolean; onRun: () => void; running: boolean }) {
+  const { toast, confirmAction } = useFinanceUi();
   const { lang } = useI18n();
   const qc = useQueryClient();
   const [match, setMatch] = useState("");
@@ -215,6 +220,7 @@ function RulesSection(p: { rules: Rule[]; canWrite: boolean; onRun: () => void; 
 }
 
 function LinksSection(p: { links: Link[]; contracts: Contract[]; canWrite: boolean }) {
+  const { toast } = useFinanceUi();
   const { lang } = useI18n();
   const qc = useQueryClient();
   const [cc, setCc] = useState("");
