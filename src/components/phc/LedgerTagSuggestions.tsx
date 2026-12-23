@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Button, Card, Checkbox, Flex, Progress, Space, Tag, Typography } from "antd";
+import { RobotOutlined } from "@ant-design/icons";
+import { brand } from "@/components/phc/finance/theme";
 import { AGGREGATE_ENTITY_ID, runAiAgent } from "@/lib/ai-orchestrator-actions";
 import { decideOwnOutput } from "@/lib/ai-preferences-actions";
 import { ledgerTable, setDims } from "@/lib/finance/ledger-actions";
@@ -22,6 +23,7 @@ const TEXT = {
   conf: { en: "confidence", ar: "الثقة" },
 } satisfies Record<string, Bi>;
 
+const { Text } = Typography;
 type Line = { line_key: string; memo: string };
 type Suggestion = { line_key: string; cost_center: string; confidence: number; reason: string };
 
@@ -67,27 +69,26 @@ export function LedgerTagSuggestions({ lines, onApplied }: { lines: Line[]; onAp
   const dismiss = () => { if (outputId) void decideOwnOutput(outputId, "rejected").catch(() => undefined); setItems(null); };
   const memo = (k: string) => lines.find((l) => l.line_key === k)?.memo ?? "";
   return (
-    <section className="space-y-2 rounded-md border p-3">
-      <h2 className="text-base font-semibold">{pick(TEXT.title, lang)}</h2>
-      <p className="text-sm text-muted-foreground">{pick(TEXT.desc, lang)}</p>
-      <Button variant="outline" disabled={run.isPending || !lines.length || centres.isLoading} onClick={() => run.mutate()}>{run.isPending ? pick(TEXT.working, lang) : pick(TEXT.run, lang)}</Button>
-      {items && items.length === 0 ? <p className="text-sm text-muted-foreground">{pick(TEXT.none, lang)}</p> : null}
+    <Card style={{ borderColor: brand.gold, background: brand.goldSoft + "55" }} title={<Space><RobotOutlined style={{ color: brand.bronze }} />{pick(TEXT.title, lang)}</Space>}
+      extra={<Button loading={run.isPending} disabled={!lines.length || centres.isLoading} onClick={() => run.mutate()}>{run.isPending ? pick(TEXT.working, lang) : pick(TEXT.run, lang)}</Button>}>
+      <Text type="secondary">{pick(TEXT.desc, lang)}</Text>
+      {items && items.length === 0 ? <div style={{ marginTop: 12 }}><Text type="secondary">{pick(TEXT.none, lang)}</Text></div> : null}
       {items && items.length > 0 ? (
-        <>
-          <ul className="space-y-1 text-sm">
-            {items.map((s) => (
-              <li key={s.line_key} className="flex items-start gap-2">
-                <Checkbox aria-label={memo(s.line_key)} checked={ticked.has(s.line_key)} onCheckedChange={(v) => { const n = new Set(ticked); if (v) n.add(s.line_key); else n.delete(s.line_key); setTicked(n); }} />
-                <span><span className="tabular-nums font-medium">{s.cost_center}</span> · {memo(s.line_key)} <span className="text-muted-foreground">({pick(TEXT.conf, lang)} {Math.round(s.confidence * 100)}%) — {s.reason}</span></span>
-              </li>
-            ))}
-          </ul>
-          <div className="flex gap-2">
-            <Button disabled={!ticked.size || apply.isPending} onClick={() => apply.mutate()}>{pick(TEXT.apply, lang)} ({ticked.size})</Button>
-            <Button variant="outline" onClick={dismiss}>{pick(TEXT.dismiss, lang)}</Button>
-          </div>
-        </>
+        <Flex vertical gap={10} style={{ marginTop: 12 }}>
+          {items.map((s) => (
+            <Flex key={s.line_key} align="center" gap={12}>
+              <Checkbox aria-label={memo(s.line_key)} checked={ticked.has(s.line_key)} onChange={(e) => { const n = new Set(ticked); if (e.target.checked) n.add(s.line_key); else n.delete(s.line_key); setTicked(n); }} />
+              <Tag color="gold" className="num">{s.cost_center}</Tag>
+              <span style={{ flex: 1, minWidth: 0 }}><Text>{memo(s.line_key)}</Text><br /><Text type="secondary" style={{ fontSize: 12 }}>{s.reason}</Text></span>
+              <Progress percent={Math.round(s.confidence * 100)} size="small" style={{ width: 120, margin: 0 }} strokeColor={s.confidence >= 0.8 ? brand.ok : brand.gold} aria-label={pick(TEXT.conf, lang)} />
+            </Flex>
+          ))}
+          <Space>
+            <Button type="primary" disabled={!ticked.size} loading={apply.isPending} onClick={() => apply.mutate()}>{pick(TEXT.apply, lang)} ({ticked.size})</Button>
+            <Button onClick={dismiss}>{pick(TEXT.dismiss, lang)}</Button>
+          </Space>
+        </Flex>
       ) : null}
-    </section>
+    </Card>
   );
 }
