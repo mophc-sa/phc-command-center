@@ -839,6 +839,21 @@ of something else, an action inside a record, or they belong to a section not bu
 A project is created automatically when an opportunity is won. A second win on the same
 project does **not** create a duplicate.
 
+### Finance ledger mirror — مرآة الدفتر المالي *(2026-12-23, branch feat/finance-antd-redesign, not deployed)*
+
+Al-Awael stays the only official ledger. The Command Center is an **analytical mirror**: the finance manager uploads the journal file and the system reads it; nothing is posted back. The finance pages share one look (Ant Design with the PHC colours) and the same notifications and confirmation windows.
+
+| Page | What it is for |
+|---|---|
+| **Finance home** `/finance` | "Needs you today" (late invoices, dues not invoiced, a budget waiting for the approver, a stale ledger), then the steps of the monthly cycle. |
+| **Upload ledger** `/ledger-sync` | Upload the journal file; rejected files list the reasons and unknown accounts can be added from there. Runs table with filter; map each account to a class and line item; lock or reopen a month. |
+| **Tag to projects** `/ledger-allocation` | Tag lines to cost centres (by hand, by rules, or by accepting AI suggestions; a person confirms every tag); rules and links to contracts can be edited or deleted. |
+| **Statements** `/ledger-reports` | Trial balance, income, balance sheet, receivables and payables ageing, project profit, data quality; filter and export to Excel. |
+| **Budget** `/budget` | Versions (draft, submitted, approved), monthly grid, comparison with the ledger actuals. The preparer cannot approve. |
+| **Contracts and tenders** `/finance-deals` | Groups by contract state; price a deal, record a pre-system contract, run the AI risk analysis. |
+| **Collections** `/collections` | Submitted, certified and received per invoice, funnel and ageing. |
+| **Project profit** `/project-profit` | Net profit by deal after the cost of late collection (rate set on the page). |
+
 ### Pricing & Finance — التسعير والمالية *(2026-11-04)*
 
 Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. Reps and the BD manager see only **Quotations** in it, and never see cost. Since 2026-11-09 they see where the price is on the deal itself (see *On the deal page* below).
@@ -1363,6 +1378,8 @@ A project now has a responsible salesperson, shown at the top of the project pag
   finishing); the completion percentage follows. The list is provisional until Omar confirms it.
 
 ## 10. Current limitations
+
+- Finance ledger mirror: needs the migrations of the branch applied and the `ai-orchestrator` deployed (approval-gated) before it works in production. AI tag suggestions have not run on a real model; check them against the finance manager's own tags before relying on them. The contract cards (billing, variations) still use the older notification look.
 
 ### Project Radar finds (2026-12-15)
 
@@ -2255,3 +2272,5 @@ the RFQ and the deal change together. A code already used by another deal is ref
 <!-- last reviewed 2026-12-23 · Finance home opens with "Needs you today" (urgent rows, routine grouped), read-only. Section text not yet expanded. -->
 
 <!-- last reviewed 2026-12-23 · Settings: "How your AI assistant works with you" (standing preferences, accept/reject hints) (branch feat/finance-ledger-mirror, not deployed). Section text not yet expanded. -->
+
+<!-- last reviewed 2026-12-23 · finance ledger mirror pages and Ant Design look (branch feat/finance-antd-redesign, base commit f9bbc53, not deployed) -->

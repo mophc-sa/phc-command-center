@@ -1,5 +1,8 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-23 (latest+3) — finance Ant Design redesign (branch feat/finance-antd-redesign, last commit 363d0e5, pushed; Draft PR #492 is the ledger branch, not merged)
+Done: finance pages converted to Ant Design inside `AntdScope` (finance route chunks only): home, collections, statements, allocation + AI suggestions panel, budget, upload ledger, project profit, contracts and tenders; shared `useFinanceUi` (antd toast + confirm), `charts.tsx`. bun 3764 pass, tsc + build clean; browser-checked on local data (ledger-sync, project-profit, finance-deals render). Not done: USER_GUIDE section + section 10 + footer, DECISIONS entry; Arabic/mobile check; browser test of upload/save/delete/lock actions after conversion; contract cards in `components/phc/contracts/*` still use sonner (shared with sales). Bundle: about +0.46 MB gz, finance chunks only.
+
 ## 2026-12-23 (latest+2) — preferences + finance "Needs you today"
 Done: `/finance` "Needs you today" (read-only), AI working standard in every prompt (v8), per-person AI preferences + feedback hints (migration `20261223150000`, orchestrator change). Needs on release: apply migrations 1-6 of this branch (approval), deploy `ai-orchestrator`, `bun run gen:types`. Not built: cross-role daily brief with urgent push, continuous deadline watch (sales automations already raise overdue follow-ups), web search with sources (needs a vendor/key decision and a source allow-list).
 

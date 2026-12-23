@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { confirmAction } from "@/components/phc/ConfirmHost";
+import { Button, Card, Flex, Input, Segmented, Select, Space, Switch, Table as AntTable, Tag, Typography } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
+import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
+import { AntdScope } from "@/components/phc/finance/AntdScope";
+import { brand } from "@/components/phc/finance/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { SkeletonTable } from "@/components/phc/Skeleton";
-import { TableSearch, matchesQuery } from "@/components/phc/TableSearch";
+import { matchesQuery } from "@/components/phc/TableSearch";
 import { LedgerTagSuggestions } from "@/components/phc/LedgerTagSuggestions";
-import { StatusPill } from "@/components/phc/StatusPill";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import {
   addRule, applyRules, canReadLedger, canWriteLedger, clearDims, confirmDims, deleteRule, ledgerTable, linkCostCenter, setDims, setRuleActive, updateRule,
@@ -66,6 +65,7 @@ const TEXT = {
   readOnly: { en: "Only finance tags lines.", ar: "الوسم للمالية فقط." },
 } satisfies Record<string, Bi>;
 
+const { Text } = Typography;
 type Line = { line_key: string; entry_date: string; account_code: string; account_name: string; mgmt_class: string; debit: number; credit: number; memo: string; cost_center: string | null; project_code: string | null; needs_review: boolean; source: string | null };
 type Rule = { id: string; match_text: string; cost_center: string; active: boolean };
 type Link = { cost_center: string; contract_id: string };
@@ -73,6 +73,11 @@ type Contract = { id: string; contract_name: string };
 type Mode = "untagged" | "review" | "all";
 
 function LedgerAllocationPage() {
+  return <AntdScope><AllocationInner /></AntdScope>;
+}
+
+function AllocationInner() {
+  const { toast, confirmAction } = useFinanceUi();
   const { lang } = useI18n();
   const { roles } = useAuth();
   const qc = useQueryClient();
@@ -113,60 +118,58 @@ function LedgerAllocationPage() {
   const toggle = (k: string) => { const n = new Set(picked); if (n.has(k)) n.delete(k); else n.add(k); setPicked(n); };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
-      <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
+    <>
+      <Flex vertical gap={16} style={{ maxWidth: 1280, margin: "0 auto" }}>
+        <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
 
-      {canWrite && mode === "untagged" ? <LedgerTagSuggestions lines={rows} onApplied={refresh} /> : null}
+        {canWrite && mode === "untagged" ? <LedgerTagSuggestions lines={rows} onApplied={refresh} /> : null}
 
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {(["untagged", "review", "all"] as Mode[]).map((m) => (
-            <Button key={m} size="sm" variant={mode === m ? "default" : "outline"} aria-pressed={mode === m} onClick={() => { setMode(m); setPicked(new Set()); }}>{pick(TEXT[m === "untagged" ? "untagged" : m === "review" ? "review" : "all"], lang)}</Button>
-          ))}
-          <Input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={pick(TEXT.search, lang)} aria-label={pick(TEXT.search, lang)} className="max-w-xs" />
-        </div>
-        {canWrite ? (
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="text-sm">{pick(TEXT.ccCode, lang)} <Input value={cc} onChange={(e) => setCc(e.target.value)} className="w-36" /></label>
-            <label className="text-sm">{pick(TEXT.project, lang)} <Input value={project} onChange={(e) => setProject(e.target.value)} className="w-52" /></label>
-            <Button disabled={!picked.size || !cc.trim() || tag.isPending} onClick={() => tag.mutate()}>{pick(TEXT.tag, lang)} ({picked.size})</Button>
-            {mode !== "untagged" ? <Button variant="outline" disabled={!picked.size || clear.isPending} onClick={async () => { if (await confirmAction(pick(TEXT.clearAsk, lang))) clear.mutate(); }}>{pick(TEXT.clearTag, lang)}</Button> : null}
-            {mode !== "untagged" ? <Button variant="outline" disabled={!picked.size || confirm.isPending} onClick={() => confirm.mutate()}>{pick(TEXT.confirm, lang)}</Button> : null}
-          </div>
-        ) : <p className="text-sm text-muted-foreground">{pick(TEXT.readOnly, lang)}</p>}
-        {rows.length === 0 ? <EmptyState title={pick(TEXT.none, lang)} /> : (
-          <Table>
-            <TableHeader><TableRow>
-              <TableHead className="w-8" /><TableHead>{pick(TEXT.date, lang)}</TableHead><TableHead>{pick(TEXT.account, lang)}</TableHead>
-              <TableHead>{pick(TEXT.memo, lang)}</TableHead><TableHead className="text-end">{pick(TEXT.amount, lang)}</TableHead><TableHead>{pick(TEXT.cc, lang)}</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>
-              {rows.map((l) => (
-                <TableRow key={l.line_key}>
-                  <TableCell>{canWrite ? <input type="checkbox" aria-label={l.memo} checked={picked.has(l.line_key)} onChange={() => toggle(l.line_key)} /> : null}</TableCell>
-                  <TableCell className="tabular-nums">{l.entry_date}</TableCell>
-                  <TableCell><span className="tabular-nums">{l.account_code}</span> {l.account_name}</TableCell>
-                  <TableCell className="max-w-md truncate" title={l.memo}>{l.memo}</TableCell>
-                  <TableCell className="text-end tabular-nums">{money(l.mgmt_class === "revenue" ? l.credit - l.debit : l.debit - l.credit)}</TableCell>
-                  <TableCell>
-                    {l.cost_center ?? "—"}
-                    {l.source === "rule" ? <StatusPill tone="muted">{pick(TEXT.byRule, lang)}</StatusPill> : null}
-                    {l.needs_review ? <StatusPill tone="attention">{pick(TEXT.review, lang)}</StatusPill> : null}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
-      </section>
+        <Card styles={{ body: { padding: 0 } }}>
+          <Flex vertical gap={12} style={{ padding: 16 }}>
+            <Flex wrap gap={12} align="center">
+              <Segmented value={mode} onChange={(v) => { setMode(v as Mode); setPicked(new Set()); }} options={(["untagged", "review", "all"] as Mode[]).map((m) => ({ value: m, label: pick(TEXT[m], lang) }))} />
+              <Input allowClear prefix={<SearchOutlined />} value={text} onChange={(e) => setText(e.target.value)} placeholder={pick(TEXT.search, lang)} aria-label={pick(TEXT.search, lang)} style={{ width: 260 }} />
+            </Flex>
+            {canWrite ? (
+              <Flex wrap gap={8} align="end">
+                <label style={{ fontSize: 14 }}>{pick(TEXT.ccCode, lang)}<br /><Input value={cc} onChange={(e) => setCc(e.target.value)} style={{ width: 150 }} /></label>
+                <label style={{ fontSize: 14 }}>{pick(TEXT.project, lang)}<br /><Input value={project} onChange={(e) => setProject(e.target.value)} style={{ width: 210 }} /></label>
+                <Button type="primary" disabled={!picked.size || !cc.trim()} loading={tag.isPending} onClick={() => tag.mutate()}>{pick(TEXT.tag, lang)} ({picked.size})</Button>
+                {mode !== "untagged" ? <Button disabled={!picked.size} loading={clear.isPending} onClick={async () => { if (await confirmAction(pick(TEXT.clearAsk, lang))) clear.mutate(); }}>{pick(TEXT.clearTag, lang)}</Button> : null}
+                {mode !== "untagged" ? <Button disabled={!picked.size} loading={confirm.isPending} onClick={() => confirm.mutate()}>{pick(TEXT.confirm, lang)}</Button> : null}
+              </Flex>
+            ) : <Text type="secondary">{pick(TEXT.readOnly, lang)}</Text>}
+          </Flex>
+          {rows.length === 0 ? <div style={{ padding: "0 16px 16px" }}><EmptyState title={pick(TEXT.none, lang)} /></div> : (
+            <AntTable
+              size="middle" pagination={false} rowKey="line_key" dataSource={rows} scroll={{ x: 820 }}
+              rowSelection={canWrite ? { selectedRowKeys: [...picked], onChange: (keys) => setPicked(new Set(keys.map(String))) } : undefined}
+              columns={[
+                { title: pick(TEXT.date, lang), dataIndex: "entry_date", width: 112, render: (v: string) => <span className="num">{v}</span> },
+                { title: pick(TEXT.account, lang), key: "acc", width: 220, render: (_: unknown, l: Line) => <span><span className="num">{l.account_code}</span> {l.account_name}</span> },
+                { title: pick(TEXT.memo, lang), dataIndex: "memo", ellipsis: true },
+                { title: pick(TEXT.amount, lang), key: "amt", align: "end", width: 140, render: (_: unknown, l: Line) => <span className="num">{money(l.mgmt_class === "revenue" ? l.credit - l.debit : l.debit - l.credit)}</span> },
+                { title: pick(TEXT.cc, lang), key: "cc", width: 200, render: (_: unknown, l: Line) => (
+                  <Space size={4} wrap>
+                    {l.cost_center ? <Tag color="gold" className="num">{l.cost_center}</Tag> : "—"}
+                    {l.source === "rule" ? <Tag variant="filled">{pick(TEXT.byRule, lang)}</Tag> : null}
+                    {l.needs_review ? <Tag color="warning">{pick(TEXT.review, lang)}</Tag> : null}
+                  </Space>
+                ) },
+              ]}
+            />
+          )}
+        </Card>
 
-      <RulesSection rules={rules.data ?? []} canWrite={canWrite} onRun={() => run.mutate()} running={run.isPending} />
-      <LinksSection links={links.data ?? []} contracts={contracts.data ?? []} canWrite={canWrite} />
-    </div>
+        <RulesSection rules={rules.data ?? []} canWrite={canWrite} onRun={() => run.mutate()} running={run.isPending} />
+        <LinksSection links={links.data ?? []} contracts={contracts.data ?? []} canWrite={canWrite} />
+      </Flex>
+    </>
   );
 }
 
 function RulesSection(p: { rules: Rule[]; canWrite: boolean; onRun: () => void; running: boolean }) {
+  const { toast, confirmAction } = useFinanceUi();
   const { lang } = useI18n();
   const qc = useQueryClient();
   const [match, setMatch] = useState("");
@@ -181,41 +184,43 @@ function RulesSection(p: { rules: Rule[]; canWrite: boolean; onRun: () => void; 
   const del = useMutation({ mutationFn: (id: string) => deleteRule(id), onSuccess: done, onError: (e) => toast.error(dbMessage(e, lang)) });
   const toggle = useMutation({ mutationFn: (r: Rule) => setRuleActive(r.id, !r.active), onSuccess: done, onError: (e) => toast.error(dbMessage(e, lang)) });
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{pick(TEXT.rules, lang)}</h2>
-      <p className="text-sm text-muted-foreground">{pick(TEXT.rulesDesc, lang)}</p>
-      {p.canWrite ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-sm">{pick(TEXT.matchText, lang)} <Input value={match} onChange={(e) => setMatch(e.target.value)} className="w-56" /></label>
-          <label className="text-sm">{pick(TEXT.ccCode, lang)} <Input value={cc} onChange={(e) => setCc(e.target.value)} className="w-36" /></label>
-          <Button variant="outline" disabled={match.trim().length < 3 || !cc.trim() || add.isPending} onClick={() => add.mutate()}>{pick(TEXT.addRule, lang)}</Button>
-          <Button disabled={p.running} onClick={p.onRun}>{pick(TEXT.runRules, lang)}</Button>
-        </div>
-      ) : null}
-      <TableSearch value={find} onChange={setFind} />
-      <ul className="space-y-1 text-sm">
-        {p.rules.filter((r) => matchesQuery(find, r.match_text, r.cost_center)).map((r) => editId === r.id ? (
-          <li key={r.id} className="flex flex-wrap items-center gap-2">
-            <Input aria-label={pick(TEXT.matchText, lang)} value={eMatch} onChange={(e) => setEMatch(e.target.value)} className="w-56" />
-            <Input aria-label={pick(TEXT.ccCode, lang)} value={eCc} onChange={(e) => setECc(e.target.value)} className="w-36" />
-            <Button size="sm" disabled={eMatch.trim().length < 3 || !eCc.trim() || upd.isPending} onClick={() => upd.mutate(r.id)}>{pick(TEXT.saveBtn, lang)}</Button>
-            <Button size="sm" variant="outline" onClick={() => setEditId(null)}>{pick(TEXT.cancel, lang)}</Button>
-          </li>
-        ) : (
-          <li key={r.id} className="flex items-center gap-3">
-            <span>«{r.match_text}» → <span className="tabular-nums">{r.cost_center}</span></span>
-            <StatusPill tone={r.active ? "positive" : "muted"}>{r.active ? pick(TEXT.on, lang) : pick(TEXT.off, lang)}</StatusPill>
-            {p.canWrite ? <Button size="sm" variant="outline" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>{r.active ? pick(TEXT.off, lang) : pick(TEXT.on, lang)}</Button> : null}
-            {p.canWrite ? <Button size="sm" variant="outline" onClick={() => { setEditId(r.id); setEMatch(r.match_text); setECc(r.cost_center); }}>{pick(TEXT.edit, lang)}</Button> : null}
-            {p.canWrite ? <Button size="sm" variant="outline" disabled={del.isPending} onClick={async () => { if (await confirmAction(pick(TEXT.delRuleAsk, lang))) del.mutate(r.id); }}>{pick(TEXT.del, lang)}</Button> : null}
-          </li>
+    <Card title={pick(TEXT.rules, lang)} extra={p.canWrite ? <Button type="primary" loading={p.running} onClick={p.onRun}>{pick(TEXT.runRules, lang)}</Button> : null}>
+      <Flex vertical gap={12}>
+        <Text type="secondary">{pick(TEXT.rulesDesc, lang)}</Text>
+        {p.canWrite ? (
+          <Flex wrap gap={8} align="end">
+            <label style={{ fontSize: 14 }}>{pick(TEXT.matchText, lang)}<br /><Input value={match} onChange={(e) => setMatch(e.target.value)} style={{ width: 230 }} /></label>
+            <label style={{ fontSize: 14 }}>{pick(TEXT.ccCode, lang)}<br /><Input value={cc} onChange={(e) => setCc(e.target.value)} style={{ width: 150 }} /></label>
+            <Button disabled={match.trim().length < 3 || !cc.trim()} loading={add.isPending} onClick={() => add.mutate()}>{pick(TEXT.addRule, lang)}</Button>
+          </Flex>
+        ) : null}
+        <Input allowClear prefix={<SearchOutlined />} value={find} onChange={(e) => setFind(e.target.value)} placeholder={pick(TEXT.filterRules, lang)} aria-label={pick(TEXT.filterRules, lang)} style={{ width: 260 }} />
+        {p.rules.filter((r) => matchesQuery(find, r.match_text, r.cost_center)).map((r) => (
+          <Flex key={r.id} wrap align="center" gap={12} style={{ padding: "8px 0", borderTop: `1px solid ${brand.page}` }}>
+            {editId === r.id ? (
+              <>
+                <Input aria-label={pick(TEXT.matchText, lang)} value={eMatch} onChange={(e) => setEMatch(e.target.value)} style={{ width: 230 }} />
+                <Input aria-label={pick(TEXT.ccCode, lang)} value={eCc} onChange={(e) => setECc(e.target.value)} style={{ width: 150 }} />
+                <Button size="small" type="primary" disabled={eMatch.trim().length < 3 || !eCc.trim()} loading={upd.isPending} onClick={() => upd.mutate(r.id)}>{pick(TEXT.saveBtn, lang)}</Button>
+                <Button size="small" onClick={() => setEditId(null)}>{pick(TEXT.cancel, lang)}</Button>
+              </>
+            ) : (
+              <>
+                <span style={{ flex: 1, minWidth: 200 }}>«{r.match_text}» → <Tag color="gold" className="num">{r.cost_center}</Tag></span>
+                {p.canWrite ? <Switch checked={r.active} loading={toggle.isPending} checkedChildren={pick(TEXT.on, lang)} unCheckedChildren={pick(TEXT.off, lang)} onChange={() => toggle.mutate(r)} aria-label={r.match_text} /> : <Tag color={r.active ? "success" : "default"}>{r.active ? pick(TEXT.on, lang) : pick(TEXT.off, lang)}</Tag>}
+                {p.canWrite ? <Button size="small" onClick={() => { setEditId(r.id); setEMatch(r.match_text); setECc(r.cost_center); }}>{pick(TEXT.edit, lang)}</Button> : null}
+                {p.canWrite ? <Button size="small" danger loading={del.isPending} onClick={async () => { if (await confirmAction(pick(TEXT.delRuleAsk, lang))) del.mutate(r.id); }}>{pick(TEXT.del, lang)}</Button> : null}
+              </>
+            )}
+          </Flex>
         ))}
-      </ul>
-    </section>
+      </Flex>
+    </Card>
   );
 }
 
 function LinksSection(p: { links: Link[]; contracts: Contract[]; canWrite: boolean }) {
+  const { toast } = useFinanceUi();
   const { lang } = useI18n();
   const qc = useQueryClient();
   const [cc, setCc] = useState("");
@@ -225,31 +230,27 @@ function LinksSection(p: { links: Link[]; contracts: Contract[]; canWrite: boole
   const unlink = useMutation({ mutationFn: (c: string) => linkCostCenter(c, null), onSuccess: () => void qc.invalidateQueries({ queryKey: ["ledger-links"] }), onError: (e) => toast.error(dbMessage(e, lang)) });
   const save = useMutation({ mutationFn: () => linkCostCenter(cc.trim(), contractId || null), onSuccess: () => { setCc(""); void qc.invalidateQueries({ queryKey: ["ledger-links"] }); }, onError: (e) => toast.error(dbMessage(e, lang)) });
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{pick(TEXT.links, lang)}</h2>
-      <p className="text-sm text-muted-foreground">{pick(TEXT.linksDesc, lang)}</p>
-      {p.canWrite ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-sm">{pick(TEXT.ccCode, lang)} <Input value={cc} onChange={(e) => setCc(e.target.value)} className="w-36" /></label>
-          <label className="text-sm">{pick(TEXT.contract, lang)}{" "}
-            <select value={contractId} onChange={(e) => setContractId(e.target.value)} className="h-9 w-64 rounded-md border border-input bg-background px-2 text-sm">
-              <option value="" />
-              {p.contracts.map((c) => <option key={c.id} value={c.id}>{c.contract_name}</option>)}
-            </select>
-          </label>
-          <Button variant="outline" disabled={!cc.trim() || save.isPending} onClick={() => save.mutate()}>{pick(TEXT.link, lang)}</Button>
-        </div>
-      ) : null}
-      <TableSearch value={find} onChange={setFind} />
-      <ul className="space-y-1 text-sm">
+    <Card title={pick(TEXT.links, lang)}>
+      <Flex vertical gap={12}>
+        <Text type="secondary">{pick(TEXT.linksDesc, lang)}</Text>
+        {p.canWrite ? (
+          <Flex wrap gap={8} align="end">
+            <label style={{ fontSize: 14 }}>{pick(TEXT.ccCode, lang)}<br /><Input value={cc} onChange={(e) => setCc(e.target.value)} style={{ width: 150 }} /></label>
+            <label style={{ fontSize: 14 }}>{pick(TEXT.contract, lang)}<br />
+              <Select allowClear showSearch optionFilterProp="label" value={contractId || undefined} onChange={(v) => setContractId(v ?? "")} style={{ width: 280 }} options={p.contracts.map((c) => ({ value: c.id, label: c.contract_name }))} />
+            </label>
+            <Button disabled={!cc.trim()} loading={save.isPending} onClick={() => save.mutate()}>{pick(TEXT.link, lang)}</Button>
+          </Flex>
+        ) : null}
+        <Input allowClear prefix={<SearchOutlined />} value={find} onChange={(e) => setFind(e.target.value)} placeholder={pick(TEXT.filterRules, lang)} aria-label={pick(TEXT.filterRules, lang)} style={{ width: 260 }} />
         {p.links.filter((l) => matchesQuery(find, l.cost_center, name(l.contract_id))).map((l) => (
-          <li key={l.cost_center} className="flex items-center gap-3">
-            <span><span className="tabular-nums">{l.cost_center}</span> → {name(l.contract_id)}</span>
-            {p.canWrite ? <Button size="sm" variant="outline" onClick={() => { setCc(l.cost_center); setContractId(l.contract_id); }}>{pick(TEXT.edit, lang)}</Button> : null}
-            {p.canWrite ? <Button size="sm" variant="outline" disabled={unlink.isPending} onClick={() => unlink.mutate(l.cost_center)}>{pick(TEXT.unlink, lang)}</Button> : null}
-          </li>
+          <Flex key={l.cost_center} wrap align="center" gap={12} style={{ padding: "8px 0", borderTop: `1px solid ${brand.page}` }}>
+            <span style={{ flex: 1, minWidth: 200 }}><Tag color="gold" className="num">{l.cost_center}</Tag> → {name(l.contract_id)}</span>
+            {p.canWrite ? <Button size="small" onClick={() => { setCc(l.cost_center); setContractId(l.contract_id); }}>{pick(TEXT.edit, lang)}</Button> : null}
+            {p.canWrite ? <Button size="small" danger loading={unlink.isPending} onClick={() => unlink.mutate(l.cost_center)}>{pick(TEXT.unlink, lang)}</Button> : null}
+          </Flex>
         ))}
-      </ul>
-    </section>
+      </Flex>
+    </Card>
   );
 }

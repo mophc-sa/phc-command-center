@@ -2,7 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
-import { StatusPill } from "@/components/phc/StatusPill";
+import { AntdScope } from "@/components/phc/finance/AntdScope";
+import { brand } from "@/components/phc/finance/theme";
+import { Alert, Badge, Button, Card, Col, Flex, Row, Skeleton, Space, Steps, Tag, Typography } from "antd";
+import { BankOutlined, ExclamationCircleFilled } from "@ant-design/icons";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import { financeAttention } from "@/lib/finance/attention";
 import { canReadLedger, canReopenLedger, ledgerRpc, ledgerTable } from "@/lib/finance/ledger-actions";
@@ -59,6 +62,7 @@ const TEXT = {
   c3d: { en: "Sold, cost and profit per contract.", ar: "المباع والتكلفة والربح لكل عقد." },
 } satisfies Record<string, Bi>;
 
+const { Text } = Typography;
 type Check = { check_name: string; n: number };
 
 function FinancePage() {
@@ -115,55 +119,63 @@ function FinancePage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
-      <section className="space-y-2" aria-live="polite">
-        <h2 className="text-sm font-medium">{pick(TEXT.attn, lang)}</h2>
-        {!attnLoaded ? <p className="text-xs text-muted-foreground">…</p> : attn.length === 0 && !attnFailed ? <p className="text-sm text-muted-foreground">{pick(TEXT.attnNone, lang)}</p> : (
-          <>
-            <ul className="space-y-1">
+    <AntdScope>
+      <Flex vertical gap={16}>
+        <PageHeader title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
+        <Card
+          aria-live="polite"
+          title={<Space><ExclamationCircleFilled style={{ color: brand.warn }} />{pick(TEXT.attn, lang)}</Space>}
+        >
+          {!attnLoaded ? <Skeleton active paragraph={{ rows: 2 }} title={false} /> : attn.length === 0 && !attnFailed ? <Text type="secondary">{pick(TEXT.attnNone, lang)}</Text> : (
+            <>
               {urgent.map((a) => (
-                <li key={a.key}><Link to={a.to} className="flex items-center gap-2 rounded-lg border border-border/60 p-3 text-sm hover:bg-muted/40"><StatusPill tone="attention">!</StatusPill>{attnText(a)}</Link></li>
+                <Flex key={a.key} justify="space-between" align="center" gap={12} style={{ padding: "10px 0", borderBottom: `1px solid ${brand.page}` }}>
+                  <Space><Badge status="error" /><Text className="num">{attnText(a)}</Text></Space>
+                  <Link to={a.to}><Button size="small" type="primary">{pick(TEXT.open, lang)}</Button></Link>
+                </Flex>
               ))}
-            </ul>
-            {routine.length ? (
-              <div className="rounded-lg border border-border/40 p-3 text-xs text-muted-foreground">
-                <span className="font-medium">{pick(TEXT.routineH, lang)}: </span>
-                {routine.map((a, i) => <span key={a.key}>{i ? " · " : ""}<Link to={a.to} className="underline-offset-2 hover:underline">{attnText(a)}</Link></span>)}
-              </div>
-            ) : null}
-            {attnFailed ? <p className="text-xs text-muted-foreground">{pick(TEXT.attnFail, lang)}</p> : null}
-          </>
-        )}
-      </section>
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium">{pick(TEXT.monthly, lang)}</h2>
-        <ol className="space-y-2">
-          {steps.map((s, i) => (
-            <li key={s.title.en}>
-              <Link to={s.to} className="flex items-center gap-3 rounded-lg border border-border/60 p-3 hover:bg-muted/40">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-sm tabular-nums">{i + 1}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-medium">{pick(s.title, lang)}</span>
-                  <span className="block text-xs text-muted-foreground">{loaded ? s.note : "…"}</span>
-                </span>
-                {loaded && s.done !== null ? <StatusPill tone={s.done ? "positive" : "attention"}>{pick(s.done ? TEXT.ok : TEXT.todo, lang)}</StatusPill> : null}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <section className="space-y-2">
-        <h2 className="text-sm font-medium">{pick(TEXT.other, lang)}</h2>
-        <div className="grid gap-2 sm:grid-cols-3">
-          {links.map((l) => (
-            <Link key={l.to} to={l.to} className="rounded-lg border border-border/60 p-3 hover:bg-muted/40">
-              <span className="block text-sm font-medium">{pick(l.title, lang)}</span>
-              <span className="block text-xs text-muted-foreground">{pick(l.note, lang)}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
-    </div>
+              {routine.length ? (
+                <Flex gap={8} wrap align="center" style={{ marginTop: urgent.length ? 12 : 0, paddingTop: urgent.length ? 12 : 0, borderTop: urgent.length ? `1px dashed ${brand.inkMuted}33` : undefined }}>
+                  <Text type="secondary" strong>{pick(TEXT.routineH, lang)}:</Text>
+                  {routine.map((a) => <Link key={a.key} to={a.to}><Tag variant="filled" className="num" style={{ cursor: "pointer" }}>{attnText(a)}</Tag></Link>)}
+                </Flex>
+              ) : null}
+              {attnFailed ? <Alert type="warning" showIcon message={pick(TEXT.attnFail, lang)} style={{ marginTop: 12 }} /> : null}
+            </>
+          )}
+        </Card>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} lg={14}>
+            <Card title={pick(TEXT.monthly, lang)} style={{ height: "100%" }}>
+              <Steps
+                orientation="vertical"
+                size="small"
+                current={steps.findIndex((s) => s.done !== true)}
+                items={steps.map((s) => ({
+                  title: <Link to={s.to}>{pick(s.title, lang)}</Link>,
+                  content: loaded ? s.note : "…",
+                  status: !loaded || s.done === null ? ("wait" as const) : s.done ? ("finish" as const) : ("process" as const),
+                }))}
+              />
+            </Card>
+          </Col>
+          <Col xs={24} lg={10}>
+            <Flex vertical gap={12} style={{ height: "100%" }}>
+              <Text strong>{pick(TEXT.other, lang)}</Text>
+              {links.map((l) => (
+                <Link key={l.to} to={l.to} style={{ flex: 1, display: "flex" }}>
+                  <Card hoverable style={{ width: "100%" }} styles={{ body: { height: "100%", display: "flex", alignItems: "center" } }}>
+                    <Flex justify="space-between" align="center" gap={12} style={{ width: "100%" }}>
+                      <span><Text strong style={{ display: "block" }}>{pick(l.title, lang)}</Text><Text type="secondary" style={{ fontSize: 12 }}>{pick(l.note, lang)}</Text></span>
+                      <BankOutlined style={{ color: brand.gold }} />
+                    </Flex>
+                  </Card>
+                </Link>
+              ))}
+            </Flex>
+          </Col>
+        </Row>
+      </Flex>
+    </AntdScope>
   );
 }

@@ -1,23 +1,22 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { confirmAction } from "@/components/phc/ConfirmHost";
+import { Alert, Button, Card, Checkbox, Flex, Input, Select, Space, Table as AntTable, Tag, Typography } from "antd";
+import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import { AntdScope } from "@/components/phc/finance/AntdScope";
+import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
+import { brand } from "@/components/phc/finance/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { SkeletonTable } from "@/components/phc/Skeleton";
-import { StatusPill } from "@/components/phc/StatusPill";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import {
   accountsFromLines, addAccounts, applySuggestedMap, canReadLedger, clearMgmtMap, deleteAccount, canReopenLedger, canWriteLedger, describeReason, ledgerTable, lockMonth,
   loadTrialBalance, MGMT_CLASSES, MGMT_CLASS_LABEL, readJournalFile, readTrialBalanceFile, reopenMonth, setMgmtMap, submitLedgerSync, suggestPeriod,
   type MgmtClass, type SyncResult,
 } from "@/lib/finance/ledger-actions";
-import { TableSearch, matchesQuery } from "@/components/phc/TableSearch";
+import { matchesQuery } from "@/components/phc/TableSearch";
 import type { JournalParse } from "@/lib/finance/ledger-parse";
 import type { TbParse } from "@/lib/finance/ledger-tb-parse";
 import { formatNumber, useI18n } from "@/lib/i18n";
@@ -90,16 +89,25 @@ const TEXT = {
   suggest: { en: "Suggest the management map from the tree", ar: "اقترح الربط الإداري من الشجرة" },
   suggestHint: { en: "Fills accounts that have no class yet (assets, liabilities, equity, revenue, direct cost, overhead; receivables and payables from their parents). Your existing choices are kept; review and edit below.", ar: "يملأ الحسابات التي بلا تصنيف (أصول، التزامات، حقوق ملكية، إيراد، تكلفة مباشرة، عمومي؛ والذمم من آبائها). اختياراتك الموجودة تبقى، وراجع وعدّل أدناه." },
   suggested: { en: "accounts mapped", ar: "حساباً رُبط" },
+  filter: { en: "Filter this table", ar: "ابحث في الجدول" },
   closed: { en: "Closed", ar: "مقفل" },
   open: { en: "Reopened", ar: "أُعيد فتحه" },
 } satisfies Record<string, Bi>;
 
+const { Text } = Typography;
 type Run = { id: string; file_name: string; period_from: string; period_to: string; status: "accepted" | "rejected" | "superseded"; line_count: number; period_debit: number; period_credit: number; tb_checked: boolean; diff_new: number; diff_removed: number; diff_changed: number; created_at: string };
 type Account = { code: string; name: string; parent_code?: string | null };
 type MapRow = { account_code: string; mgmt_class: MgmtClass; line_item: string | null };
 type Lock = { month: string; locked: boolean; reopen_reason: string | null };
 
 function LedgerSyncPage() {
+  return <AntdScope><SyncInner /></AntdScope>;
+}
+
+const filterBox = (v: string, set: (x: string) => void, ph: string) => <Input allowClear prefix={<SearchOutlined />} value={v} onChange={(e) => set(e.target.value)} placeholder={ph} aria-label={ph} style={{ width: 260 }} />;
+
+function SyncInner() {
+  const { toast } = useFinanceUi();
   const { lang } = useI18n();
   const { roles } = useAuth();
   const qc = useQueryClient();
@@ -190,107 +198,104 @@ function LedgerSyncPage() {
   const mapRows = (accounts.data ?? []).filter((a) => !parents.has(a.code) && (showMapped || !mapped.has(a.code))).slice(0, 200);
   const statusLabel = (s: Run["status"]) => pick(TEXT[s], lang);
 
+  const runRows = (runs.data ?? []).filter((r) => matchesQuery(runQ, r.file_name, statusLabel(r.status), r.period_from, r.period_to));
+  const RUN_TAG = { accepted: "success", rejected: "warning", superseded: "default" } as const;
+  const dateField = (label: string, v: string, set: (x: string) => void) => <label style={{ fontSize: 14 }}>{label}<br /><Input type="date" value={v} onChange={(e) => set(e.target.value)} style={{ width: 160 }} /></label>;
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8">
+    <Flex vertical gap={16} style={{ maxWidth: 1280, margin: "0 auto" }}>
       <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
 
-      <section className="space-y-3">
-        {!canWrite ? <p className="text-sm text-muted-foreground">{pick(TEXT.readOnly, lang)}</p> : (
-          <>
-            <label className="block text-sm font-medium" htmlFor="ledger-file">{pick(TEXT.pick, lang)}</label>
-            <Input id="ledger-file" ref={fileRef} type="file" accept=".xlsx,.xls" className="max-w-md" onChange={(e) => void choose(e.target.files?.[0])} />
+      <Card title={pick(TEXT.pick, lang)}>
+        {!canWrite ? <Text type="secondary">{pick(TEXT.readOnly, lang)}</Text> : (
+          <Flex vertical gap={12}>
+            <Input id="ledger-file" ref={fileRef as never} type="file" accept=".xlsx,.xls" style={{ maxWidth: 420 }} aria-label={pick(TEXT.pick, lang)} onChange={(e) => void choose(e.target.files?.[0])} />
             {parsed ? (
-              <div className="space-y-3 rounded-lg border border-border/70 p-4">
-                <p className="text-sm tabular-nums">
-                  {formatNumber(parsed.lines.length, lang)} {pick(TEXT.summary, lang)} ({formatNumber(parsed.lines.filter((l) => l.is_opening).length, lang)} {pick(TEXT.opening, lang)}) ·{" "}
-                  {pick(TEXT.periodDebit, lang)}: {money(parsed.period.debit)} / {money(parsed.period.credit)}
-                </p>
-                {parsed.errors.length ? (
-                  <ul className="list-disc ps-5 text-sm text-destructive" role="alert">{parsed.errors.map((e) => <li key={e}>{e}</li>)}</ul>
-                ) : (
-                  <div className="flex flex-wrap items-end gap-3">
-                    <div className="text-sm font-medium">{pick(TEXT.period, lang)}</div>
-                    <label className="text-sm">{pick(TEXT.from, lang)} <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="w-40" /></label>
-                    <label className="text-sm">{pick(TEXT.to, lang)} <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="w-40" /></label>
-                    <Button disabled={!from || !to || send.isPending} onClick={() => send.mutate()}>{send.isPending ? pick(TEXT.sending, lang) : pick(TEXT.send, lang)}</Button>
-                  </div>
-                )}
-                {result && !result.accepted ? (
-                  <div role="alert" className="space-y-2 text-sm">
-                    <StatusPill tone="attention">{pick(TEXT.rejected, lang)}</StatusPill>
-                    <ul className="list-disc ps-5">{result.reasons?.map((r, i) => <li key={i}>{pick(describeReason(r), lang)}</li>)}</ul>
-                    {unknownCodes.length ? <Button variant="outline" size="sm" disabled={addUnknown.isPending} onClick={() => addUnknown.mutate()}>{pick(TEXT.addAccounts, lang)}</Button> : null}
-                  </div>
-                ) : null}
-                {result?.accepted ? (
-                  <p className="text-sm"><StatusPill tone="positive">{pick(TEXT.accepted, lang)}</StatusPill>{" "}
-                    {result.diff ? `${result.diff.new} / ${result.diff.removed} / ${result.diff.changed}` : null}</p>
-                ) : null}
-              </div>
+              <Card size="small" style={{ background: brand.surface }}>
+                <Flex vertical gap={12}>
+                  <span className="num">
+                    {formatNumber(parsed.lines.length, lang)} {pick(TEXT.summary, lang)} ({formatNumber(parsed.lines.filter((l) => l.is_opening).length, lang)} {pick(TEXT.opening, lang)}) · {pick(TEXT.periodDebit, lang)}: {money(parsed.period.debit)} / {money(parsed.period.credit)}
+                  </span>
+                  {parsed.errors.length ? (
+                    <Alert type="error" showIcon message={<ul style={{ margin: 0, paddingInlineStart: 18 }}>{parsed.errors.map((e) => <li key={e}>{e}</li>)}</ul>} />
+                  ) : (
+                    <Flex wrap gap={12} align="end">
+                      <Text strong>{pick(TEXT.period, lang)}</Text>
+                      {dateField(pick(TEXT.from, lang), from, setFrom)}
+                      {dateField(pick(TEXT.to, lang), to, setTo)}
+                      <Button type="primary" disabled={!from || !to} loading={send.isPending} onClick={() => send.mutate()}>{send.isPending ? pick(TEXT.sending, lang) : pick(TEXT.send, lang)}</Button>
+                    </Flex>
+                  )}
+                  {result && !result.accepted ? (
+                    <Alert type="warning" showIcon message={pick(TEXT.rejected, lang)}
+                      description={<ul style={{ margin: 0, paddingInlineStart: 18 }}>{result.reasons?.map((r, i) => <li key={i}>{pick(describeReason(r), lang)}</li>)}</ul>}
+                      action={unknownCodes.length ? <Button size="small" icon={<PlusOutlined />} loading={addUnknown.isPending} onClick={() => addUnknown.mutate()}>{pick(TEXT.addAccounts, lang)}</Button> : undefined} />
+                  ) : null}
+                  {result?.accepted ? <Alert type="success" showIcon message={`${pick(TEXT.accepted, lang)}${result.diff ? ` · ${result.diff.new} / ${result.diff.removed} / ${result.diff.changed}` : ""}`} /> : null}
+                </Flex>
+              </Card>
             ) : null}
-          </>
+          </Flex>
         )}
-      </section>
+      </Card>
 
       {canWrite ? (
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold">{pick(TEXT.tbTitle, lang)}</h2>
-          <p className="text-sm text-muted-foreground">{pick(TEXT.tbDesc, lang)}</p>
-          <label className="block text-sm font-medium" htmlFor="ledger-tb-file">{pick(TEXT.tbPick, lang)}</label>
-          <Input id="ledger-tb-file" type="file" accept=".xlsx,.xls" className="max-w-md" onChange={(e) => void chooseTb(e.target.files?.[0])} />
-          {tb ? (
-            <div className="space-y-3 rounded-lg border border-border/70 p-4">
-              <p className="text-sm tabular-nums">
-                {formatNumber(tb.accounts.length, lang)} {pick(TEXT.tbSummary, lang)} ({formatNumber(tb.balances.length, lang)} {pick(TEXT.tbLeaves, lang)}) ·{" "}
-                {pick(TEXT.debit, lang)} / {pick(TEXT.credit, lang)}: {money(tb.balances.reduce((a, b) => a + b.debit, 0))} / {money(tb.balances.reduce((a, b) => a + b.credit, 0))}
-              </p>
-              {tb.errors.length ? (
-                <ul className="list-disc ps-5 text-sm text-destructive" role="alert">{tb.errors.map((e) => <li key={e}>{e}</li>)}</ul>
-              ) : (
-                <div className="flex flex-wrap items-end gap-3">
-                  <label className="text-sm">{pick(TEXT.asOf, lang)} <Input type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} className="w-40" /></label>
-                  <Button disabled={!asOf || loadTb.isPending} onClick={() => loadTb.mutate()}>{pick(TEXT.tbLoad, lang)}</Button>
-                  <Button variant="outline" title={pick(TEXT.suggestHint, lang)} disabled={suggest.isPending} onClick={() => suggest.mutate()}>{pick(TEXT.suggest, lang)}</Button>
-                </div>
-              )}
-              {!tb.errors.length ? <p className="text-xs text-muted-foreground">{pick(TEXT.suggestHint, lang)}</p> : null}
-            </div>
-          ) : null}
-        </section>
+        <Card title={pick(TEXT.tbTitle, lang)}>
+          <Flex vertical gap={12}>
+            <Text type="secondary">{pick(TEXT.tbDesc, lang)}</Text>
+            <Input id="ledger-tb-file" type="file" accept=".xlsx,.xls" style={{ maxWidth: 420 }} aria-label={pick(TEXT.tbPick, lang)} onChange={(e) => void chooseTb(e.target.files?.[0])} />
+            {tb ? (
+              <Card size="small" style={{ background: brand.surface }}>
+                <Flex vertical gap={12}>
+                  <span className="num">
+                    {formatNumber(tb.accounts.length, lang)} {pick(TEXT.tbSummary, lang)} ({formatNumber(tb.balances.length, lang)} {pick(TEXT.tbLeaves, lang)}) · {pick(TEXT.debit, lang)} / {pick(TEXT.credit, lang)}: {money(tb.balances.reduce((x, y) => x + y.debit, 0))} / {money(tb.balances.reduce((x, y) => x + y.credit, 0))}
+                  </span>
+                  {tb.errors.length ? (
+                    <Alert type="error" showIcon message={<ul style={{ margin: 0, paddingInlineStart: 18 }}>{tb.errors.map((e) => <li key={e}>{e}</li>)}</ul>} />
+                  ) : (
+                    <>
+                      <Flex wrap gap={12} align="end">
+                        {dateField(pick(TEXT.asOf, lang), asOf, setAsOf)}
+                        <Button type="primary" disabled={!asOf} loading={loadTb.isPending} onClick={() => loadTb.mutate()}>{pick(TEXT.tbLoad, lang)}</Button>
+                        <Button loading={suggest.isPending} onClick={() => suggest.mutate()}>{pick(TEXT.suggest, lang)}</Button>
+                      </Flex>
+                      <Text type="secondary" style={{ fontSize: 12 }}>{pick(TEXT.suggestHint, lang)}</Text>
+                    </>
+                  )}
+                </Flex>
+              </Card>
+            ) : null}
+          </Flex>
+        </Card>
       ) : null}
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{pick(TEXT.runs, lang)}</h2>
-        {(runs.data ?? []).length > 0 ? <TableSearch value={runQ} onChange={setRunQ} /> : null}
-        {(runs.data ?? []).length === 0 ? <EmptyState title={pick(TEXT.noRuns, lang)} /> : (
-          <Table>
-            <TableHeader><TableRow>
-              <TableHead>{pick(TEXT.file, lang)}</TableHead><TableHead>{pick(TEXT.period, lang)}</TableHead><TableHead>{pick(TEXT.status, lang)}</TableHead>
-              <TableHead className="text-end">{pick(TEXT.lines, lang)}</TableHead><TableHead>{pick(TEXT.tb, lang)}</TableHead><TableHead>{pick(TEXT.diff, lang)}</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>
-              {runs.data!.filter((r) => matchesQuery(runQ, r.file_name, statusLabel(r.status), r.period_from, r.period_to)).map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>{r.file_name}<div className="text-xs text-muted-foreground">{r.created_at.slice(0, 16).replace("T", " ")}</div></TableCell>
-                  <TableCell className="tabular-nums">{r.period_from} → {r.period_to}</TableCell>
-                  <TableCell><StatusPill tone={r.status === "accepted" ? "positive" : r.status === "rejected" ? "attention" : "neutral"}>{statusLabel(r.status)}</StatusPill></TableCell>
-                  <TableCell className="text-end tabular-nums">{formatNumber(r.line_count, lang)}</TableCell>
-                  <TableCell>{r.status === "rejected" ? "—" : r.tb_checked ? pick(TEXT.checked, lang) : pick(TEXT.notChecked, lang)}</TableCell>
-                  <TableCell className="tabular-nums">{r.diff_new} / {r.diff_removed} / {r.diff_changed}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+      <Card title={pick(TEXT.runs, lang)} styles={{ body: { padding: 0 } }}>
+        {(runs.data ?? []).length === 0 ? <div style={{ padding: 16 }}><EmptyState title={pick(TEXT.noRuns, lang)} /></div> : (
+          <>
+            <div style={{ padding: 16 }}>{filterBox(runQ, setRunQ, pick(TEXT.filter, lang))}</div>
+            <AntTable
+              size="middle" pagination={false} rowKey="id" dataSource={runRows} scroll={{ x: 760 }}
+              columns={[
+                { title: pick(TEXT.file, lang), key: "f", render: (_: unknown, r: Run) => <span>{r.file_name}<br /><Text type="secondary" style={{ fontSize: 12 }}>{r.created_at.slice(0, 16).replace("T", " ")}</Text></span> },
+                { title: pick(TEXT.period, lang), key: "p", width: 220, render: (_: unknown, r: Run) => <span className="num">{r.period_from} → {r.period_to}</span> },
+                { title: pick(TEXT.status, lang), key: "s", width: 120, render: (_: unknown, r: Run) => <Tag color={RUN_TAG[r.status]}>{statusLabel(r.status)}</Tag> },
+                { title: pick(TEXT.lines, lang), dataIndex: "line_count", align: "end" as const, width: 90, render: (v: number) => <span className="num">{formatNumber(v, lang)}</span> },
+                { title: pick(TEXT.tb, lang), key: "t", width: 120, render: (_: unknown, r: Run) => (r.status === "rejected" ? "—" : r.tb_checked ? pick(TEXT.checked, lang) : pick(TEXT.notChecked, lang)) },
+                { title: pick(TEXT.diff, lang), key: "d", width: 150, render: (_: unknown, r: Run) => <span className="num">{r.diff_new} / {r.diff_removed} / {r.diff_changed}</span> },
+              ]}
+            />
+          </>
         )}
-      </section>
+      </Card>
 
       <MapSection rows={mapRows} mapped={mapped} canWrite={canWrite} showMapped={showMapped} setShowMapped={setShowMapped} empty={(accounts.data ?? []).length === 0} />
       <LockSection locks={locks.data ?? []} canLock={canWrite} canReopen={canReopenLedger(roles)} />
-    </div>
+    </Flex>
   );
 }
 
 function MapSection(p: { rows: Account[]; mapped: Map<string, MapRow>; canWrite: boolean; showMapped: boolean; setShowMapped: (v: boolean) => void; empty: boolean }) {
+  const { toast, confirmAction } = useFinanceUi();
   const { lang } = useI18n();
   const qc = useQueryClient();
   const [draft, setDraft] = useState<Record<string, { cls: MgmtClass | ""; item: string }>>({});
@@ -306,52 +311,54 @@ function MapSection(p: { rows: Account[]; mapped: Map<string, MapRow>; canWrite:
   const clearCls = useMutation({ mutationFn: (code: string) => clearMgmtMap(code), onSuccess: (_d, code) => { setDraft((d) => { const { [code]: _x, ...rest } = d; return rest; }); changed(); }, onError: (e) => toast.error(dbMessage(e, lang)) });
   const delAcc = useMutation({ mutationFn: (code: string) => deleteAccount(code), onSuccess: changed, onError: (e) => toast.error(dbMessage(e, lang)) });
   const addAcc = useMutation({ mutationFn: () => addAccounts([{ code: newCode.trim(), name: newName.trim() }]), onSuccess: () => { setNewCode(""); setNewName(""); changed(); }, onError: (e) => toast.error(dbMessage(e, lang)) });
+  const rows = p.rows.filter((a) => matchesQuery(find, a.code, a.name));
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{pick(TEXT.map, lang)}</h2>
-      <p className="text-sm text-muted-foreground">{pick(TEXT.mapDesc, lang)}</p>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.showMapped} onChange={(e) => p.setShowMapped(e.target.checked)} />{pick(TEXT.mapAll, lang)}</label>
-      <TableSearch value={find} onChange={setFind} />
-      {p.canWrite ? (
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-sm">{pick(TEXT.accCode, lang)} <Input value={newCode} onChange={(e) => setNewCode(e.target.value)} className="w-32" /></label>
-          <label className="text-sm">{pick(TEXT.accName, lang)} <Input value={newName} onChange={(e) => setNewName(e.target.value)} className="w-60" /></label>
-          <Button variant="outline" disabled={!newCode.trim() || !newName.trim() || addAcc.isPending} onClick={() => addAcc.mutate()}>{pick(TEXT.addAcc, lang)}</Button>
-        </div>
-      ) : null}
-      {p.empty ? <EmptyState title={pick(TEXT.noAccounts, lang)} /> : (
-        <Table>
-          <TableHeader><TableRow><TableHead>{pick(TEXT.account, lang)}</TableHead><TableHead>{pick(TEXT.cls, lang)}</TableHead><TableHead>{pick(TEXT.lineItem, lang)}</TableHead><TableHead /></TableRow></TableHeader>
-          <TableBody>
-            {p.rows.filter((a) => matchesQuery(find, a.code, a.name)).map((a) => {
-              const cur = p.mapped.get(a.code);
-              const d = draft[a.code] ?? { cls: cur?.mgmt_class ?? "", item: cur?.line_item ?? "" };
+    <Card title={pick(TEXT.map, lang)} styles={{ body: { padding: 0 } }}>
+      <Flex vertical gap={12} style={{ padding: 16 }}>
+        <Text type="secondary">{pick(TEXT.mapDesc, lang)}</Text>
+        <Checkbox checked={p.showMapped} onChange={(e) => p.setShowMapped(e.target.checked)}>{pick(TEXT.mapAll, lang)}</Checkbox>
+        {filterBox(find, setFind, pick(TEXT.filter, lang))}
+        {p.canWrite ? (
+          <Flex wrap gap={8} align="end">
+            <label style={{ fontSize: 14 }}>{pick(TEXT.accCode, lang)}<br /><Input value={newCode} onChange={(e) => setNewCode(e.target.value)} style={{ width: 130 }} /></label>
+            <label style={{ fontSize: 14 }}>{pick(TEXT.accName, lang)}<br /><Input value={newName} onChange={(e) => setNewName(e.target.value)} style={{ width: 240 }} /></label>
+            <Button icon={<PlusOutlined />} disabled={!newCode.trim() || !newName.trim()} loading={addAcc.isPending} onClick={() => addAcc.mutate()}>{pick(TEXT.addAcc, lang)}</Button>
+          </Flex>
+        ) : null}
+      </Flex>
+      {p.empty ? <div style={{ padding: "0 16px 16px" }}><EmptyState title={pick(TEXT.noAccounts, lang)} /></div> : (
+        <AntTable
+          size="middle" pagination={false} rowKey="code" dataSource={rows} scroll={{ x: 820 }}
+          columns={[
+            { title: pick(TEXT.account, lang), key: "a", render: (_: unknown, a: Account) => <span><span className="num">{a.code}</span> {a.name}</span> },
+            { title: pick(TEXT.cls, lang), key: "c", width: 190, render: (_: unknown, a: Account) => {
+              const cur = p.mapped.get(a.code); const d = draft[a.code] ?? { cls: cur?.mgmt_class ?? "", item: cur?.line_item ?? "" };
+              return <Select aria-label={pick(TEXT.cls, lang)} disabled={!p.canWrite} allowClear value={d.cls || undefined} style={{ width: 170 }} onChange={(v) => setDraft({ ...draft, [a.code]: { ...d, cls: (v ?? "") as MgmtClass | "" } })} options={MGMT_CLASSES.map((c) => ({ value: c, label: pick(MGMT_CLASS_LABEL[c], lang) }))} />;
+            } },
+            { title: pick(TEXT.lineItem, lang), key: "i", width: 200, render: (_: unknown, a: Account) => {
+              const cur = p.mapped.get(a.code); const d = draft[a.code] ?? { cls: cur?.mgmt_class ?? "", item: cur?.line_item ?? "" };
+              return <Input aria-label={pick(TEXT.lineItem, lang)} disabled={!p.canWrite} value={d.item} onChange={(e) => setDraft({ ...draft, [a.code]: { ...d, item: e.target.value } })} />;
+            } },
+            { title: "", key: "x", width: 300, render: (_: unknown, a: Account) => {
+              if (!p.canWrite) return null;
+              const cur = p.mapped.get(a.code); const d = draft[a.code] ?? { cls: cur?.mgmt_class ?? "", item: cur?.line_item ?? "" };
               return (
-                <TableRow key={a.code}>
-                  <TableCell><span className="tabular-nums">{a.code}</span> {a.name}</TableCell>
-                  <TableCell>
-                    <select aria-label={pick(TEXT.cls, lang)} disabled={!p.canWrite} value={d.cls} className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-                      onChange={(e) => setDraft({ ...draft, [a.code]: { ...d, cls: e.target.value as MgmtClass | "" } })}>
-                      <option value="" />
-                      {MGMT_CLASSES.map((c) => <option key={c} value={c}>{pick(MGMT_CLASS_LABEL[c], lang)}</option>)}
-                    </select>
-                  </TableCell>
-                  <TableCell><Input aria-label={pick(TEXT.lineItem, lang)} disabled={!p.canWrite} value={d.item} className="h-9 w-44" onChange={(e) => setDraft({ ...draft, [a.code]: { ...d, item: e.target.value } })} /></TableCell>
-                  <TableCell>{p.canWrite ? <Button size="sm" variant="outline" disabled={!d.cls || save.isPending} onClick={() => save.mutate({ code: a.code, cls: d.cls as MgmtClass, item: d.item })}>{pick(TEXT.save, lang)}</Button> : null}
-                    {p.canWrite && cur ? <Button size="sm" variant="ghost" disabled={clearCls.isPending} onClick={() => clearCls.mutate(a.code)}>{pick(TEXT.clearCls, lang)}</Button> : null}
-                    {p.canWrite ? <Button size="sm" variant="ghost" disabled={delAcc.isPending} onClick={async () => { if (await confirmAction(pick(TEXT.delAccAsk, lang))) delAcc.mutate(a.code); }}>{pick(TEXT.delAcc, lang)}</Button> : null}
-                  </TableCell>
-                </TableRow>
+                <Space size={4} wrap>
+                  <Button size="small" type="primary" disabled={!d.cls} loading={save.isPending} onClick={() => save.mutate({ code: a.code, cls: d.cls as MgmtClass, item: d.item })}>{pick(TEXT.save, lang)}</Button>
+                  {cur ? <Button size="small" type="text" loading={clearCls.isPending} onClick={() => clearCls.mutate(a.code)}>{pick(TEXT.clearCls, lang)}</Button> : null}
+                  <Button size="small" type="text" danger loading={delAcc.isPending} onClick={async () => { if (await confirmAction(pick(TEXT.delAccAsk, lang))) delAcc.mutate(a.code); }}>{pick(TEXT.delAcc, lang)}</Button>
+                </Space>
               );
-            })}
-          </TableBody>
-        </Table>
+            } },
+          ]}
+        />
       )}
-    </section>
+    </Card>
   );
 }
 
 function LockSection(p: { locks: Lock[]; canLock: boolean; canReopen: boolean }) {
+  const { toast } = useFinanceUi();
   const { lang } = useI18n();
   const qc = useQueryClient();
   const [month, setMonth] = useState("");
@@ -360,26 +367,25 @@ function LockSection(p: { locks: Lock[]; canLock: boolean; canReopen: boolean })
   const lock = useMutation({ mutationFn: () => lockMonth(`${month}-01`), onSuccess: done, onError: (e) => toast.error(dbMessage(e, lang)) });
   const reopen = useMutation({ mutationFn: (m: string) => reopenMonth(m, reason), onSuccess: () => { setReason(""); done(); }, onError: (e) => toast.error(dbMessage(e, lang)) });
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{pick(TEXT.locks, lang)}</h2>
-      <p className="text-sm text-muted-foreground">{pick(TEXT.lockHint, lang)}</p>
-      {p.canLock ? (
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="text-sm">{pick(TEXT.month, lang)} <Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="w-44" /></label>
-          <Button variant="outline" disabled={!month || lock.isPending} onClick={() => lock.mutate()}>{pick(TEXT.lock, lang)}</Button>
-        </div>
-      ) : null}
-      {p.canReopen ? <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={pick(TEXT.reason, lang)} aria-label={pick(TEXT.reason, lang)} className="max-w-md" /> : null}
-      <ul className="space-y-1 text-sm">
+    <Card title={pick(TEXT.locks, lang)}>
+      <Flex vertical gap={12}>
+        <Text type="secondary">{pick(TEXT.lockHint, lang)}</Text>
+        {p.canLock ? (
+          <Flex wrap gap={12} align="end">
+            <label style={{ fontSize: 14 }}>{pick(TEXT.month, lang)}<br /><Input type="month" value={month} onChange={(e) => setMonth(e.target.value)} style={{ width: 180 }} /></label>
+            <Button disabled={!month} loading={lock.isPending} onClick={() => lock.mutate()}>{pick(TEXT.lock, lang)}</Button>
+          </Flex>
+        ) : null}
+        {p.canReopen ? <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder={pick(TEXT.reason, lang)} aria-label={pick(TEXT.reason, lang)} style={{ maxWidth: 420 }} /> : null}
         {p.locks.map((l) => (
-          <li key={l.month} className="flex items-center gap-3">
-            <span className="tabular-nums">{l.month.slice(0, 7)}</span>
-            <StatusPill tone={l.locked ? "positive" : "attention"}>{l.locked ? pick(TEXT.closed, lang) : pick(TEXT.open, lang)}</StatusPill>
-            {l.locked && p.canReopen ? <Button size="sm" variant="outline" disabled={reason.trim().length < 5 || reopen.isPending} onClick={() => reopen.mutate(l.month)}>{pick(TEXT.reopen, lang)}</Button> : null}
-            {!l.locked && l.reopen_reason ? <span className="text-muted-foreground">{l.reopen_reason}</span> : null}
-          </li>
+          <Flex key={l.month} wrap align="center" gap={12} style={{ padding: "8px 0", borderTop: `1px solid ${brand.page}` }}>
+            <span className="num" style={{ minWidth: 80 }}>{l.month.slice(0, 7)}</span>
+            <Tag color={l.locked ? "success" : "warning"}>{l.locked ? pick(TEXT.closed, lang) : pick(TEXT.open, lang)}</Tag>
+            {l.locked && p.canReopen ? <Button size="small" disabled={reason.trim().length < 5} loading={reopen.isPending} onClick={() => reopen.mutate(l.month)}>{pick(TEXT.reopen, lang)}</Button> : null}
+            {!l.locked && l.reopen_reason ? <Text type="secondary">{l.reopen_reason}</Text> : null}
+          </Flex>
         ))}
-      </ul>
-    </section>
+      </Flex>
+    </Card>
   );
 }
