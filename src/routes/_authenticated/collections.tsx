@@ -2,14 +2,16 @@ import { useState } from "react";
 import { riyadhDay } from "@/lib/riyadh-day";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, Col, Flex, Input, Row, Segmented, Table as AntTable, Tag, Typography } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
+import { AntdScope } from "@/components/phc/finance/AntdScope";
+import { Donut, Funnel } from "@/components/phc/finance/charts";
+import { brand } from "@/components/phc/finance/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { SkeletonTable } from "@/components/phc/Skeleton";
-import { StatusPill } from "@/components/phc/StatusPill";
-import { TableSearch, matchesQuery } from "@/components/phc/TableSearch";
+import { matchesQuery } from "@/components/phc/TableSearch";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import { useI18n, formatNumber } from "@/lib/i18n";
@@ -54,9 +56,19 @@ const TEXT = {
   fLate: { en: "Late", ar: "متأخرة" },
   fAwaiting: { en: "Awaiting certification", ar: "بانتظار الاعتماد" },
   fCertified: { en: "Certified", ar: "معتمدة" },
+  search: { en: "Search deals or invoices", ar: "ابحث في الصفقات أو الفواتير" },
+  outstandingShort: { en: "Outstanding", ar: "المتبقي" },
+  funnel: { en: "Payment funnel", ar: "مسار الدفع" },
+  ageing: { en: "Outstanding by age", ar: "المتبقي حسب العمر" },
+  ageTotal: { en: "Outstanding", ar: "المتبقي" },
+  ageNotDue: { en: "Not due", ar: "لم يحن" },
+  age30: { en: "1–30 days late", ar: "تأخر 1–30 يوماً" },
+  age60: { en: "31–60 days late", ar: "تأخر 31–60 يوماً" },
+  age60p: { en: "Over 60 days", ar: "أكثر من 60 يوماً" },
   noMatch: { en: "Nothing matches the filter.", ar: "لا شيء يطابق التصفية." },
 } satisfies Record<string, Bi>;
-const TONE = { 0: "neutral", 1: "attention", 2: "danger", 3: "danger" } as const;
+const TAG = { 0: "default", 1: "warning", 2: "error", 3: "error" } as const;
+const { Text } = Typography;
 
 function CollectionsPage() {
   const { lang } = useI18n();
@@ -101,96 +113,87 @@ function CollectionsPage() {
   const totalLate = rows.filter((r) => r.days_late > 0).reduce((s, r) => s + Number(r.outstanding), 0);
   const notInvoiced = (sums.data ?? []).reduce((s, r) => s + Number(r.amount_not_invoiced), 0);
 
+  const kpis = [[TEXT.outstanding, totalOut, false], [TEXT.late, totalLate, true], [TEXT.notInvoiced, notInvoiced, false], [TEXT.awaitingTile, sumCert("awaiting_certification"), false], [TEXT.toCollectTile, sumCert("to_collect"), false], [TEXT.cutTile, sumCert("cut"), false]] as const;
+  // Charts read every open invoice, not the filtered rows, so they do not change while you search.
+  const all = rec.data ?? [];
+  const sum = (f: (r: (typeof all)[number]) => number) => all.reduce((s, r) => s + f(r), 0);
+  const funnel = [
+    { label: pick(TEXT.total, lang), value: sum((r) => Number(r.total_incl_vat)), color: brand.gold },
+    { label: pick(TEXT.certified, lang), value: sum((r) => certified[r.invoice_id] ?? 0), color: brand.bronze },
+    { label: pick(TEXT.received, lang), value: sum((r) => Number(r.received)), color: brand.ok },
+  ];
+  const bucket = (lo: number, hi: number) => sum((r) => (r.days_late >= lo && r.days_late <= hi ? Number(r.outstanding) : 0));
+  const ageing = [
+    { label: pick(TEXT.ageNotDue, lang), value: bucket(-1e9, 0), color: "#8A9099" },
+    { label: pick(TEXT.age30, lang), value: bucket(1, 30), color: brand.gold },
+    { label: pick(TEXT.age60, lang), value: bucket(31, 60), color: brand.bronze },
+    { label: pick(TEXT.age60p, lang), value: bucket(61, 1e9), color: brand.danger },
+  ];
+  const num = (v: number) => <span className="num">{money(v)}</span>;
+  const dealLink = (opp?: string) => (opp ? <Link to="/opportunities/$id" params={{ id: opp }}>{names.data?.get(opp) ?? "—"}</Link> : "—");
+  const today = riyadhDay();
+  const dueRows = (dues.data ?? []).filter((d) => matchesQuery(q, names.data?.get(dueDeals.data?.get(d.contract_id) ?? "")));
+
   return (
-    <div className="mx-auto max-w-7xl space-y-4">
-      <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {([[TEXT.outstanding, totalOut], [TEXT.late, totalLate], [TEXT.notInvoiced, notInvoiced], [TEXT.awaitingTile, sumCert("awaiting_certification")], [TEXT.toCollectTile, sumCert("to_collect")], [TEXT.cutTile, sumCert("cut")]] as const).map(([l, v]) => (
-          <div key={l.en} className="rounded-lg border border-border/70 bg-surface/60 p-4">
-            <dt className="text-sm text-muted-foreground">{pick(l, lang)}</dt>
-            <dd className="mt-1 text-xl font-semibold tabular-nums">{money(v)}</dd>
-          </div>
-        ))}
-      </dl>
-      {(dues.data ?? []).length > 0 ? (
-        <section className="space-y-2">
-          <h2 className="text-base font-semibold">{pick(TEXT.toInvoice, lang)}</h2>
-          <p className="text-sm text-muted-foreground">{pick(TEXT.toInvoiceHint, lang)}</p>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{pick(TEXT.deal, lang)}</TableHead>
-                <TableHead>{pick(TEXT.dueOn, lang)}</TableHead>
-                <TableHead className="text-end">{pick(TEXT.amountExcl, lang)}</TableHead>
-                <TableHead>{pick(TEXT.status, lang)}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {(dues.data ?? []).filter((d) => matchesQuery(q, names.data?.get(dueDeals.data?.get(d.contract_id) ?? ""))).map((d) => {
-                const opp = dueDeals.data?.get(d.contract_id);
-                const today = riyadhDay();
-                return (
-                  <TableRow key={d.id}>
-                    <TableCell>
-                      {opp ? <Link to="/opportunities/$id" params={{ id: opp }} className="hover:underline">{names.data?.get(opp) ?? "—"}</Link> : "—"}
-                    </TableCell>
-                    <TableCell className="tabular-nums">{d.due_on}</TableCell>
-                    <TableCell className="text-end tabular-nums">{money(Number(d.amount))}</TableCell>
-                    <TableCell>{d.due_on < today ? <StatusPill tone="attention">{pick(TEXT.overdue, lang)}</StatusPill> : null}</TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </section>
-      ) : null}
-      <h2 className="text-base font-semibold">{pick(TEXT.openInvoices, lang)}</h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <TableSearch value={q} onChange={setQ} />
-        {(["all", "late", "awaiting", "certified"] as const).map((f) => (
-          <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {pick(f === "all" ? TEXT.fAll : f === "late" ? TEXT.fLate : f === "awaiting" ? TEXT.fAwaiting : TEXT.fCertified, lang)}
-          </Button>
-        ))}
-      </div>
-      {rows.length === 0 ? (
-        <EmptyState title={pick((rec.data ?? []).length ? TEXT.noMatch : TEXT.none, lang)} />
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{pick(TEXT.deal, lang)}</TableHead>
-              <TableHead>{pick(TEXT.invoice, lang)}</TableHead>
-              <TableHead>{pick(TEXT.dueOn, lang)}</TableHead>
-              <TableHead className="text-end">{pick(TEXT.total, lang)}</TableHead>
-              <TableHead className="text-end">{pick(TEXT.certified, lang)}</TableHead>
-              <TableHead className="text-end">{pick(TEXT.received, lang)}</TableHead>
-              <TableHead className="text-end">{pick(TEXT.outstanding, lang)}</TableHead>
-              <TableHead>{pick(TEXT.status, lang)}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.invoice_id}>
-                <TableCell>
-                  <Link to="/opportunities/$id" params={{ id: r.opportunity_id }} className="hover:underline">
-                    {names.data?.get(r.opportunity_id) ?? "—"}
-                  </Link>
-                </TableCell>
-                <TableCell className="font-medium">{r.invoice_number}</TableCell>
-                <TableCell className="tabular-nums">{r.due_on}</TableCell>
-                <TableCell className="text-end tabular-nums">{money(Number(r.total_incl_vat))}</TableCell>
-                <TableCell className="text-end tabular-nums">{certified[r.invoice_id] != null ? money(certified[r.invoice_id]) : <span className="text-muted-foreground">{pick(TEXT.awaiting, lang)}</span>}</TableCell>
-                <TableCell className="text-end tabular-nums">{money(Number(r.received))}</TableCell>
-                <TableCell className="text-end tabular-nums">{money(Number(r.outstanding))}</TableCell>
-                <TableCell>
-                  <StatusPill tone={TONE[r.tier]}>{pick(TIER_LABEL[r.tier], lang)}{r.days_late > 0 ? ` · ${r.days_late}` : ""}</StatusPill>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </div>
+    <AntdScope>
+      <Flex vertical gap={16} style={{ maxWidth: 1280, margin: "0 auto" }}>
+        <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
+        <Row gutter={[12, 12]}>
+          {kpis.map(([l, v, bad]) => (
+            <Col key={l.en} xs={12} md={8} xl={4}>
+              <Card size="small" style={{ height: "100%" }}>
+                <Flex vertical justify="space-between" style={{ minHeight: 76 }}>
+                  <span style={{ fontSize: 12, color: brand.inkMuted, lineHeight: "18px", minHeight: 36 }}>{pick(l, lang)}</span>
+                  <span className="num" style={{ fontSize: 20, fontWeight: 500, color: bad && v > 0 ? brand.danger : brand.ink }}>{money(v)}</span>
+                </Flex>
+              </Card>
+            </Col>
+          ))}
+        </Row>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} xl={12}><Card title={pick(TEXT.funnel, lang)} style={{ height: "100%" }}><Funnel lang={lang} steps={funnel} /></Card></Col>
+          <Col xs={24} xl={12}><Card title={pick(TEXT.ageing, lang)} style={{ height: "100%" }}><Donut lang={lang} title={pick(TEXT.ageTotal, lang)} slices={ageing} /></Card></Col>
+        </Row>
+        {(dues.data ?? []).length > 0 ? (
+          <Card title={pick(TEXT.toInvoice, lang)} extra={<Text type="secondary" style={{ fontSize: 12 }}>{pick(TEXT.toInvoiceHint, lang)}</Text>} styles={{ body: { padding: 0 } }}>
+            <AntTable
+              size="middle" pagination={false} rowKey="id" dataSource={dueRows} scroll={{ x: 640 }}
+              columns={[
+                { title: pick(TEXT.deal, lang), key: "deal", render: (_: unknown, d: (typeof dueRows)[number]) => dealLink(dueDeals.data?.get(d.contract_id)) },
+                { title: pick(TEXT.dueOn, lang), dataIndex: "due_on", width: 120, render: (v: string) => <span className="num">{v}</span> },
+                { title: pick(TEXT.amountExcl, lang), dataIndex: "amount", align: "end", width: 170, render: (v: number) => num(Number(v)) },
+                { title: pick(TEXT.status, lang), key: "st", width: 150, render: (_: unknown, d: (typeof dueRows)[number]) => (d.due_on < today ? <Tag color="warning">{pick(TEXT.overdue, lang)}</Tag> : null) },
+              ]}
+            />
+          </Card>
+        ) : null}
+        <Card title={pick(TEXT.openInvoices, lang)} styles={{ body: { padding: 0 } }}>
+          <Flex gap={12} wrap align="center" style={{ padding: 16 }}>
+            <Input allowClear prefix={<SearchOutlined />} value={q} onChange={(e) => setQ(e.target.value)} placeholder={pick(TEXT.search, lang)} style={{ width: 260 }} />
+            <Segmented
+              value={filter} onChange={(v) => setFilter(v as typeof filter)}
+              options={[{ label: pick(TEXT.fAll, lang), value: "all" }, { label: pick(TEXT.fLate, lang), value: "late" }, { label: pick(TEXT.fAwaiting, lang), value: "awaiting" }, { label: pick(TEXT.fCertified, lang), value: "certified" }]}
+            />
+          </Flex>
+          {rows.length === 0 ? (
+            <div style={{ padding: "0 16px 16px" }}><EmptyState title={pick((rec.data ?? []).length ? TEXT.noMatch : TEXT.none, lang)} /></div>
+          ) : (
+            <AntTable
+              size="middle" pagination={false} rowKey="invoice_id" dataSource={rows} scroll={{ x: 980 }}
+              columns={[
+                { title: pick(TEXT.deal, lang), key: "deal", ellipsis: true, render: (_: unknown, r: (typeof rows)[number]) => dealLink(r.opportunity_id) },
+                { title: pick(TEXT.invoice, lang), dataIndex: "invoice_number", width: 120, render: (v: string) => <Text strong>{v}</Text> },
+                { title: pick(TEXT.dueOn, lang), dataIndex: "due_on", width: 116, render: (v: string) => <span className="num">{v}</span> },
+                { title: pick(TEXT.total, lang), dataIndex: "total_incl_vat", align: "end", width: 130, render: (v: number) => num(Number(v)) },
+                { title: pick(TEXT.certified, lang), key: "cert", align: "end", width: 150, render: (_: unknown, r: (typeof rows)[number]) => (certified[r.invoice_id] != null ? num(certified[r.invoice_id]) : <Tag variant="filled">{pick(TEXT.awaiting, lang)}</Tag>) },
+                { title: pick(TEXT.received, lang), dataIndex: "received", align: "end", width: 130, render: (v: number) => num(Number(v)) },
+                { title: pick(TEXT.outstandingShort, lang), dataIndex: "outstanding", align: "end", width: 130, render: (v: number) => <Text strong className="num">{money(Number(v))}</Text> },
+                { title: pick(TEXT.status, lang), key: "st", width: 170, render: (_: unknown, r: (typeof rows)[number]) => <Tag color={TAG[r.tier]}>{pick(TIER_LABEL[r.tier], lang)}{r.days_late > 0 ? ` · ${r.days_late}` : ""}</Tag> },
+              ]}
+            />
+          )}
+        </Card>
+      </Flex>
+    </AntdScope>
   );
 }

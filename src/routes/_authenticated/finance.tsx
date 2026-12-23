@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { AntdScope } from "@/components/phc/finance/AntdScope";
 import { brand } from "@/components/phc/finance/theme";
-import { Alert, Badge, Button, Card, Col, Flex, List, Row, Skeleton, Space, Steps, Tag, Typography } from "antd";
+import { Alert, Badge, Button, Card, Col, Flex, Row, Skeleton, Space, Steps, Tag, Typography } from "antd";
 import { BankOutlined, ExclamationCircleFilled } from "@ant-design/icons";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import { financeAttention } from "@/lib/finance/attention";
@@ -128,20 +128,16 @@ function FinancePage() {
         >
           {!attnLoaded ? <Skeleton active paragraph={{ rows: 2 }} title={false} /> : attn.length === 0 && !attnFailed ? <Text type="secondary">{pick(TEXT.attnNone, lang)}</Text> : (
             <>
-              {urgent.length ? (
-                <List
-                  dataSource={urgent}
-                  renderItem={(a) => (
-                    <List.Item actions={[<Link key="o" to={a.to}><Button size="small" type="primary">{pick(TEXT.open, lang)}</Button></Link>]}>
-                      <Space><Badge status="error" /><Text className="num">{attnText(a)}</Text></Space>
-                    </List.Item>
-                  )}
-                />
-              ) : null}
+              {urgent.map((a) => (
+                <Flex key={a.key} justify="space-between" align="center" gap={12} style={{ padding: "10px 0", borderBottom: `1px solid ${brand.page}` }}>
+                  <Space><Badge status="error" /><Text className="num">{attnText(a)}</Text></Space>
+                  <Link to={a.to}><Button size="small" type="primary">{pick(TEXT.open, lang)}</Button></Link>
+                </Flex>
+              ))}
               {routine.length ? (
                 <Flex gap={8} wrap align="center" style={{ marginTop: urgent.length ? 12 : 0, paddingTop: urgent.length ? 12 : 0, borderTop: urgent.length ? `1px dashed ${brand.inkMuted}33` : undefined }}>
                   <Text type="secondary" strong>{pick(TEXT.routineH, lang)}:</Text>
-                  {routine.map((a) => <Link key={a.key} to={a.to}><Tag bordered={false} className="num" style={{ cursor: "pointer" }}>{attnText(a)}</Tag></Link>)}
+                  {routine.map((a) => <Link key={a.key} to={a.to}><Tag variant="filled" className="num" style={{ cursor: "pointer" }}>{attnText(a)}</Tag></Link>)}
                 </Flex>
               ) : null}
               {attnFailed ? <Alert type="warning" showIcon message={pick(TEXT.attnFail, lang)} style={{ marginTop: 12 }} /> : null}
