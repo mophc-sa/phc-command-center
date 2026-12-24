@@ -88,9 +88,21 @@ describe("sidebar selection is legible", () => {
   // The active pill was bg-sidebar-accent, which is pure white, sitting on a
   // near-white sidebar — the selected page was effectively unmarked.
   it("the selected nav item uses its own dark token, not the hover wash", () => {
-    expect(shell).toContain("bg-sidebar-active");
-    expect(shell).toContain("text-sidebar-active-foreground");
-    expect(shell).not.toMatch(/active\s*\n?\s*\?\s*"bg-sidebar-accent/);
+    // The sidebar is an Ant Design Menu (2026-12-24): selection is drawn by the
+    // Menu theme, so the shell must drive it with selectedKeys and the theme
+    // must give the selected item the gold tile and the bronze label.
+    const theme = readFileSync(join(root, "src/components/phc/antd/theme.ts"), "utf8");
+    expect(shell).toContain("selectedKeys={selectedKeys}");
+    expect(theme).toMatch(/itemSelectedBg:\s*brand\.goldSoft/);
+    expect(theme).toMatch(/itemSelectedColor:\s*brand\.bronze/);
+    const hex = (k: string) => theme.match(new RegExp(`${k}:\\s*"(#[0-9A-Fa-f]{6})"`))![1];
+    const lum = (h: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [hi, lo] = [lum(hex("goldSoft")), lum(hex("bronze"))];
+    expect((hi + 0.05) / (lo + 0.05)).toBeGreaterThanOrEqual(4.5); // label clears 4.5:1 on the tile
   });
 
   // Images 21–28 (2026-11-19): a peach tile with an orange label. The tile is
@@ -106,7 +118,9 @@ describe("sidebar selection is legible", () => {
   });
 
   it("the icon follows the label colour", () => {
-    expect(shell).toMatch(/active\s*\n?\s*\?\s*"text-sidebar-active-foreground"/);
+    // Ant's Menu paints the icon in the item's colour unless the icon sets its own.
+    const navIcon = shell.match(/const navIcon = [^\n]*/)![0];
+    expect(navIcon).not.toMatch(/className|color=/);
   });
 
   // Hover is used all over the shadcn sidebar; recolouring it would have turned

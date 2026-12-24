@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/phc/AppShell";
+import { AntdProvider } from "@/components/phc/antd/AntdProvider";
 import { isSupplier, requiresMfa, type AppRole } from "@/lib/roles";
 
 /**
@@ -134,8 +135,10 @@ function AuthenticatedLayout() {
   }
 
   return (
-    <AppShell>
-      <Outlet />
-    </AppShell>
+    <AntdProvider>
+      <AppShell>
+        <Outlet />
+      </AppShell>
+    </AntdProvider>
   );
 }

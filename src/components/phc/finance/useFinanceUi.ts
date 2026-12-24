@@ -1,7 +1,7 @@
 import { App } from "antd";
 import { useI18n } from "@/lib/i18n";
 
-// Toasts and confirm dialogs in the Ant Design look, for components rendered inside <AntdScope>.
+// Toasts and confirm dialogs in the Ant Design look, for any page (AntdProvider wraps the whole app in AppShell).
 // Same names and shapes as sonner's toast and ConfirmHost's confirmAction, so call sites barely change.
 export function useFinanceUi() {
   const { message, modal } = App.useApp();

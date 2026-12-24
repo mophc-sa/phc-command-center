@@ -2,10 +2,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button, Card, Flex, Input, Table as AntTable, Typography } from "antd";
-import { AntdScope } from "@/components/phc/finance/AntdScope";
 import { SignedBars } from "@/components/phc/finance/charts";
 import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -50,7 +49,7 @@ const TEXT = {
 } satisfies Record<string, Bi>;
 
 function ProjectProfitPage() {
-  return <AntdScope><ProfitInner /></AntdScope>;
+  return <ProfitInner />;
 }
 
 const { Text } = Typography;

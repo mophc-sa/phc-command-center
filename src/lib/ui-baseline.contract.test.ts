@@ -246,10 +246,12 @@ describe("code that already chooses a side by direction names it physically", ()
     const branches = [...shell.matchAll(/dir === "rtl"\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/g)].filter((m) =>
       m[1].includes("border-sidebar-border"),
     );
-    expect(branches.length).toBe(2);
+    // Desktop aside; the mobile menu is an Ant Drawer placed by the same rule.
+    expect(branches.length).toBe(1);
     for (const [, rtl, ltr] of branches) {
       expect(rtl).toContain("right-0");
       expect(ltr).toContain("left-0");
     }
+    expect(shell).toContain('placement={dir === "rtl" ? "right" : "left"}');
   });
 });

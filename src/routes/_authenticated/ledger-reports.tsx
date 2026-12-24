@@ -4,9 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Button, Card, Flex, Input, Table as AntTable, Tabs, Tag, Typography } from "antd";
 import { DownloadOutlined, SearchOutlined } from "@ant-design/icons";
-import { AntdScope } from "@/components/phc/finance/AntdScope";
 import { Donut, SignedBars, Waterfall } from "@/components/phc/finance/charts";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -170,7 +169,7 @@ function LedgerReportsPage() {
   );
 
   return (
-    <AntdScope>
+    <>
       <Flex vertical gap={16} style={{ maxWidth: 1280, margin: "0 auto" }}>
         <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
         <Tabs activeKey={tab} onChange={(k) => setTab(k as TabKey)} items={TABS.map((x) => ({ key: x.key, label: pick(x.label, lang) }))} />
@@ -183,6 +182,6 @@ function LedgerReportsPage() {
         {chart ? <Card title={pick(TEXT.chart, lang)}>{chart}</Card> : null}
         {!span.data && tab !== "quality" ? <EmptyState title={pick(TEXT.none, lang)} /> : body}
       </Flex>
-    </AntdScope>
+    </>
   );
 }

@@ -1,7 +1,16 @@
-import { cn } from "@/lib/utils";
+import { Tag } from "antd";
 import type { ReactNode } from "react";
 
 type Tone = "neutral" | "attention" | "positive" | "muted" | "danger";
+
+// Ant Design Tag in the PHC theme; the tone names stay so the 75 call sites do not change.
+const TONE_COLOR: Record<Tone, string | undefined> = {
+  neutral: undefined,
+  attention: "warning",
+  positive: "success",
+  muted: undefined,
+  danger: "error",
+};
 
 export function StatusPill({
   tone = "neutral",
@@ -14,23 +23,16 @@ export function StatusPill({
   className?: string;
   icon?: ReactNode;
 }) {
-  const tones: Record<Tone, string> = {
-    neutral: "border-border bg-surface-2/60 text-foreground",
-    attention: "border-amber/35 bg-amber/[0.08] text-amber-light",
-    positive: "border-won/25 bg-won/[0.07] text-won",
-    muted: "border-border/60 bg-transparent text-muted-foreground",
-    danger: "border-destructive/30 bg-destructive/[0.07] text-destructive",
-  };
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
-        tones[tone],
-        className,
-      )}
+    <Tag
+      color={TONE_COLOR[tone]}
+      variant={tone === "muted" ? "outlined" : "filled"}
+      icon={icon}
+      className={className}
+      // Tag ships with an end margin; callers space pills themselves (ms-2, mt-1).
+      style={{ marginInlineEnd: 0, borderRadius: 999, background: tone === "muted" ? "transparent" : undefined }}
     >
-      {icon}
       {children}
-    </span>
+    </Tag>
   );
 }

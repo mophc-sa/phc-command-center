@@ -3,9 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Button, Card, Flex, Input, Space, Table as AntTable, Tag, Typography } from "antd";
 import { DownloadOutlined, SearchOutlined } from "@ant-design/icons";
-import { AntdScope } from "@/components/phc/finance/AntdScope";
 import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { usePricingRights } from "@/components/phc/pricing/usePricingRights";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
@@ -70,7 +69,7 @@ const TEXT = {
 } satisfies Record<string, Bi>;
 
 function FinanceDealsPage() {
-  return <AntdScope><DealsInner /></AntdScope>;
+  return <DealsInner />;
 }
 
 const { Text } = Typography;

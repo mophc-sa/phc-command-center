@@ -3,11 +3,11 @@ import arEG from "antd/locale/ar_EG";
 import enUS from "antd/locale/en_US";
 import type { ReactNode } from "react";
 import { useI18n } from "@/lib/i18n";
-import { phcTheme } from "./theme";
+import { phcTheme } from "@/components/phc/antd/theme";
 
-// Ant Design is scoped to the finance pages only: wrap a finance page in this and nothing else in the app loads it.
-// shortcut: toasts and confirm dialogs still use sonner and ConfirmHost, bridge them if finance pages start using antd message/Modal.
-export function AntdScope({ children }: { children: ReactNode }) {
+// Ant Design with the PHC theme for the whole signed-in app; AppShell mounts it once.
+// shortcut: toasts and confirm dialogs outside finance still use sonner and ConfirmHost, move them to antd page by page.
+export function AntdProvider({ children }: { children: ReactNode }) {
   const { lang } = useI18n();
   const rtl = lang === "ar";
   return (
