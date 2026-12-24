@@ -465,6 +465,8 @@ export function ActionDialog({
       onOpenChange(false);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : t("error_generic"));
+      // Focus the message: it is read out, and focus stays inside the Modal so Escape still closes it.
+      requestAnimationFrame(() => document.getElementById("action-dialog-submit-error")?.focus());
     } finally {
       setBusy(false);
     }
@@ -769,7 +771,7 @@ export function ActionDialog({
             </section>;
           }) : fields.filter(isVisible).map(renderField)}
         </div>
-        {submitError ? <p role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{submitError}</p> : null}
+        {submitError ? <p id="action-dialog-submit-error" tabIndex={-1} role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{submitError}</p> : null}
     </Modal>
   );
 }
