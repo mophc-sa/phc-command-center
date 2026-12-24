@@ -4,6 +4,7 @@ import { opportunityClassification } from "@/lib/opportunity-classification";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { Button, Checkbox, Input, Modal, Select, Tabs } from "antd";
 import { toast } from "sonner";
 import { contactFieldError } from "@/lib/contact-validation";
 import { supabase } from "@/integrations/supabase/client";
@@ -210,22 +211,16 @@ function AiOutputReviewBar({
       <StatusPill tone={tone}>{humanize(output.status)}</StatusPill>
       {output.status === "pending_review" && canReview ? (
         <>
-          <button
-            type="button"
+          <Button color="green" variant="outlined" size="small"
             disabled={busy}
-            onClick={() => onDecide(output, "accepted")}
-            className="rounded-md border border-won/40 bg-won/10 px-2.5 py-1 text-xs font-medium text-won transition-colors hover:bg-won/[0.16] disabled:opacity-60"
-          >
+            onClick={() => onDecide(output, "accepted")}>
             Accept
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button danger size="small"
             disabled={busy}
-            onClick={() => onDecide(output, "rejected")}
-            className="rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive transition-colors hover:bg-destructive/[0.16] disabled:opacity-60"
-          >
+            onClick={() => onDecide(output, "rejected")}>
             Reject
-          </button>
+          </Button>
         </>
       ) : output.reviewed_at ? (
         <span className="text-muted-foreground">
@@ -725,10 +720,9 @@ function OpportunityDetail() {
               {dealCode ? <div className="text-lg font-bold tracking-wide text-muted-foreground tabular-nums">{dealCode}</div> : null}
               {/* Mo, 2026-12-01: managers correct the code (sales manager, system admin — as the database allows). */}
               {canEditRfqNumber(roles) ? (
-                <button type="button" onClick={() => setCodeOpen(true)} aria-label={lang === "ar" ? "تعديل الكود" : "Edit code"}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-xs text-muted-foreground hover:text-foreground">
+                <Button size="small" onClick={() => setCodeOpen(true)} aria-label={lang === "ar" ? "تعديل الكود" : "Edit code"}>
                   <Pencil className="h-3.5 w-3.5" aria-hidden="true" />{lang === "ar" ? "تعديل الكود" : "Edit code"}
-                </button>
+                </Button>
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -757,32 +751,32 @@ function OpportunityDetail() {
             ) : (
               <>
                 {o.sales_stage !== "on_hold" && !["won", "contract_signed"].includes(o.sales_stage ?? "") ? (
-                  <button type="button" onClick={() => setCloseKind("hold")} className="inline-flex min-h-10 min-w-[11.5rem] justify-center items-center gap-1.5 rounded-md border border-primary/60 px-3 text-sm font-medium text-foreground hover:bg-primary/10">
+                  <Button className="min-w-[11.5rem]" onClick={() => setCloseKind("hold")}>
                     <PauseCircle className="h-4 w-4 text-primary" aria-hidden="true" /> {lang === "ar" ? "تعليق من المقاول" : "Set contractor hold"}
-                  </button>
+                  </Button>
                 ) : null}
                 {o.sales_stage !== "won" ? (
-                  <button type="button" onClick={() => setCloseKind("lost")} className="inline-flex min-h-10 min-w-[11.5rem] justify-center items-center gap-1.5 rounded-md border border-primary/60 px-3 text-sm font-medium text-foreground hover:bg-primary/10">
+                  <Button className="min-w-[11.5rem]" onClick={() => setCloseKind("lost")}>
                     <XIcon className="h-4 w-4" aria-hidden="true" /> {lang === "ar" ? "إغلاق كمفقودة / ملغاة" : "Close as lost / Cancelled"}
-                  </button>
+                  </Button>
                 ) : null}
                 {stageChoices.length > 0 ? (
-                  <button type="button" onClick={() => setMoveTo(stageChoices[0])} className="inline-flex min-h-10 min-w-[11.5rem] justify-center items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+                  <Button type="primary" className="min-w-[11.5rem]" onClick={() => setMoveTo(stageChoices[0])}>
                     {/* A won deal is corrected, not progressed (Marie, 2026-11-23). */}
                     {o.sales_stage === "won" ? (lang === "ar" ? "تصحيح المرحلة" : "Correct stage") : (lang === "ar" ? "تحديث المرحلة" : "Update stage")} <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  </Button>
                 ) : null}
               </>
             )}
             {/* Mo, 2026-11-29: Omar and Marie set any stage directly, and remove a duplicate. */}
             {canChangeCommercialStage(roles) ? (
               <>
-                <button type="button" onClick={() => setEditStatusOpen(true)} className="inline-flex min-h-10 min-w-[11.5rem] justify-center items-center gap-1.5 rounded-md border border-primary/60 px-3 text-sm font-medium text-foreground hover:bg-primary/10">
+                <Button className="min-w-[11.5rem]" onClick={() => setEditStatusOpen(true)}>
                   {lang === "ar" ? "تعديل الوضع" : "Edit status"}
-                </button>
-                <button type="button" onClick={() => setDuplicateOpen(true)} className="inline-flex min-h-10 min-w-[11.5rem] justify-center items-center gap-1.5 rounded-md border border-destructive/50 px-3 text-sm font-medium text-destructive-on-tint hover:bg-destructive/10">
+                </Button>
+                <Button danger className="min-w-[11.5rem]" onClick={() => setDuplicateOpen(true)}>
                   {lang === "ar" ? "حذف كمكرر" : "Delete as duplicate"}
-                </button>
+                </Button>
               </>
             ) : null}
             <RecordLifecycleMenu entityType="opportunities" entityId={o.id} roles={roles} onDone={invalidate} />
@@ -808,7 +802,7 @@ function OpportunityDetail() {
         </Banner>
       ) : o.sales_stage === "lost" ? (
         <Banner tone="lost" icon="lost" title={lang === "ar" ? "مغلقة — مفقودة" : "Closed — Lost"}
-          action={<button type="button" onClick={() => setCloseKind("reopen")} className="min-h-10 rounded-md border border-border bg-background px-3 text-sm font-semibold hover:bg-muted">{lang === "ar" ? "إعادة فتح (بسبب)" : "Reopen (requires reason)"}</button>}>
+          action={<Button onClick={() => setCloseKind("reopen")}>{lang === "ar" ? "إعادة فتح (بسبب)" : "Reopen (requires reason)"}</Button>}>
           <span><b>{lang === "ar" ? "النتيجة" : "Outcome"}:</b> {o.loss_reason === "client_cancelled" ? (lang === "ar" ? "ملغاة" : "Cancelled") : (lang === "ar" ? "مفقودة" : "Lost")}</span>
           <span><b>{lang === "ar" ? "السبب" : "Reason"}:</b> {(() => { const r = LOST_REASONS.find((x) => x.value === o.loss_reason); return r ? presetLabel(r, lang) : (o.loss_reason ?? "—"); })()}</span>
           <span><b>{lang === "ar" ? "التاريخ" : "Date"}:</b> {String(o.lost_at ?? "").slice(0, 10) || "—"}</span>
@@ -953,13 +947,10 @@ function OpportunityDetail() {
         // to put it.
         action={
           canEditValues || canEditClientDetails ? (
-            <button
-              type="button"
-              onClick={() => setFiguresOpen(true)}
-              className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-            >
+            <Button size="small"
+              onClick={() => setFiguresOpen(true)}>
               {t("crm_edit")}
-            </button>
+            </Button>
           ) : undefined
         }
       >
@@ -1001,15 +992,12 @@ function OpportunityDetail() {
               <ActionButton onClick={() => setAction("assign")}>{t("action_assign")}</ActionButton>
             ) : null}
             <ActionButton onClick={() => setAction("escalate")}>{t("action_escalate")}</ActionButton>
-            <button
-              type="button"
+            <Button size="small" className="min-w-[11.5rem]"
               disabled={evalRunning}
-              onClick={handleOpportunityEvaluation}
-              className="inline-flex min-h-9 min-w-[11.5rem] justify-center items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-60"
-            >
+              onClick={handleOpportunityEvaluation}>
               <RefreshCw className={`h-3.5 w-3.5 ${evalRunning ? "animate-spin" : ""}`} />
               {evalRunning ? "Evaluating…" : "Opportunity Evaluation"}
-            </button>
+            </Button>
             {(() => {
               const primary = (stakeholdersQ.data ?? []).find((s: any) => !!s.email) ?? (stakeholdersQ.data ?? [])[0];
               return (
@@ -1078,13 +1066,10 @@ function OpportunityDetail() {
           title={t("section_submission")}
           action={
             canEditClientDetails ? (
-              <button
-                type="button"
-                onClick={() => setSubmissionOpen(true)}
-                className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-              >
+              <Button size="small"
+                onClick={() => setSubmissionOpen(true)}>
                 {t("crm_edit")}
-              </button>
+              </Button>
             ) : undefined
           }
         >
@@ -1120,9 +1105,9 @@ function OpportunityDetail() {
                     {checks.map((c) => <li key={c.k} className={c.ok ? "text-foreground" : "text-muted-foreground"}>{c.ok ? "✓" : "○"} {c.k}</li>)}
                   </ul>
                   {o.sales_stage === "rfq_received" ? (
-                    <button type="button" onClick={() => setMoveTo("pricing")} className="mt-3 min-h-10 w-full rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+                    <Button type="primary" className="mt-3 w-full" onClick={() => setMoveTo("pricing")}>
                       {lang === "ar" ? "ابدأ التسعير" : "Start pricing"}
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               </div>
@@ -1225,13 +1210,10 @@ function OpportunityDetail() {
             title={t("section_client_details")}
             action={
               canEditClientDetails ? (
-                <button
-                  type="button"
-                  onClick={() => setClientDetailsOpen(true)}
-                  className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-                >
+                <Button size="small"
+                  onClick={() => setClientDetailsOpen(true)}>
                   {t("crm_edit")}
-                </button>
+                </Button>
               ) : undefined
             }
           >
@@ -1328,13 +1310,10 @@ function OpportunityDetail() {
         // so a deal with three people on the client side could hold one.
         action={
           canEditClientDetails ? (
-            <button
-              type="button"
-              onClick={() => setAddContactOpen(true)}
-              className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-            >
+            <Button size="small"
+              onClick={() => setAddContactOpen(true)}>
               {t("stake_add_contact")}
-            </button>
+            </Button>
           ) : undefined
         }
       >
@@ -1573,9 +1552,8 @@ function OpportunityDetail() {
                     <span key={uid} className="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-medium text-foreground">
                       {personLabel(memberOf(uid)) || "—"}
                       {canManageContract ? (
-                        <button type="button" aria-label={lang === "ar" ? "إزالة" : "Remove"} disabled={savingPic}
-                          onClick={() => void handleSetPeopleInCharge(pics.filter((x) => x !== uid))}
-                          className="rounded-full px-1 text-muted-foreground hover:text-destructive">×</button>
+                        <Button type="text" size="small" danger aria-label={lang === "ar" ? "إزالة" : "Remove"} disabled={savingPic}
+                          onClick={() => void handleSetPeopleInCharge(pics.filter((x) => x !== uid))}>×</Button>
                       ) : null}
                     </span>
                   )) : <span className="text-sm text-muted-foreground">—</span>}
@@ -1587,18 +1565,16 @@ function OpportunityDetail() {
             </div>
             {canManageContract ? (
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3">
-                <select
+                <Select
                   aria-label={t("assignment_set_pic")}
-                  value=""
+                  value={null}
+                  placeholder={t("assignment_set_pic")}
                   disabled={savingPic}
-                  onChange={(e) => { if (e.target.value) void handleSetPeopleInCharge([...pics, e.target.value]); }}
-                  className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                >
-                  <option value="">{t("assignment_set_pic")}</option>
-                  {(teamQ.data ?? []).filter(isAssignableTeamMember).filter((m: any) => !pics.includes(m.id) && m.id !== o.owner_id).map((m: any) => (
-                    <option key={m.id} value={m.id}>{m.full_name ?? m.email}</option>
-                  ))}
-                </select>
+                  showSearch={{ optionFilterProp: "label" }}
+                  className="min-w-[14rem]"
+                  onChange={(v: string) => { if (v) void handleSetPeopleInCharge([...pics, v]); }}
+                  options={(teamQ.data ?? []).filter(isAssignableTeamMember).filter((m: any) => !pics.includes(m.id) && m.id !== o.owner_id).map((m: any) => ({ value: m.id, label: m.full_name ?? m.email }))}
+                />
               </div>
             ) : null}
           </Panel>
@@ -1627,12 +1603,10 @@ function OpportunityDetail() {
                 key={m}
                 className="flex cursor-pointer items-center gap-2.5 rounded-md border border-border/60 px-3 py-2 text-sm hover:bg-muted/40"
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={checked}
                   disabled={savingMilestone === m}
                   onChange={(e) => toggleMilestone(m, e.target.checked)}
-                  className="h-4 w-4 rounded border-border accent-won"
                 />
                 <span className="flex-1 text-foreground">{t(`milestone_${m}` as never)}</span>
                 {checked && row?.completed_at ? (
@@ -1791,18 +1765,14 @@ function OpportunityDetail() {
                     </div>
                     {f.status !== "completed" ? (
                       <div className="mt-1.5 flex justify-end gap-3 text-xs">
-                        <button
-                          onClick={() => setCompleteId(f.id)}
-                          className="text-amber-light hover:underline"
-                        >
+                        <Button type="link" size="small"
+                          onClick={() => setCompleteId(f.id)}>
                           {t("action_complete")}
-                        </button>
-                        <button
-                          onClick={() => setRescheduleId(f.id)}
-                          className="text-muted-foreground hover:text-foreground hover:underline"
-                        >
+                        </Button>
+                        <Button type="link" size="small"
+                          onClick={() => setRescheduleId(f.id)}>
                           {t("action_reschedule")}
-                        </button>
+                        </Button>
                       </div>
                     ) : null}
                   </div>
@@ -1852,18 +1822,14 @@ function OpportunityDetail() {
                   </StatusPill>
                   {a.status === "pending" ? (
                     <div className="mt-1 flex gap-2 text-xs">
-                      <button
-                        onClick={() => setDecideFor({ id: a.id, kind: "approved" })}
-                        className="text-amber-light hover:underline"
-                      >
+                      <Button type="link" size="small"
+                        onClick={() => setDecideFor({ id: a.id, kind: "approved" })}>
                         {t("action_approve")}
-                      </button>
-                      <button
-                        onClick={() => setDecideFor({ id: a.id, kind: "returned" })}
-                        className="text-muted-foreground hover:text-foreground hover:underline"
-                      >
+                      </Button>
+                      <Button type="link" size="small"
+                        onClick={() => setDecideFor({ id: a.id, kind: "returned" })}>
                         {t("action_return")}
-                      </button>
+                      </Button>
                     </div>
                   ) : null}
                 </div>
@@ -1895,68 +1861,60 @@ function OpportunityDetail() {
               {discussionRestoredAt !== null ? (
                 <DraftRestoredNote savedAt={discussionRestoredAt} onDiscard={discardDiscussionDraft} />
               ) : null}
-              <textarea
+              <Input.TextArea
                 aria-label={t("discussion_placeholder")}
                 value={discussionDraft}
                 onChange={(e) => setDiscussionDraft(e.target.value)}
                 rows={3}
                 placeholder={t("discussion_placeholder")}
-                className="w-full rounded-md border border-border bg-background p-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
               />
               <div className="grid gap-2 sm:grid-cols-2">
-                <select
+                <Select
                   aria-label={t("discussion_person_in_charge")}
-                  value={discussionPicId}
-                  onChange={(e) => setDiscussionPicId(e.target.value)}
-                  className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                >
-                  <option value="">{t("discussion_person_in_charge")}</option>
-                  {(teamQ.data ?? []).filter(isAssignableTeamMember).map((m: any) => (
-                    <option key={m.id} value={m.id}>{m.full_name ?? m.email}</option>
-                  ))}
-                </select>
-                <input
+                  value={discussionPicId || undefined}
+                  placeholder={t("discussion_person_in_charge")}
+                  allowClear
+                  showSearch={{ optionFilterProp: "label" }}
+                  onChange={(v?: string) => setDiscussionPicId(v ?? "")}
+                  options={(teamQ.data ?? []).filter(isAssignableTeamMember).map((m: any) => ({ value: m.id, label: m.full_name ?? m.email }))}
+                />
+                <Input
                   aria-label={t("discussion_pic_note")}
                   value={discussionPicNote}
                   onChange={(e) => setDiscussionPicNote(e.target.value)}
                   placeholder={t("discussion_pic_note")}
-                  className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 />
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
-                <select
+                <Select
                   aria-label={t("discussion_mention_person")}
-                  value={discussionMentionUserId}
-                  onChange={(e) => setDiscussionMentionUserId(e.target.value)}
-                  className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                >
-                  <option value="">{t("discussion_mention_person")}</option>
-                  {(teamQ.data ?? []).filter(isAssignableTeamMember).map((m: any) => (
-                    <option key={m.id} value={m.id}>{m.full_name ?? m.email}</option>
-                  ))}
-                </select>
-                <select
+                  value={discussionMentionUserId || undefined}
+                  placeholder={t("discussion_mention_person")}
+                  allowClear
+                  showSearch={{ optionFilterProp: "label" }}
+                  onChange={(v?: string) => setDiscussionMentionUserId(v ?? "")}
+                  options={(teamQ.data ?? []).filter(isAssignableTeamMember).map((m: any) => ({ value: m.id, label: m.full_name ?? m.email }))}
+                />
+                <Select
                   aria-label={t("discussion_mention_purpose")}
-                  value={discussionMentionPurpose}
+                  value={discussionMentionPurpose || undefined}
+                  placeholder={t("discussion_mention_purpose")}
+                  allowClear
                   disabled={!discussionMentionUserId}
-                  onChange={(e) => setDiscussionMentionPurpose(e.target.value as MentionPurpose | "")}
-                  className="rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60"
-                >
-                  <option value="">{t("discussion_mention_purpose")}</option>
-                  <option value="review">{t("discussion_mention_review")}</option>
-                  <option value="approval">{t("discussion_mention_approval")}</option>
-                  <option value="endorsement">{t("discussion_mention_endorsement")}</option>
-                </select>
+                  onChange={(v?: MentionPurpose) => setDiscussionMentionPurpose(v ?? "")}
+                  options={[
+                    { value: "review", label: t("discussion_mention_review") },
+                    { value: "approval", label: t("discussion_mention_approval") },
+                    { value: "endorsement", label: t("discussion_mention_endorsement") },
+                  ]}
+                />
               </div>
               <div>
-                <button
-                  type="button"
+                <Button type="primary" size="small"
                   disabled={postingDiscussion || !discussionDraft.trim()}
-                  onClick={handlePostDiscussion}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-amber/40 bg-amber/10 px-3 py-1.5 text-xs font-medium text-amber-light transition-colors hover:bg-amber/20 disabled:opacity-60"
-                >
+                  onClick={handlePostDiscussion}>
                   {t("discussion_post")}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -1970,28 +1928,21 @@ function OpportunityDetail() {
                     <li key={post.id} className="rounded-md border border-border/60 bg-surface p-3">
                       {isEditing ? (
                         <div className="grid gap-2">
-                          <textarea
+                          <Input.TextArea
                             value={editingDiscussionDraft}
                             onChange={(e) => setEditingDiscussionDraft(e.target.value)}
                             rows={3}
-                            className="w-full rounded-md border border-border bg-background p-2.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                           />
                           <div className="flex gap-2">
-                            <button
-                              type="button"
+                            <Button size="small"
                               disabled={savingDiscussionEdit || !editingDiscussionDraft.trim()}
-                              onClick={() => handleUpdateDiscussion(post.id)}
-                              className="rounded-md border border-amber/40 bg-amber/10 px-2.5 py-1 text-xs font-medium text-amber-light hover:bg-amber/20 disabled:opacity-60"
-                            >
+                              onClick={() => handleUpdateDiscussion(post.id)}>
                               {t("action_save")}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingDiscussionId(null)}
-                              className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-                            >
+                            </Button>
+                            <Button size="small"
+                              onClick={() => setEditingDiscussionId(null)}>
                               {t("cancel")}
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       ) : (
@@ -2019,20 +1970,14 @@ function OpportunityDetail() {
                             ) : null}
                             {canModerate ? (
                               <span className="ms-auto flex gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => { setEditingDiscussionId(post.id); setEditingDiscussionDraft(post.body); }}
-                                  className="hover:text-foreground hover:underline"
-                                >
+                                <Button type="link" size="small"
+                                  onClick={() => { setEditingDiscussionId(post.id); setEditingDiscussionDraft(post.body); }}>
                                   {t("crm_edit")}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteDiscussion(post.id)}
-                                  className="hover:text-destructive hover:underline"
-                                >
+                                </Button>
+                                <Button type="link" size="small" danger
+                                  onClick={() => handleDeleteDiscussion(post.id)}>
                                   {t("discussion_delete")}
-                                </button>
+                                </Button>
                               </span>
                             ) : null}
                           </div>
@@ -2069,13 +2014,10 @@ function OpportunityDetail() {
               : ""}
           </StatusPill>
           {canManageContract ? (
-            <button
-              type="button"
-              onClick={() => { setEditingContract(null); setContractDialogOpen(true); }}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-            >
+            <Button size="small"
+              onClick={() => { setEditingContract(null); setContractDialogOpen(true); }}>
               {t("contract_create")}
-            </button>
+            </Button>
           ) : null}
         </div>
         {contractsQ.data && contractsQ.data.length > 0 ? (
@@ -2111,13 +2053,10 @@ function OpportunityDetail() {
                   </div>
                   {c.notes ? <p className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">{c.notes}</p> : null}
                   {canManageContract ? (
-                    <button
-                      type="button"
-                      onClick={() => { setEditingContract(c); setContractDialogOpen(true); }}
-                      className="mt-2 text-xs text-muted-foreground hover:text-foreground hover:underline"
-                    >
+                    <Button size="small" className="mt-2"
+                      onClick={() => { setEditingContract(c); setContractDialogOpen(true); }}>
                       {t("contract_edit")}
-                    </button>
+                    </Button>
                   ) : null}
                 </li>
               );
@@ -2161,7 +2100,7 @@ function OpportunityDetail() {
         action={
           canActOnScore ? (
             <div className="flex items-center gap-2">
-              <button
+              <Button size="small"
                 onClick={async () => {
                   setScoring(true);
                   try {
@@ -2174,18 +2113,14 @@ function OpportunityDetail() {
                     setScoring(false);
                   }
                 }}
-                disabled={scoring}
-                className="inline-flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground disabled:opacity-60"
-              >
+                disabled={scoring}>
                 <RefreshCw className={`h-3 w-3 ${scoring ? "animate-spin" : ""}`} />
                 {t("score_recalculate")}
-              </button>
-              <button
-                onClick={() => setOverrideOpen(true)}
-                className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-              >
+              </Button>
+              <Button size="small"
+                onClick={() => setOverrideOpen(true)}>
                 {t("score_override")}
-              </button>
+              </Button>
             </div>
           ) : undefined
         }
@@ -2732,18 +2667,9 @@ function ActionButton({
   onClick?: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={
-        "inline-flex min-h-9 min-w-[11.5rem] justify-center items-center rounded-md border px-3 py-1.5 text-xs font-medium transition-colors " +
-        (primary
-          ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
-          : "border-border bg-surface text-foreground hover:bg-muted")
-      }
-    >
+    <Button type={primary ? "primary" : "default"} onClick={onClick} className="min-w-[11.5rem]">
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -2757,26 +2683,13 @@ const DEAL_TABS: { key: DealTab; en: string; ar: string; sections: TimelineFilte
 
 function DealTabBar({ value, onChange, lang }: { value: DealTab; onChange: (v: DealTab) => void; lang: Lang }) {
   return (
-    <div role="tablist" className="flex flex-wrap gap-1.5 border-b border-border">
-      {DEAL_TABS.map((d) => {
-        const active = value === d.key;
-        return (
-          <button
-            key={d.key}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(d.key)}
-            className={
-              "-mb-px min-h-10 border-b-2 px-4 text-sm font-medium transition-colors " +
-              (active ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")
-            }
-          >
-            {lang === "ar" ? d.ar : d.en}
-          </button>
-        );
-      })}
-    </div>
+    // Tab bar only: the page renders each tab's sections itself.
+    <Tabs
+      activeKey={value}
+      onChange={(k) => onChange(k as DealTab)}
+      tabBarStyle={{ marginBottom: 0 }}
+      items={DEAL_TABS.map((d) => ({ key: d.key, label: lang === "ar" ? d.ar : d.en }))}
+    />
   );
 }
 
@@ -2791,27 +2704,39 @@ function EvidenceViewer({
   t: (k: any) => string;
   lang: Lang;
 }) {
-  if (!evidence) return null;
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-    >
-      <div
-        className="w-full max-w-lg rounded-xl border border-border bg-surface shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="border-b border-border/70 px-5 py-4">
-          <div className="text-xs tracking-[0.02em] text-muted-foreground">
-            {t("evidence_viewer_title")}
-          </div>
-          <div className="mt-1 text-sm font-medium text-foreground">
-            {evidence.source_title || humanize(evidence.source_type)}
-          </div>
+    <Modal
+      open={!!evidence}
+      onCancel={onClose}
+      centered
+      destroyOnHidden
+      width={512}
+      title={evidence ? (
+        <div>
+          <div className="text-xs font-normal tracking-[0.02em] text-muted-foreground">{t("evidence_viewer_title")}</div>
+          <div className="mt-1 text-sm font-medium text-foreground">{evidence.source_title || humanize(evidence.source_type)}</div>
         </div>
-        <div className="grid gap-3 px-5 py-4 text-sm">
+      ) : null}
+      footer={evidence ? (
+        <div className="flex items-center justify-between gap-2">
+          {evidence.vault_path || evidence.source_url ? (
+            <AttachmentLink
+              storagePath={evidence.vault_path}
+              legacyUrl={evidence.source_url}
+              className="inline-flex items-center gap-1.5 rounded-md border border-amber/40 bg-amber/10 px-3 py-1.5 text-xs text-amber-light hover:bg-amber/20"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              {t("evidence_open_source")}
+            </AttachmentLink>
+          ) : (
+            <span className="text-xs text-muted-foreground">{t("evidence_no_url")}</span>
+          )}
+          <Button onClick={onClose}>{t("cancel")}</Button>
+        </div>
+      ) : null}
+    >
+      {evidence ? (
+        <div className="grid gap-3 text-sm">
           <DataField label={t("label_source")} value={humanize(evidence.source_type)} />
           <DataField label={t("label_date")} value={fmtDate(evidence.source_date, lang)} />
           {evidence.confidence_level ? (
@@ -2831,27 +2756,7 @@ function EvidenceViewer({
             </div>
           ) : null}
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-border/70 px-5 py-3">
-          {evidence.vault_path || evidence.source_url ? (
-            <AttachmentLink
-              storagePath={evidence.vault_path}
-              legacyUrl={evidence.source_url}
-              className="inline-flex items-center gap-1.5 rounded-md border border-amber/40 bg-amber/10 px-3 py-1.5 text-xs text-amber-light hover:bg-amber/20"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              {t("evidence_open_source")}
-            </AttachmentLink>
-          ) : (
-            <span className="text-xs text-muted-foreground">{t("evidence_no_url")}</span>
-          )}
-          <button
-            onClick={onClose}
-            className="rounded-md border border-border bg-surface px-3 py-1.5 text-xs text-foreground hover:bg-muted"
-          >
-            {t("cancel")}
-          </button>
-        </div>
-      </div>
-    </div>
+      ) : null}
+    </Modal>
   );
 }
