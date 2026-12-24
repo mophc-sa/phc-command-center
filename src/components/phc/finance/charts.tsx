@@ -1,7 +1,7 @@
 import { Flex, Typography } from "antd";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatNumber } from "@/lib/i18n";
-import { brand } from "./theme";
+import { brand } from "@/components/phc/antd/theme";
 
 const { Text } = Typography;
 type Lang = "en" | "ar";

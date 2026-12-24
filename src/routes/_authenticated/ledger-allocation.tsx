@@ -4,8 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Button, Card, Flex, Input, Segmented, Select, Space, Switch, Table as AntTable, Tag, Typography } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
 import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
-import { AntdScope } from "@/components/phc/finance/AntdScope";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -73,7 +72,7 @@ type Contract = { id: string; contract_name: string };
 type Mode = "untagged" | "review" | "all";
 
 function LedgerAllocationPage() {
-  return <AntdScope><AllocationInner /></AntdScope>;
+  return <AllocationInner />;
 }
 
 function AllocationInner() {

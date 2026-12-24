@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button, Card, Checkbox, Flex, Progress, Space, Tag, Typography } from "antd";
 import { RobotOutlined } from "@ant-design/icons";
 import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { AGGREGATE_ENTITY_ID, runAiAgent } from "@/lib/ai-orchestrator-actions";
 import { decideOwnOutput } from "@/lib/ai-preferences-actions";
 import { ledgerTable, setDims } from "@/lib/finance/ledger-actions";

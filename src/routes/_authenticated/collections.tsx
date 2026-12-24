@@ -4,9 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card, Col, Flex, Input, Row, Segmented, Table as AntTable, Tag, Typography } from "antd";
 import { SearchOutlined } from "@ant-design/icons";
-import { AntdScope } from "@/components/phc/finance/AntdScope";
 import { Donut, Funnel } from "@/components/phc/finance/charts";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -135,7 +134,7 @@ function CollectionsPage() {
   const dueRows = (dues.data ?? []).filter((d) => matchesQuery(q, names.data?.get(dueDeals.data?.get(d.contract_id) ?? "")));
 
   return (
-    <AntdScope>
+    <>
       <Flex vertical gap={16} style={{ maxWidth: 1280, margin: "0 auto" }}>
         <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
         <Row gutter={[12, 12]}>
@@ -194,6 +193,6 @@ function CollectionsPage() {
           )}
         </Card>
       </Flex>
-    </AntdScope>
+    </>
   );
 }

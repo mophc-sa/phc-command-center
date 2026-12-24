@@ -2,8 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
-import { AntdScope } from "@/components/phc/finance/AntdScope";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { Alert, Badge, Button, Card, Col, Flex, Row, Skeleton, Space, Steps, Tag, Typography } from "antd";
 import { BankOutlined, ExclamationCircleFilled } from "@ant-design/icons";
 import { useAuth } from "@/hooks/useSupabaseAuth";
@@ -119,7 +118,7 @@ function FinancePage() {
   ];
 
   return (
-    <AntdScope>
+    <>
       <Flex vertical gap={16}>
         <PageHeader title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
         <Card
@@ -176,6 +175,6 @@ function FinancePage() {
           </Col>
         </Row>
       </Flex>
-    </AntdScope>
+    </>
   );
 }
