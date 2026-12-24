@@ -27,8 +27,9 @@ test("select rendering handles the __create__ sentinel before the generic value-
   expect(createBranchIdx).toBeLessThan(genericSetIdx);
 });
 
-test("the create-new SelectItem only renders when f.onCreateNew is present", () => {
-  expect(source).toMatch(/\{f\.onCreateNew \? \(\s*<SelectItem value="__create__">/);
+test("the create-new option only renders when f.onCreateNew is present", () => {
+  // antd Select (2026-12-24): the option list is data, so the guard sits on the array spread.
+  expect(source).toMatch(/\.\.\.\(f\.onCreateNew \? \[\{ value: "__create__"/);
 });
 
 test("newly-created options are merged into the rendered option list via extraOptions state", () => {

@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Button, Dropdown } from "antd";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { useI18n } from "@/lib/i18n";
@@ -69,7 +64,7 @@ export function RecordLifecycleMenu({
   archived?: boolean | null;
   onDone: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, dir } = useI18n();
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [unarchiveOpen, setUnarchiveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -84,32 +79,20 @@ export function RecordLifecycleMenu({
 
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            aria-label={t("lifecycle_menu_label")}
-            className="inline-flex items-center justify-center rounded-md border border-border p-1.5 text-muted-foreground hover:text-foreground"
-          >
-            <MoreHorizontal className="h-3.5 w-3.5" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          {canArchive ? (
-            <DropdownMenuItem onSelect={() => setArchiveOpen(true)}>{t("lifecycle_archive")}</DropdownMenuItem>
-          ) : null}
-          {canUnarchive ? (
-            <DropdownMenuItem onSelect={() => setUnarchiveOpen(true)}>{t("lifecycle_unarchive")}</DropdownMenuItem>
-          ) : null}
-          {canFlagDuplicate ? (
-            <DropdownMenuItem onSelect={() => setDuplicateOpen(true)}>{t("lifecycle_mark_duplicate")}</DropdownMenuItem>
-          ) : null}
-          {canRequestThisDelete ? (
-            <DropdownMenuItem className="text-destructive" onSelect={() => setDeleteOpen(true)}>
-              {t("lifecycle_request_delete")}
-            </DropdownMenuItem>
-          ) : null}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <Dropdown
+        trigger={["click"]}
+        placement={dir === "rtl" ? "bottomLeft" : "bottomRight"}
+        menu={{
+          items: [
+            ...(canArchive ? [{ key: "archive", label: t("lifecycle_archive"), onClick: () => setArchiveOpen(true) }] : []),
+            ...(canUnarchive ? [{ key: "unarchive", label: t("lifecycle_unarchive"), onClick: () => setUnarchiveOpen(true) }] : []),
+            ...(canFlagDuplicate ? [{ key: "duplicate", label: t("lifecycle_mark_duplicate"), onClick: () => setDuplicateOpen(true) }] : []),
+            ...(canRequestThisDelete ? [{ key: "delete", danger: true, label: t("lifecycle_request_delete"), onClick: () => setDeleteOpen(true) }] : []),
+          ],
+        }}
+      >
+        <Button size="small" icon={<MoreHorizontal className="h-3.5 w-3.5" />} aria-label={t("lifecycle_menu_label")} />
+      </Dropdown>
 
       <ActionDialog
         recordId={`${entityType}:${entityId}`}
