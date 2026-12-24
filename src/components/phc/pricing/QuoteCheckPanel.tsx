@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { Callout } from "@/components/phc/Callout";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { useI18n, formatNumber } from "@/lib/i18n";
@@ -49,7 +49,7 @@ export function QuoteCheckPanel({
       title={`${pick(TEXT.title, lang)}: ${rows.length} ${pick(TEXT.some, lang)}`}
       action={
         onReturn && portalRequest && toReturn.length > 0 ? (
-          <Button size="sm" variant="outline" onClick={() => onReturn({ lines: toReturn, message: supplierMessage(rows) })}>
+          <Button onClick={() => onReturn({ lines: toReturn, message: supplierMessage(rows) })}>
             {pick(TEXT.back, lang)}
           </Button>
         ) : undefined

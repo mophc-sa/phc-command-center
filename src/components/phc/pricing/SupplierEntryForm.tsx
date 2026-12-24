@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Input, Select } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { SkeletonTable } from "@/components/phc/Skeleton";
@@ -42,8 +42,6 @@ const TEXT = {
   originalHint: { en: "Attach it to the deal on the Package tab first.", ar: "أرفقه بالفرصة من تبويب الباكيج أولاً." },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 const CURRENCIES = ["SAR", "USD", "EUR", "AED", "GBP", "CNY"];
 // numeric(14,2) in the database; the SQL refuses 1e12 and above.
 const PRICE: DraftRules = { min: 0, below: 1e12 };
@@ -138,7 +136,7 @@ export function SupplierEntryForm({ file, onChanged, lockedVendorId }: PricingTa
 
   const priceInput = (lineId: string, k: "unit_cost" | "unit_cost_with_screen", label: Bi, sign: string) => (
     <>
-      <input type="text" inputMode="decimal" className={FIELD} disabled={busy} aria-label={`${pick(label, lang)}: ${sign}`}
+      <Input inputMode="decimal" disabled={busy} aria-label={`${pick(label, lang)}: ${sign}`}
         aria-invalid={err(`${lineId}:${k}`) ? true : undefined}
         value={val(lineId, k)} onChange={(e) => setCell(lineId, k, e.target.value)} />
       {err(`${lineId}:${k}`) ? <span className="block text-xs text-destructive">{err(`${lineId}:${k}`)}</span> : null}
@@ -150,10 +148,10 @@ export function SupplierEntryForm({ file, onChanged, lockedVendorId }: PricingTa
       <div className="space-y-3 text-sm">
         <label className="block max-w-sm space-y-1">
           <span>{pick(TEXT.supplier, lang)}</span>
-          <select className={FIELD} value={chosen} disabled={busy || !!current || !!lockedVendorId} onChange={(e) => setVendorId(e.target.value)}>
-            <option value="">{pick(TEXT.pick, lang)}</option>
-            {(vendors.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-          </select>
+          <Select popupMatchSelectWidth={false} value={chosen} disabled={busy || !!current || !!lockedVendorId} onChange={(v: string) => setVendorId(v)}>
+            <Select.Option value="">{pick(TEXT.pick, lang)}</Select.Option>
+            {(vendors.data ?? []).map((v) => <Select.Option key={v.id} value={v.id}>{v.name}</Select.Option>)}
+          </Select>
           {lockedVendorId ? <span className="block text-xs text-muted-foreground">{pick(TEXT.requestSupplier, lang)}</span>
             : current ? <span className="block text-xs text-muted-foreground">{pick(TEXT.oneSupplier, lang)}</span> : null}
         </label>
@@ -162,10 +160,10 @@ export function SupplierEntryForm({ file, onChanged, lockedVendorId }: PricingTa
         ) : (
           <label className="block max-w-sm space-y-1">
             <span>{pick(TEXT.original, lang)}</span>
-            <select className={FIELD} value={documentId} disabled={busy || docs.isLoading} onChange={(e) => setDocumentId(e.target.value)}>
-              <option value="">{pick(TEXT.noOriginal, lang)}</option>
-              {(docs.data ?? []).filter((d) => !d.superseded_by).map((d) => <option key={d.id} value={d.id}>{d.title || d.original_filename}</option>)}
-            </select>
+            <Select popupMatchSelectWidth={false} value={documentId} disabled={busy || docs.isLoading} onChange={(v: string) => setDocumentId(v)}>
+              <Select.Option value="">{pick(TEXT.noOriginal, lang)}</Select.Option>
+              {(docs.data ?? []).filter((d) => !d.superseded_by).map((d) => <Select.Option key={d.id} value={d.id}>{d.title || d.original_filename}</Select.Option>)}
+            </Select>
             <span className="block text-xs text-muted-foreground">{pick(TEXT.originalHint, lang)}</span>
           </label>
         )}
@@ -187,7 +185,7 @@ export function SupplierEntryForm({ file, onChanged, lockedVendorId }: PricingTa
                 <TableCell>{priceInput(l.id, "unit_cost", TEXT.unit, l.sign_type)}</TableCell>
                 <TableCell>{priceInput(l.id, "unit_cost_with_screen", TEXT.screen, l.sign_type)}</TableCell>
                 <TableCell>
-                  <input type="text" maxLength={500} className={FIELD} disabled={busy} aria-label={`${pick(TEXT.differs, lang)}: ${l.sign_type}`}
+                  <Input maxLength={500} disabled={busy} aria-label={`${pick(TEXT.differs, lang)}: ${l.sign_type}`}
                     value={val(l.id, "alternate_spec")} onChange={(e) => setCell(l.id, "alternate_spec", e.target.value)} />
                 </TableCell>
               </TableRow>
@@ -197,27 +195,27 @@ export function SupplierEntryForm({ file, onChanged, lockedVendorId }: PricingTa
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="space-y-1">
             <span>{pick(TEXT.lead, lang)}</span>
-            <input type="text" inputMode="numeric" className={FIELD} disabled={busy} aria-invalid={err("lead") ? true : undefined}
+            <Input inputMode="numeric" disabled={busy} aria-invalid={err("lead") ? true : undefined}
               value={terms.lead} onChange={(e) => { setTerms((t) => ({ ...t, lead: e.target.value })); setErrors((x) => { const { lead: _gone, ...rest } = x; return rest; }); }} />
             {err("lead") ? <span className="block text-xs text-destructive">{err("lead")}</span> : <span className="block text-xs text-muted-foreground">{pick(TEXT.keepBlank, lang)}</span>}
           </label>
           <label className="space-y-1">
             <span>{pick(TEXT.terms, lang)}</span>
-            <input type="text" maxLength={500} className={FIELD} disabled={busy} value={terms.payment} onChange={(e) => setTerms((t) => ({ ...t, payment: e.target.value }))} />
+            <Input maxLength={500} disabled={busy} value={terms.payment} onChange={(e) => setTerms((t) => ({ ...t, payment: e.target.value }))} />
           </label>
           <label className="space-y-1">
             <span>{pick(TEXT.valid, lang)}</span>
-            <input type="date" className={FIELD} disabled={busy} value={terms.valid} onChange={(e) => setTerms((t) => ({ ...t, valid: e.target.value }))} />
+            <Input type="date" disabled={busy} value={terms.valid} onChange={(e) => setTerms((t) => ({ ...t, valid: e.target.value }))} />
           </label>
           <label className="space-y-1">
             <span>{pick(TEXT.currency, lang)}</span>
-            <select className={FIELD} disabled={busy} value={currency} onChange={(e) => setTerms((t) => ({ ...t, currency: e.target.value }))}>
-              {[...new Set([currency, ...CURRENCIES])].map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
+            <Select popupMatchSelectWidth={false} disabled={busy} value={currency} onChange={(v: string) => setTerms((t) => ({ ...t, currency: v }))}>
+              {[...new Set([currency, ...CURRENCIES])].map((c) => <Select.Option key={c} value={c}>{c}</Select.Option>)}
+            </Select>
           </label>
         </div>
         {currency !== "SAR" ? <p className="text-amber-light">{pick(TEXT.currencyWarn, lang)}</p> : null}
-        <Button disabled={busy || !chosen} onClick={() => void save()}>{pick(busy ? TEXT.saving : TEXT.save, lang)}</Button>
+        <Button type="primary" disabled={busy || !chosen} onClick={() => void save()}>{pick(busy ? TEXT.saving : TEXT.save, lang)}</Button>
       </div>
     </Panel>
   );

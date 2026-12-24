@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Input } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { Callout } from "@/components/phc/Callout";
@@ -80,8 +80,6 @@ const TEXT = {
   sourceCol: { en: "Source", ar: "المصدر" },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-28 rounded-md border border-border bg-background px-2 py-1 text-end text-sm tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:text-muted-foreground";
 const COST_RULES: DraftRules = { min: 0, below: 1e10 };
 
 function CostBox({ saved, label, disabled, onCommit }: { saved: number | null; label: string; disabled: boolean; onCommit: (v: number) => void }) {
@@ -90,16 +88,15 @@ function CostBox({ saved, label, disabled, onCommit }: { saved: number | null; l
   const [error, setError] = useState<string | null>(null);
   return (
     <div>
-      <input
-        type="text" inputMode="decimal" className={FIELD} aria-label={label} value={text} disabled={disabled}
+      <Input
+        inputMode="decimal" aria-label={label} value={text} disabled={disabled}
         aria-invalid={error ? true : undefined}
         onChange={(e) => { setText(e.target.value); setError(null); }}
         onBlur={() => {
           const r = parseDraft(text, COST_RULES);
           if (!r.ok) return setError(draftError(r.reason, lang, COST_RULES));
           if (r.value != null && r.value !== saved) onCommit(r.value);
-        }}
-      />
+        }} />
       {error ? <div className="mt-1 max-w-40 text-xs text-destructive">{error}</div> : null}
     </div>
   );
@@ -172,8 +169,8 @@ export function ExpressReview(props: PricingTabProps) {
         </div>
         {work ? (
           <div className="mt-4 flex flex-wrap gap-2">
-            {approver ? <Button disabled={!ready || busy} onClick={() => setApproveOpen(true)}>{pick(TEXT.approve, lang)}</Button> : null}
-            <Button variant="outline" disabled={busy} onClick={() => setLeaveOpen(true)}>{pick(TEXT.leave, lang)}</Button>
+            {approver ? <Button type="primary" disabled={!ready || busy} onClick={() => setApproveOpen(true)}>{pick(TEXT.approve, lang)}</Button> : null}
+            <Button disabled={busy} onClick={() => setLeaveOpen(true)}>{pick(TEXT.leave, lang)}</Button>
           </div>
         ) : (
           <p className="mt-3 text-sm text-muted-foreground">{pick(TEXT.readOnly, lang)}</p>

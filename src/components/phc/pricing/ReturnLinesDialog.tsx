@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button, Checkbox, Input, Modal } from "antd";
 import { useI18n } from "@/lib/i18n";
 import { returnLinesToSupplier } from "@/lib/pricing-actions";
 import { addDays, REPLY_BY_PROBLEM, replyByProblem, riyadhToday } from "@/lib/supplier-portal";
@@ -25,8 +24,6 @@ const TEXT = {
   needNote: { en: "Say why the lines go back.", ar: "اذكر سبب إرجاع البنود." },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 
 export function ReturnLinesDialog({
   open, onOpenChange, fileId, fromPriceReview, lines, onDone, preset,
@@ -90,45 +87,49 @@ export function ReturnLinesDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{pick(fromPriceReview ? TEXT.titlePr : TEXT.title, lang)}</DialogTitle>
-          <DialogDescription>{pick(fromPriceReview ? TEXT.descPr : TEXT.desc, lang)}</DialogDescription>
-        </DialogHeader>
+    <Modal
+      open={open}
+      onCancel={() => onOpenChange(false)}
+      centered
+      destroyOnHidden
+      width={512}
+      title={pick(fromPriceReview ? TEXT.titlePr : TEXT.title, lang)}
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button disabled={busy} onClick={() => onOpenChange(false)}>{pick(TEXT.cancel, lang)}</Button>
+          <Button type="primary" disabled={busy} onClick={() => void submit()}>{pick(TEXT.send, lang)}</Button>
+        </div>
+      }
+    >
+      <p className="mb-3 text-sm text-muted-foreground">{pick(fromPriceReview ? TEXT.descPr : TEXT.desc, lang)}</p>
         <div className="space-y-3 text-sm">
           <fieldset className="max-h-56 space-y-1 overflow-y-auto">
             <legend className="mb-1">{pick(TEXT.lines, lang)}</legend>
             <div className="mb-1 flex gap-2">
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setPicked(new Set(lines.map((l) => l.id)))}>{pick(TEXT.all, lang)}</Button>
-              <Button type="button" size="sm" variant="outline" disabled={busy || picked.size === 0} onClick={() => setPicked(new Set())}>{pick(TEXT.none, lang)}</Button>
+              <Button disabled={busy} onClick={() => setPicked(new Set(lines.map((l) => l.id)))}>{pick(TEXT.all, lang)}</Button>
+              <Button disabled={busy || picked.size === 0} onClick={() => setPicked(new Set())}>{pick(TEXT.none, lang)}</Button>
             </div>
             {lines.map((l) => (
               <label key={l.id} className="flex items-center gap-2">
-                <input type="checkbox" disabled={busy} checked={picked.has(l.id)} onChange={() => toggle(l.id)} />
+                <Checkbox disabled={busy} checked={picked.has(l.id)} onChange={() => toggle(l.id)} />
                 <span>{l.label}</span>
               </label>
             ))}
           </fieldset>
           <label className="block space-y-1">
             <span>{pick(TEXT.replyBy, lang)}</span>
-            <input type="date" className={FIELD} min={riyadhToday()} max={addDays(riyadhToday(), 180)} disabled={busy} value={replyBy} onChange={(e) => setReplyBy(e.target.value)} />
+            <Input type="date" min={riyadhToday()} max={addDays(riyadhToday(), 180)} disabled={busy} value={replyBy} onChange={(e) => setReplyBy(e.target.value)} />
           </label>
           <label className="block space-y-1">
             <span>{pick(TEXT.note, lang)}</span>
-            <textarea className={FIELD} rows={2} maxLength={1000} disabled={busy} value={note} onChange={(e) => setNote(e.target.value)} />
+            <Input.TextArea rows={2} maxLength={1000} disabled={busy} value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <label className="block space-y-1">
             <span>{pick(TEXT.message, lang)}</span>
-            <textarea className={FIELD} rows={2} maxLength={1000} disabled={busy} value={message} onChange={(e) => setMessage(e.target.value)} />
+            <Input.TextArea rows={2} maxLength={1000} disabled={busy} value={message} onChange={(e) => setMessage(e.target.value)} />
           </label>
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         </div>
-        <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>{pick(TEXT.cancel, lang)}</Button>
-          <Button disabled={busy} onClick={() => void submit()}>{pick(TEXT.send, lang)}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </Modal>
   );
 }

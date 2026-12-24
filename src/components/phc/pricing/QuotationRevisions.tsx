@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { SkeletonTable } from "@/components/phc/Skeleton";
@@ -94,11 +94,9 @@ export function QuotationRevisions({ fileId, canSend, onChanged }: { fileId: str
               <TableCell className="text-end">
                 <div className="flex justify-end gap-2">
                   {canSend && r.is_current && r.status === "approved" ? (
-                    <Button size="sm" variant="outline" onClick={() => setSendId(r.id)}>{pick(TEXT.markSent, lang)}</Button>
+                    <Button onClick={() => setSendId(r.id)}>{pick(TEXT.markSent, lang)}</Button>
                   ) : null}
-                  <Button size="sm" variant="ghost" asChild>
-                    <Link to="/quotation-print/$revisionId" params={{ revisionId: r.id }}>{pick(TEXT.open, lang)}</Link>
-                  </Button>
+                  <Link to="/quotation-print/$revisionId" params={{ revisionId: r.id }} className="inline-flex h-8 items-center rounded-md px-3 text-sm hover:bg-muted">{pick(TEXT.open, lang)}</Link>
                 </div>
               </TableCell>
             </TableRow>

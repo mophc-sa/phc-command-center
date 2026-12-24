@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { Panel } from "@/components/phc/Panel";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { ActionDialog } from "@/components/phc/ActionDialog";
@@ -139,8 +139,8 @@ export function SupplierInvitationPanel({
 
         {isOpen && rights.is_pricer ? (
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setDialog("extend")}>{pick(TEXT.extend, lang)}</Button>
-            <Button variant="outline" onClick={() => setDialog("cancel")}>{pick(TEXT.cancel, lang)}</Button>
+            <Button onClick={() => setDialog("extend")}>{pick(TEXT.extend, lang)}</Button>
+            <Button onClick={() => setDialog("cancel")}>{pick(TEXT.cancel, lang)}</Button>
           </div>
         ) : null}
         {isOpen && rights.is_pricer ? (

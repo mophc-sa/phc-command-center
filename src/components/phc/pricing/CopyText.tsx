@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Input } from "antd";
 import { useI18n } from "@/lib/i18n";
 import { pick, type Bi } from "@/lib/pricing-text";
 
@@ -24,17 +24,16 @@ export function CopyText({ label, text }: { label: string; text: string }) {
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs text-muted-foreground">{label}</span>
-        <Button size="sm" variant="outline" onClick={() => void copy()}>{pick(TEXT.copy, lang)}</Button>
+        <Button onClick={() => void copy()}>{pick(TEXT.copy, lang)}</Button>
       </div>
-      <textarea
+      <Input.TextArea
         readOnly
         dir="auto"
         aria-label={label}
-        className="w-full rounded-md border border-border bg-surface-2/40 p-2 text-xs text-foreground"
         rows={3}
         value={text}
         onFocus={(e) => e.currentTarget.select()}
-      />
+       className="w-full" />
     </div>
   );
 }

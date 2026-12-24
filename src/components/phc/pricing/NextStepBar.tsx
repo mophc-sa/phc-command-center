@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { useI18n } from "@/lib/i18n";
 import type { PricingState } from "@/lib/pricing";
 import { NEXT_OWNER_LABEL, PRICING_TAB_LABEL, type PricingRights, type PricingTab } from "@/lib/pricing-access";
@@ -30,7 +30,7 @@ export function NextStepBar({ state, rights, express, current, onGo }: {
         <p className="text-muted-foreground">{pick(n.action, lang)}</p>
       </div>
       {state !== "closed" && n.tab !== current ? (
-        <Button size="sm" variant={n.mine ? "default" : "outline"} onClick={() => onGo(n.tab)}>
+        <Button type={n.mine ? "primary" : "default"} onClick={() => onGo(n.tab)}>
           {pick(TEXT.open, lang)} {pick(PRICING_TAB_LABEL[n.tab], lang)} <ArrowRight className="size-4 rtl:rotate-180" />
         </Button>
       ) : null}

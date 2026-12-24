@@ -2,7 +2,7 @@ import { riyadhDay } from "@/lib/riyadh-day";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Checkbox, Input, Select } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { StatusPill } from "@/components/phc/StatusPill";
@@ -24,8 +24,6 @@ import {
 } from "@/lib/pricing-settings";
 import { dbMessage, draftError, pick, type Bi } from "@/lib/pricing-text";
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 const today = () => riyadhDay();
 
 function useSaver() {
@@ -92,7 +90,7 @@ export function InstallationRatesCard({ canEdit }: { canEdit: boolean }) {
   const numField = (k: RateField, label: Bi) => (
     <label className="space-y-1 text-sm">
       <span>{pick(label, lang)}</span>
-      <input type="text" inputMode="decimal" className={FIELD} aria-invalid={errors[k] ? true : undefined}
+      <Input inputMode="decimal" aria-invalid={errors[k] ? true : undefined}
         value={form[k]}
         onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, [k]: v })); setErrors((x) => ({ ...x, [k]: undefined })); }} />
       <Err>{errors[k]}</Err>
@@ -163,13 +161,13 @@ export function InstallationRatesCard({ canEdit }: { canEdit: boolean }) {
             <div className="grid gap-3 sm:grid-cols-5">
               <label className="space-y-1 text-sm">
                 <span>{pick(RT.type, lang)}</span>
-                <select className={FIELD} value={form.install_type} onChange={(e) => setForm((f) => ({ ...f, install_type: e.target.value as InstallType }))}>
-                  {INSTALL_TYPES.map((t) => <option key={t} value={t}>{pick(INSTALL_TYPE_LABEL[t], lang)}</option>)}
-                </select>
+                <Select popupMatchSelectWidth={false} value={form.install_type} onChange={(v: string) => setForm((f) => ({ ...f, install_type: v as InstallType }))}>
+                  {INSTALL_TYPES.map((t) => <Select.Option key={t} value={t}>{pick(INSTALL_TYPE_LABEL[t], lang)}</Select.Option>)}
+                </Select>
               </label>
               <label className="space-y-1 text-sm">
                 <span>{pick(RT.from, lang)} <span className="text-xs text-muted-foreground">({pick(RT.fromHint, lang)})</span></span>
-                <input type="date" min={d} className={FIELD} aria-invalid={errors.effective_from ? true : undefined} value={form.effective_from}
+                <Input type="date" min={d} aria-invalid={errors.effective_from ? true : undefined} value={form.effective_from}
                   onChange={(e) => { const v = e.target.value; setForm((f) => ({ ...f, effective_from: v })); setErrors((x) => ({ ...x, effective_from: undefined })); }} />
                 <Err>{errors.effective_from}</Err>
               </label>
@@ -182,7 +180,7 @@ export function InstallationRatesCard({ canEdit }: { canEdit: boolean }) {
               {numField("scaffold_add", RT.scaffold)}
               {numField("crane_add", RT.crane)}
             </div>
-            <Button size="sm" onClick={() => void submit()}>{pick(RT.save, lang)}</Button>
+            <Button type="primary" onClick={() => void submit()}>{pick(RT.save, lang)}</Button>
           </div>
         ) : null}
       </div>
@@ -278,10 +276,10 @@ export function DefaultsCard({ canEditRates, canSetMargins }: { canEditRates: bo
                     <TableCell className="text-end">
                       {editable ? (
                         <>
-                          <input type="text" inputMode="decimal" className={`${FIELD} w-28`} aria-label={label}
+                          <Input inputMode="decimal" aria-label={label}
                             aria-invalid={errors[r.key] ? true : undefined}
                             value={e.value ?? draftText(r.value)}
-                            onChange={(ev) => { const v = ev.target.value; setEdits((m) => ({ ...m, [r.key]: { ...m[r.key], value: v } })); setErrors((x) => ({ ...x, [r.key]: "" })); }} />
+                            onChange={(ev) => { const v = ev.target.value; setEdits((m) => ({ ...m, [r.key]: { ...m[r.key], value: v } })); setErrors((x) => ({ ...x, [r.key]: "" })); }}  className="w-28" />
                           <Err>{errors[r.key]}</Err>
                         </>
                       ) : (
@@ -290,7 +288,7 @@ export function DefaultsCard({ canEditRates, canSetMargins }: { canEditRates: bo
                     </TableCell>
                     <TableCell>
                       {editable ? (
-                        <input className={FIELD} aria-label={`${pick(DT.note, lang)}: ${label}`}
+                        <Input aria-label={`${pick(DT.note, lang)}: ${label}`}
                           value={e.note ?? r.note ?? ""} onChange={(ev) => { const v = ev.target.value; setEdits((m) => ({ ...m, [r.key]: { ...m[r.key], note: v } })); }} />
                       ) : (
                         <span className="text-muted-foreground">{r.note}</span>
@@ -300,7 +298,7 @@ export function DefaultsCard({ canEditRates, canSetMargins }: { canEditRates: bo
                     {anyEdit ? (
                       <TableCell className="text-end">
                         {editable ? (
-                          <Button size="sm" variant="outline" disabled={e.value === undefined && e.note === undefined}
+                          <Button disabled={e.value === undefined && e.note === undefined}
                             onClick={() => void saveRow(r.key, r)}>
                             {pick(DT.save, lang)}
                           </Button>
@@ -331,15 +329,15 @@ export function DefaultsCard({ canEditRates, canSetMargins }: { canEditRates: bo
             <div className="grid items-start gap-2 sm:grid-cols-[1fr_3fr_auto]">
               <label className="space-y-1">
                 <span>{pick(DT.pct, lang)}</span>
-                <input type="text" inputMode="decimal" className={FIELD} aria-invalid={floorError ? true : undefined} value={floorForm.pct}
+                <Input inputMode="decimal" aria-invalid={floorError ? true : undefined} value={floorForm.pct}
                   onChange={(e) => { const v = e.target.value; setFloorForm((f) => ({ ...f, pct: v })); setFloorError(""); }} />
                 <Err>{floorError}</Err>
               </label>
               <label className="space-y-1">
                 <span>{pick(DT.why, lang)}</span>
-                <input className={FIELD} value={floorForm.why} onChange={(e) => setFloorForm((f) => ({ ...f, why: e.target.value }))} />
+                <Input value={floorForm.why} onChange={(e) => setFloorForm((f) => ({ ...f, why: e.target.value }))} />
               </label>
-              <Button size="sm" className="sm:mt-6" disabled={floorForm.pct.trim() === "" || !floorForm.why.trim()} onClick={() => void saveFloor()}>
+              <Button type="primary" className="sm:mt-6" disabled={floorForm.pct.trim() === "" || !floorForm.why.trim()} onClick={() => void saveFloor()}>
                 {pick(DT.setFloor, lang)}
               </Button>
             </div>
@@ -411,21 +409,21 @@ export function CatalogCard({ canEdit }: { canEdit: boolean }) {
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="space-y-1 text-sm">
             <span>{pick(CT.nameEn, lang)}</span>
-            <input className={FIELD} value={it.name_en} onChange={(ev) => setItem({ name_en: ev.target.value, ...(e.id ? {} : { code: catalogCodeFrom(ev.target.value) }) })} />
+            <Input value={it.name_en} onChange={(ev) => setItem({ name_en: ev.target.value, ...(e.id ? {} : { code: catalogCodeFrom(ev.target.value) }) })} />
           </label>
           <label className="space-y-1 text-sm">
             <span>{pick(CT.nameAr, lang)}</span>
-            <input className={FIELD} dir="rtl" value={it.name_ar} onChange={(ev) => setItem({ name_ar: ev.target.value })} />
+            <Input dir="rtl" value={it.name_ar} onChange={(ev) => setItem({ name_ar: ev.target.value })} />
           </label>
           <label className="space-y-1 text-sm">
             <span>{pick(CT.unit, lang)}</span>
-            <select className={FIELD} value={it.unit} onChange={(ev) => setItem({ unit: ev.target.value as CatalogRow["unit"] })}>
-              {(["lump", "item", "m2"] as const).map((u) => <option key={u} value={u}>{unitLabel(u)}</option>)}
-            </select>
+            <Select popupMatchSelectWidth={false} value={it.unit} onChange={(v: string) => setItem({ unit: v as CatalogRow["unit"] })}>
+              {(["lump", "item", "m2"] as const).map((u) => <Select.Option key={u} value={u}>{unitLabel(u)}</Select.Option>)}
+            </Select>
           </label>
           <label className="space-y-1 text-sm">
             <span>{pick(CT.rate, lang)}</span>
-            <input type="text" inputMode="decimal" className={FIELD} aria-invalid={errors.rate ? true : undefined} value={e.draft.rate}
+            <Input inputMode="decimal" aria-invalid={errors.rate ? true : undefined} value={e.draft.rate}
               onChange={(ev) => { setText({ rate: ev.target.value }); setErrors((x) => ({ ...x, rate: undefined })); }} />
             <Err>{errors.rate}</Err>
           </label>
@@ -434,7 +432,7 @@ export function CatalogCard({ canEdit }: { canEdit: boolean }) {
             <div className="flex flex-wrap gap-3">
               {INSTALL_TYPES.map((t) => (
                 <label key={t} className="flex items-center gap-1">
-                  <input type="checkbox" checked={it.suggest_for.includes(t)}
+                  <Checkbox checked={it.suggest_for.includes(t)}
                     onChange={(ev) => setItem({ suggest_for: ev.target.checked ? [...it.suggest_for, t] : it.suggest_for.filter((x) => x !== t) })} />
                   {pick(INSTALL_TYPE_LABEL[t], lang)}
                 </label>
@@ -443,26 +441,26 @@ export function CatalogCard({ canEdit }: { canEdit: boolean }) {
           </fieldset>
           <label className="space-y-1 text-sm">
             <span>{pick(CT.minHeight, lang)}</span>
-            <input type="text" inputMode="decimal" className={FIELD} aria-invalid={errors.minHeight ? true : undefined} value={e.draft.minHeight}
+            <Input inputMode="decimal" aria-invalid={errors.minHeight ? true : undefined} value={e.draft.minHeight}
               onChange={(ev) => { setText({ minHeight: ev.target.value }); setErrors((x) => ({ ...x, minHeight: undefined })); }} />
             <Err>{errors.minHeight}</Err>
           </label>
           <div className="space-y-2 text-sm">
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={it.suggest_if_cinema} onChange={(ev) => setItem({ suggest_if_cinema: ev.target.checked })} />
+              <Checkbox checked={it.suggest_if_cinema} onChange={(ev) => setItem({ suggest_if_cinema: ev.target.checked })} />
               {pick(CT.cinema, lang)}
             </label>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={it.active} onChange={(ev) => setItem({ active: ev.target.checked })} />
+              <Checkbox checked={it.active} onChange={(ev) => setItem({ active: ev.target.checked })} />
               {pick(CT.active, lang)}
             </label>
           </div>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" disabled={it.code.length < 2 || !it.name_en.trim() || !it.name_ar.trim()} onClick={() => void submit(e)}>
+          <Button type="primary" disabled={it.code.length < 2 || !it.name_en.trim() || !it.name_ar.trim()} onClick={() => void submit(e)}>
             {pick(CT.save, lang)}
           </Button>
-          <Button size="sm" variant="outline" onClick={() => { setEditing(null); setErrors({}); }}>{pick(CT.cancel, lang)}</Button>
+          <Button onClick={() => { setEditing(null); setErrors({}); }}>{pick(CT.cancel, lang)}</Button>
         </div>
       </div>
     );
@@ -470,7 +468,7 @@ export function CatalogCard({ canEdit }: { canEdit: boolean }) {
 
   return (
     <Panel title={pick(CT.title, lang)} subtitle={pick(CT.sub, lang)}
-      action={canEdit && !editing ? <Button size="sm" variant="outline" onClick={() => { setErrors({}); setEditing({ id: null, draft: EMPTY_ITEM() }); }}>{pick(CT.add, lang)}</Button> : undefined}>
+      action={canEdit && !editing ? <Button onClick={() => { setErrors({}); setEditing({ id: null, draft: EMPTY_ITEM() }); }}>{pick(CT.add, lang)}</Button> : undefined}>
       <div className="space-y-4">
         {editing ? form(editing) : null}
         {catalog.isLoading ? (
@@ -508,7 +506,7 @@ export function CatalogCard({ canEdit }: { canEdit: boolean }) {
                   <TableCell className="tabular-nums">{c.effective_from}</TableCell>
                   {canEdit ? (
                     <TableCell className="text-end">
-                      <Button size="sm" variant="ghost" onClick={() => {
+                      <Button type="text" onClick={() => {
                         setErrors({});
                         setEditing({
                           id: c.id,

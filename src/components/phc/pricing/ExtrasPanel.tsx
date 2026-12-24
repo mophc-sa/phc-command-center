@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Input, Select } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { SkeletonTable } from "@/components/phc/Skeleton";
@@ -38,8 +38,6 @@ const TEXT = {
   saved: { en: "Saved", ar: "تم الحفظ" },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 
 export function ExtrasPanel({ file, rights, onChanged }: PricingTabProps) {
   const { lang } = useI18n();
@@ -106,7 +104,7 @@ export function ExtrasPanel({ file, rights, onChanged }: PricingTabProps) {
 
   return (
     <Panel title={pick(TEXT.title, lang)} subtitle={pick(TEXT.sub, lang)}
-      action={canCheck ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void check()}>{pick(TEXT.check, lang)}</Button> : undefined}>
+      action={canCheck ? <Button disabled={busy} onClick={() => void check()}>{pick(TEXT.check, lang)}</Button> : undefined}>
       <div className="space-y-4">
         {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">{pick(TEXT.none, lang)}</p>
@@ -130,18 +128,18 @@ export function ExtrasPanel({ file, rights, onChanged }: PricingTabProps) {
                     <TableCell>{name(x)}{x.catalog ? <span className="text-xs text-muted-foreground"> · {x.catalog.unit}</span> : null}</TableCell>
                     <TableCell className="text-end">
                       {open ? (
-                        <input type="text" inputMode="decimal" className={`${FIELD} w-24`} aria-label={`${pick(TEXT.qty, lang)}: ${name(x)}`}
+                        <Input inputMode="decimal" aria-label={`${pick(TEXT.qty, lang)}: ${name(x)}`}
                           value={e.quantity ?? String(x.quantity)} disabled={busy}
-                          onChange={(ev) => setEdits((m) => ({ ...m, [x.id]: { ...m[x.id], quantity: ev.target.value } }))} />
+                          onChange={(ev) => setEdits((m) => ({ ...m, [x.id]: { ...m[x.id], quantity: ev.target.value } }))}  className="w-24" />
                       ) : (
                         <span className="tabular-nums">{formatNumber(x.quantity, lang)}</span>
                       )}
                     </TableCell>
                     <TableCell className="text-end">
                       {open ? (
-                        <input type="text" inputMode="decimal" className={`${FIELD} w-28`} aria-label={`${pick(TEXT.rate, lang)}: ${name(x)}`}
+                        <Input inputMode="decimal" aria-label={`${pick(TEXT.rate, lang)}: ${name(x)}`}
                           value={e.rate ?? String(x.rate)} disabled={busy}
-                          onChange={(ev) => setEdits((m) => ({ ...m, [x.id]: { ...m[x.id], rate: ev.target.value } }))} />
+                          onChange={(ev) => setEdits((m) => ({ ...m, [x.id]: { ...m[x.id], rate: ev.target.value } }))}  className="w-28" />
                       ) : (
                         <span className="tabular-nums">{formatNumber(x.rate, lang)}</span>
                       )}
@@ -155,7 +153,7 @@ export function ExtrasPanel({ file, rights, onChanged }: PricingTabProps) {
                     <TableCell className="text-end">
                       {open ? (
                         <div className="flex justify-end gap-1">
-                          <Button size="sm" disabled={busy} onClick={() => {
+                          <Button type="primary" disabled={busy} onClick={() => {
                             const q = parsed(e.quantity), rt = parsed(e.rate);
                             if (!q.ok) return void toast.error(q.message);
                             if (!rt.ok) return void toast.error(rt.message);
@@ -163,7 +161,7 @@ export function ExtrasPanel({ file, rights, onChanged }: PricingTabProps) {
                           }}>
                             {pick(TEXT.accept, lang)}
                           </Button>
-                          <Button size="sm" variant="outline" disabled={busy} onClick={() => setDismissing(x)}>{pick(TEXT.dismiss, lang)}</Button>
+                          <Button disabled={busy} onClick={() => setDismissing(x)}>{pick(TEXT.dismiss, lang)}</Button>
                         </div>
                       ) : null}
                     </TableCell>
@@ -178,24 +176,24 @@ export function ExtrasPanel({ file, rights, onChanged }: PricingTabProps) {
           <div className="grid items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
             <label className="space-y-1 text-sm">
               <span>{pick(TEXT.add, lang)}</span>
-              <select className={FIELD} disabled={busy} value={add.id} onChange={(e) => setAdd((a) => ({ ...a, id: e.target.value }))}>
-                <option value="">{pick(TEXT.pickItem, lang)}</option>
+              <Select popupMatchSelectWidth={false} disabled={busy} value={add.id} onChange={(v: string) => setAdd((a) => ({ ...a, id: v }))}>
+                <Select.Option value="">{pick(TEXT.pickItem, lang)}</Select.Option>
                 {(catalog.data ?? []).filter((c) => c.active).map((c) => (
-                  <option key={c.id} value={c.id}>{lang === "ar" ? c.name_ar : c.name_en} · {c.unit}</option>
+                  <Select.Option key={c.id} value={c.id}>{lang === "ar" ? c.name_ar : c.name_en} · {c.unit}</Select.Option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="space-y-1 text-sm">
               <span>{pick(TEXT.qty, lang)}</span>
-              <input type="text" inputMode="decimal" className={FIELD} disabled={busy} value={add.quantity} onChange={(e) => setAdd((a) => ({ ...a, quantity: e.target.value }))} />
+              <Input inputMode="decimal" disabled={busy} value={add.quantity} onChange={(e) => setAdd((a) => ({ ...a, quantity: e.target.value }))} />
             </label>
             <label className="space-y-1 text-sm">
               <span>{pick(TEXT.rate, lang)}</span>
-              <input type="text" inputMode="decimal" className={FIELD} disabled={busy} value={add.rate}
+              <Input inputMode="decimal" disabled={busy} value={add.rate}
                 placeholder={String((catalog.data ?? []).find((c) => c.id === add.id)?.default_rate ?? "")}
                 onChange={(e) => setAdd((a) => ({ ...a, rate: e.target.value }))} />
             </label>
-            <Button disabled={busy || !add.id || !(addQty.ok && (addQty.value ?? 0) > 0)}
+            <Button type="primary" disabled={busy || !add.id || !(addQty.ok && (addQty.value ?? 0) > 0)}
               onClick={() => {
                 const rt = parsed(add.rate);
                 if (!rt.ok) return void toast.error(rt.message);

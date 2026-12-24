@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { SkeletonTable } from "@/components/phc/Skeleton";
@@ -105,7 +105,7 @@ export function HistoricalComparablesPanel({ revisionId, lines }: { revisionId: 
       title={pick(TEXT.title, lang)}
       subtitle={pick(TEXT.sub, lang)}
       action={
-        <Button variant="outline" disabled={progress != null || starts.length === 0} onClick={() => void runReview()}>
+        <Button disabled={progress != null || starts.length === 0} onClick={() => void runReview()}>
           {progress ? `${pick(TEXT.running, lang)} ${progress.done}/${progress.of}` : pick(TEXT.run, lang)}
         </Button>
       }

@@ -9,7 +9,7 @@
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, Input, Select } from "antd";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { confirmAction } from "@/components/phc/ConfirmHost";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -170,14 +170,14 @@ export function BoqSheet({ fileId, lines, columns, editable, estimates, onChange
         onClick={() => { if (editable && (col.kind === "bool" || col.kind === "tri") && !busy) void toggle(line, col); }}
         onDoubleClick={() => { if (col.kind !== "bool" && col.kind !== "tri") startEdit(col, line); }}>
         {isEditing && col.kind === "install" ? (
-          <select autoFocus className={INPUT} value={draft} onChange={(e) => setDraft(e.target.value)}
+          <Select popupMatchSelectWidth={false} autoFocus value={draft} onChange={(v: string) => setDraft(v)}
             onBlur={() => void commit(r, c, draft)}
-            onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") void commit(r, c, draft, () => move(r + 1, c)); if (e.key === "Escape") { setEditing(false); root.current?.focus(); } }}>
-            <option value="">—</option>
-            {INSTALL_TYPES.map((t: InstallType) => <option key={t} value={t}>{pick(INSTALL_TYPE_LABEL[t], lang)}</option>)}
-          </select>
+            onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") void commit(r, c, draft, () => move(r + 1, c)); if (e.key === "Escape") { setEditing(false); root.current?.focus(); } }} size="small" className="w-full min-w-[5rem]">
+            <Select.Option value="">—</Select.Option>
+            {INSTALL_TYPES.map((t: InstallType) => <Select.Option key={t} value={t}>{pick(INSTALL_TYPE_LABEL[t], lang)}</Select.Option>)}
+          </Select>
         ) : isEditing ? (
-          <input autoFocus className={INPUT} value={draft} inputMode={col.kind === "number" ? "decimal" : undefined}
+          <Input autoFocus value={draft} inputMode={col.kind === "number" ? "decimal" : undefined}
             onFocus={(e) => e.currentTarget.setSelectionRange(draft.length, draft.length)}
             onChange={(e) => setDraft(e.target.value)} onBlur={() => void commit(r, c, draft)}
             onKeyDown={(e) => {
@@ -185,7 +185,7 @@ export function BoqSheet({ fileId, lines, columns, editable, estimates, onChange
               if (e.key === "Enter") { e.preventDefault(); void commit(r, c, draft, () => { move(r + 1, c); root.current?.focus(); }); }
               else if (e.key === "Tab") { e.preventDefault(); void commit(r, c, draft, () => { move(r, c + (e.shiftKey ? -1 : 1)); root.current?.focus(); }); }
               else if (e.key === "Escape") { setEditing(false); root.current?.focus(); }
-            }} />
+            }}  size="small" className="w-full min-w-[5rem]" />
         ) : (
           <span className={shown ? "" : "text-muted-foreground"}>{shown || "·"}</span>
         )}
@@ -253,13 +253,13 @@ export function BoqSheet({ fileId, lines, columns, editable, estimates, onChange
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         {editable ? (
-          <Button size="sm" variant="outline" disabled={busy}
+          <Button disabled={busy}
             onClick={() => void guard(async () => { await importBoqLines(fileId, [{ sign_type: pick(TEXT.newLine, lang), quantity: 1 }]); setSel({ r: lines.length, c: 0 }); })}>
             <Plus className="me-1 h-3.5 w-3.5" />{pick(TEXT.add, lang)}
           </Button>
         ) : <span />}
         {editable ? (
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => setColDialog({ rename: null })}>
+          <Button disabled={busy} onClick={() => setColDialog({ rename: null })}>
             <Plus className="me-1 h-3.5 w-3.5" />{pick(TEXT.addCol, lang)}
           </Button>
         ) : null}

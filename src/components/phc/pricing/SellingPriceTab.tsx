@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Input } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { Panel } from "@/components/phc/Panel";
@@ -94,8 +94,6 @@ const TEXT = {
   pricerNote: { en: "Only the GM sets margins and selling prices. You set the cost choices: screen price, install type, logistics and extras.", ar: "الهوامش وأسعار البيع يضعها المدير العام فقط. أنت تضبط اختيارات التكلفة: سعر الشاشة ونوع التركيب والشحن والبنود الإضافية." },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-24 rounded-md border border-border bg-background px-2 py-1 text-end text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 
 /**
  * A number box that keeps its text as typed and turns it into a number only when you leave it
@@ -124,8 +122,8 @@ function NumberBox(props: {
   }, [id, unsaved, onUnsaved]);
   return (
     <div>
-      <input
-        type="text" inputMode="decimal" className={FIELD} aria-label={props.label} title={props.title}
+      <Input
+        inputMode="decimal" aria-label={props.label} title={props.title}
         aria-invalid={error ? true : undefined}
         value={text} placeholder={props.placeholder} disabled={props.disabled}
         onChange={(e) => { setText(e.target.value); setError(null); }}
@@ -133,8 +131,7 @@ function NumberBox(props: {
           const r = parseDraft(text, props.rules);
           if (!r.ok) return setError(draftError(r.reason, lang, props.rules));
           if (r.value !== props.saved) props.onCommit(r.value);
-        }}
-      />
+        }} />
       {error ? <div className="mt-1 max-w-48 text-xs text-destructive">{error}</div> : null}
     </div>
   );
@@ -294,7 +291,7 @@ export function SellingPriceTab(props: PricingTabProps) {
       {props.goToCost ? (
         <p className="text-sm text-muted-foreground">
           {pick(TEXT.costLink, lang)}{" "}
-          <Button size="sm" variant="outline" onClick={props.goToCost}>{pick(TEXT.costLinkBtn, lang)}</Button>
+          <Button onClick={props.goToCost}>{pick(TEXT.costLinkBtn, lang)}</Button>
         </p>
       ) : null}
       <CostInputsPanel {...props} onPending={setInputsPending} />
@@ -409,7 +406,7 @@ export function SellingPriceTab(props: PricingTabProps) {
           {canBuild && suggestStatus === "failed" ? (
             <p className="text-destructive">
               {pick(TEXT.suggestFailed, lang)}{" "}
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => void suggest.refetch()}>{pick(TEXT.retry, lang)}</Button>
+              <Button disabled={busy} onClick={() => void suggest.refetch()}>{pick(TEXT.retry, lang)}</Button>
             </p>
           ) : null}
           {canBuild && suggestStatus !== "failed" && (openCount == null || suggestStatus === "running") ? <p className="text-muted-foreground">{pick(TEXT.openUnknown, lang)}</p> : null}
@@ -430,10 +427,10 @@ export function SellingPriceTab(props: PricingTabProps) {
           {canBuild && inputsPending ? <p className="text-destructive">{pick(TEXT.inputsPending, lang)}</p> : null}
           {canBuild ? (
             <div className="flex flex-wrap gap-2">
-              <Button variant="outline" disabled={busy || !buildOk} onClick={() => void build()}>
+              <Button disabled={busy || !buildOk} onClick={() => void build()}>
                 {pick(TEXT.build, lang)}
               </Button>
-              <Button disabled={busy || !canPropose} onClick={() => setSnapshot(t ?? null)}>
+              <Button type="primary" disabled={busy || !canPropose} onClick={() => setSnapshot(t ?? null)}>
                 {pick(TEXT.propose, lang)}
               </Button>
             </div>

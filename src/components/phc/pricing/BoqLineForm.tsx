@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Checkbox, Input, Select } from "antd";
 import { useI18n } from "@/lib/i18n";
 import type { InstallType } from "@/lib/pricing";
 import { importBoqLines } from "@/lib/pricing-actions";
@@ -14,8 +14,6 @@ const TEXT = {
   added: { en: "Line added", ar: "أُضيف البند" },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
 const EMPTY = { sign_type: "", description: "", quantity: "", unit: "", install_type: "", width_mm: "", height_mm: "", weight_kg: "", mount_height_m: "", has_screen: false, needs_floor_cut: false };
 
 export function BoqLineForm({ fileId, onDone }: { fileId: string; onDone: () => void }) {
@@ -54,7 +52,7 @@ export function BoqLineForm({ fileId, onDone }: { fileId: string; onDone: () => 
   const input = (k: "sign_type" | "description" | "quantity" | "unit" | "width_mm" | "height_mm" | "weight_kg" | "mount_height_m", type = "text") => (
     <label className="space-y-1 text-sm">
       <span>{pick(BOQ_FIELD_LABEL[k], lang)}</span>
-      <input className={FIELD} type={type} value={v[k]} onChange={set(k)} />
+      <Input type={type} value={v[k]} onChange={set(k)} />
     </label>
   );
 
@@ -68,27 +66,27 @@ export function BoqLineForm({ fileId, onDone }: { fileId: string; onDone: () => 
         {input("unit")}
         <label className="space-y-1 text-sm">
           <span>{pick(BOQ_FIELD_LABEL.install_type, lang)}</span>
-          <select className={FIELD} value={v.install_type} onChange={set("install_type")}>
-            <option value="">{pick(TEXT.none, lang)}</option>
+          <Select popupMatchSelectWidth={false} value={v.install_type} onChange={(v: string) => set("install_type")({ target: { value: v } })}>
+            <Select.Option value="">{pick(TEXT.none, lang)}</Select.Option>
             {INSTALL_TYPES.map((t) => (
-              <option key={t} value={t}>{pick(INSTALL_TYPE_LABEL[t], lang)}</option>
+              <Select.Option key={t} value={t}>{pick(INSTALL_TYPE_LABEL[t], lang)}</Select.Option>
             ))}
-          </select>
+          </Select>
         </label>
         {input("width_mm", "number")}
         {input("height_mm", "number")}
         {input("weight_kg", "number")}
         {input("mount_height_m", "number")}
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={v.has_screen} onChange={(e) => setV((x) => ({ ...x, has_screen: e.target.checked }))} />
+          <Checkbox checked={v.has_screen} onChange={(e) => setV((x) => ({ ...x, has_screen: e.target.checked }))} />
           {pick(BOQ_FIELD_LABEL.has_screen, lang)}
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={v.needs_floor_cut} onChange={(e) => setV((x) => ({ ...x, needs_floor_cut: e.target.checked }))} />
+          <Checkbox checked={v.needs_floor_cut} onChange={(e) => setV((x) => ({ ...x, needs_floor_cut: e.target.checked }))} />
           {pick(BOQ_FIELD_LABEL.needs_floor_cut, lang)}
         </label>
       </div>
-      <Button size="sm" disabled={busy || !v.sign_type.trim() || !(Number(v.quantity) > 0)} onClick={() => void add()}>
+      <Button type="primary" disabled={busy || !v.sign_type.trim() || !(Number(v.quantity) > 0)} onClick={() => void add()}>
         {pick(TEXT.add, lang)}
       </Button>
     </div>

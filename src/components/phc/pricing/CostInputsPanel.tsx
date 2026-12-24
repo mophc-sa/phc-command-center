@@ -1,3 +1,4 @@
+import { Checkbox, Input, Select } from "antd";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -28,8 +29,6 @@ const TEXT = {
   saved: { en: "Inputs saved", ar: "حُفظت المُدخلات" },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 const DEFAULTS: Omit<FileInputs, "file_id"> = { is_cinema: false, containers: 0, delivery: "none", clearing: false, overhead_pct: 0, default_margin_pct: null };
 
 type NumKey = "containers" | "overhead_pct" | "default_margin_pct";
@@ -107,14 +106,13 @@ export function CostInputsPanel({ file, rights, onChanged, onPending }: Props) {
   const numberField = (key: NumKey, label: Bi, enabled: boolean, placeholder?: string) => (
     <label className="space-y-1 text-sm">
       <span>{pick(label, lang)}</span>
-      <input
-        type="text" inputMode="decimal" className={FIELD} disabled={!enabled}
+      <Input
+        inputMode="decimal" disabled={!enabled}
         aria-invalid={errors[key] ? true : undefined}
         placeholder={placeholder}
         value={drafts[key] ?? draftText(saved[key])}
         onChange={(e) => { const text = e.target.value; setDrafts((d) => ({ ...d, [key]: text })); setErrors((x) => { const { [key]: _gone, ...rest } = x; return rest; }); }}
-        onBlur={() => leave(key)}
-      />
+        onBlur={() => leave(key)} />
       {errors[key] ? <span className="block text-xs text-destructive">{errors[key]}</span> : null}
     </label>
   );
@@ -126,20 +124,20 @@ export function CostInputsPanel({ file, rights, onChanged, onPending }: Props) {
         {numberField("containers", TEXT.containers, editable)}
         <label className="space-y-1 text-sm">
           <span>{pick(TEXT.delivery, lang)}</span>
-          <select className={FIELD} disabled={!editable} value={saved.delivery}
-            onChange={(e) => void commit({ delivery: e.target.value as FileInputs["delivery"] })}>
-            <option value="none">{pick(TEXT.none, lang)}</option>
-            <option value="jeddah">{pick(TEXT.jeddah, lang)}</option>
-            <option value="riyadh">{pick(TEXT.riyadh, lang)}</option>
-          </select>
+          <Select popupMatchSelectWidth={false} disabled={!editable} value={saved.delivery}
+            onChange={(v: string) => void commit({ delivery: v as FileInputs["delivery"] })}>
+            <Select.Option value="none">{pick(TEXT.none, lang)}</Select.Option>
+            <Select.Option value="jeddah">{pick(TEXT.jeddah, lang)}</Select.Option>
+            <Select.Option value="riyadh">{pick(TEXT.riyadh, lang)}</Select.Option>
+          </Select>
         </label>
         {numberField("overhead_pct", TEXT.overhead, editable)}
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" disabled={!editable} checked={saved.clearing} onChange={(e) => void commit({ clearing: e.target.checked })} />
+          <Checkbox disabled={!editable} checked={saved.clearing} onChange={(e) => void commit({ clearing: e.target.checked })} />
           {pick(TEXT.clearing, lang)}
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" disabled={!editable} checked={saved.is_cinema} onChange={(e) => void commit({ is_cinema: e.target.checked })} />
+          <Checkbox disabled={!editable} checked={saved.is_cinema} onChange={(e) => void commit({ is_cinema: e.target.checked })} />
           {pick(TEXT.cinema, lang)}
         </label>
         {numberField("default_margin_pct", TEXT.margin, marginEditable, pick(TEXT.marginHint, lang))}
