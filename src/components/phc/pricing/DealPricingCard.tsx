@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { Callout } from "@/components/phc/Callout";
 import { Panel } from "@/components/phc/Panel";
@@ -66,7 +66,7 @@ export function DealPricingCard({ opportunityId, file: given, title }: { opportu
   return (
     <Panel
       title={title ?? pick(TEXT.title, lang)}
-      action={canIssue(f.state, r) ? <Button onClick={() => setIssueOpen(true)}>{pick(TEXT.issue, lang)}</Button> : undefined}
+      action={canIssue(f.state, r) ? <Button type="primary" onClick={() => setIssueOpen(true)}>{pick(TEXT.issue, lang)}</Button> : undefined}
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <StatusPill tone={f.state === "quoted" ? "positive" : f.state === "needs_info" ? "attention" : "neutral"}>
@@ -83,7 +83,7 @@ export function DealPricingCard({ opportunityId, file: given, title }: { opportu
           tone="attention"
           className="mt-3"
           title={`${pick(TEXT.missing, lang)}${f.needs_info_due ? ` ${pick(TEXT.due, lang)} ${f.needs_info_due}` : ""}`}
-          action={<Button size="sm" onClick={() => setAnswerOpen(true)}>{pick(TEXT.answer, lang)}</Button>}
+          action={<Button type="primary" onClick={() => setAnswerOpen(true)}>{pick(TEXT.answer, lang)}</Button>}
         >
           <ul className="list-disc ps-5">
             {(f.needs_info_items ?? []).map((item) => <li key={item}>{item}</li>)}

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { Callout } from "@/components/phc/Callout";
 import { Panel } from "@/components/phc/Panel";
@@ -114,10 +114,10 @@ export function ApprovalTab({ file, rights, onChanged }: PricingTabProps) {
         ) : null}
         {reviewable ? (
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button onClick={() => setApproveOpen(true)}>{pick(TEXT.approve, lang)}</Button>
-            <Button variant="outline" onClick={() => setReturnOpen(true)}>{pick(TEXT.returnGm, lang)}</Button>
+            <Button type="primary" onClick={() => setApproveOpen(true)}>{pick(TEXT.approve, lang)}</Button>
+            <Button onClick={() => setReturnOpen(true)}>{pick(TEXT.returnGm, lang)}</Button>
             {canReturnLinesFromReview(file.state, rights) ? (
-              <Button variant="outline" onClick={() => setLinesOpen(true)}>{pick(TEXT.returnLines, lang)}</Button>
+              <Button onClick={() => setLinesOpen(true)}>{pick(TEXT.returnLines, lang)}</Button>
             ) : null}
           </div>
         ) : (

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { ActionDialog } from "@/components/phc/ActionDialog";
 import { Panel } from "@/components/phc/Panel";
 import { useI18n } from "@/lib/i18n";
@@ -32,7 +32,7 @@ export function QuotationsTab({ file, rights, onChanged }: PricingTabProps) {
       <Panel
         title={pick(TEXT.title, lang)}
         subtitle={pick(TEXT.subtitle, lang)}
-        action={canRound ? <Button variant="outline" onClick={() => setRoundOpen(true)}>{pick(TEXT.round, lang)}</Button> : undefined}
+        action={canRound ? <Button onClick={() => setRoundOpen(true)}>{pick(TEXT.round, lang)}</Button> : undefined}
       >
         {file.state === "approved" && !rights.can_issue_quotation ? (
           <p className="mb-3 text-sm text-muted-foreground">{pick(TEXT.approvedHint, lang)}</p>

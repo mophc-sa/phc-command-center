@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { SkeletonTable } from "@/components/phc/Skeleton";
@@ -203,11 +203,11 @@ export function SupplierTab({ file, rights, onChanged }: PricingTabProps) {
                 confirming ? (
                   <div className="flex flex-wrap items-center gap-2">
                     {sarPriced === 0 && rights.can_read_cost && costsReady ? <p className="w-full text-amber-light">{pick(TEXT.noPrices, lang)}</p> : null}
-                    <Button disabled={busy} onClick={() => void markPriced()}>{pick(TEXT.confirm, lang)}</Button>
-                    <Button variant="outline" disabled={busy} onClick={() => setConfirming(false)}>{pick(TEXT.cancel, lang)}</Button>
+                    <Button type="primary" disabled={busy} onClick={() => void markPriced()}>{pick(TEXT.confirm, lang)}</Button>
+                    <Button disabled={busy} onClick={() => setConfirming(false)}>{pick(TEXT.cancel, lang)}</Button>
                   </div>
                 ) : (
-                  <Button onClick={() => setConfirming(true)}>{pick(TEXT.priced, lang)}</Button>
+                  <Button type="primary" onClick={() => setConfirming(true)}>{pick(TEXT.priced, lang)}</Button>
                 )
               ) : null}
             </>

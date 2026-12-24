@@ -3,8 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Calculator } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button, Tabs } from "antd";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { Panel } from "@/components/phc/Panel";
 import { EmptyState } from "@/components/phc/EmptyState";
@@ -120,14 +119,13 @@ function PricingFilePage() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button asChild size="sm" variant="outline">
-              <Link to="/opportunities/$id" params={{ id: f.opportunity_id }}>{pick(TEXT.deal, lang)}</Link>
-            </Button>
+            {/* A real link (opens in a new tab), styled like the default button. */}
+            <Link to="/opportunities/$id" params={{ id: f.opportunity_id }} className="inline-flex h-8 items-center rounded-md border border-border bg-background px-3 text-sm hover:border-primary hover:text-primary">{pick(TEXT.deal, lang)}</Link>
             {r.is_pricer && f.state === "received" ? (
-              <Button size="sm" onClick={() => void start()}>{pick(TEXT.start, lang)}</Button>
+              <Button type="primary" onClick={() => void start()}>{pick(TEXT.start, lang)}</Button>
             ) : null}
             {r.is_pricer && canPricerMove(f.state, "closed") ? (
-              <Button size="sm" variant="outline" onClick={() => setCloseOpen(true)}>{pick(TEXT.close, lang)}</Button>
+              <Button onClick={() => setCloseOpen(true)}>{pick(TEXT.close, lang)}</Button>
             ) : null}
           </div>
         }
@@ -148,19 +146,23 @@ function PricingFilePage() {
       />
       <HowToGuide />
 
-      <Tabs value={current} onValueChange={(v) => void navigate({ search: { tab: v as PricingTab } })}>
-        <TabsList>
-          {tabs.map((t) => (
-            <TabsTrigger key={t} value={t}>{pick(PRICING_TAB_LABEL[t], lang)}</TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="package"><PackageTab {...props} /></TabsContent>
-        <TabsContent value="supplier"><SupplierTab {...props} /></TabsContent>
-        {tabs.includes("cost") ? <TabsContent value="cost"><CostReviewTab {...props} /></TabsContent> : null}
-        {tabs.includes("selling") ? <TabsContent value="selling"><SellingPriceTab {...props} /></TabsContent> : null}
-        {tabs.includes("approval") ? <TabsContent value="approval">{express ? <ExpressReview {...props} /> : <ApprovalTab {...props} />}</TabsContent> : null}
-        <TabsContent value="quotations"><QuotationsTab {...props} /></TabsContent>
-      </Tabs>
+      {/* destroyOnHidden: a tab remounts when reopened, as with the previous tabs (fresh data, no stale edits). */}
+      <Tabs
+        activeKey={current}
+        destroyOnHidden
+        onChange={(v) => void navigate({ search: { tab: v as PricingTab } })}
+        items={tabs.map((t) => ({
+          key: t,
+          label: pick(PRICING_TAB_LABEL[t], lang),
+          children:
+            t === "package" ? <PackageTab {...props} />
+            : t === "supplier" ? <SupplierTab {...props} />
+            : t === "cost" ? <CostReviewTab {...props} />
+            : t === "selling" ? <SellingPriceTab {...props} />
+            : t === "approval" ? (express ? <ExpressReview {...props} /> : <ApprovalTab {...props} />)
+            : <QuotationsTab {...props} />,
+        }))}
+      />
 
       <Panel title={pick(TEXT.history, lang)}>
         {(events.data ?? []).length === 0 ? (

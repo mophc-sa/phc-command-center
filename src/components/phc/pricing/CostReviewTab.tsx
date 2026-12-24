@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Checkbox, Select } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { SkeletonTable } from "@/components/phc/Skeleton";
@@ -67,8 +67,6 @@ const TEXT = {
   noLines: { en: "This BOQ has no lines.", ar: "لا بنود في هذه الكميات." },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 
 export function CostReviewTab({ file, rights, onChanged }: PricingTabProps) {
   const { lang } = useI18n();
@@ -205,27 +203,23 @@ export function CostReviewTab({ file, rights, onChanged }: PricingTabProps) {
                   <TableCell className="text-end tabular-nums">{amount(g.unit_cost, chosen?.unit_cost)}</TableCell>
                   <TableCell className="text-end tabular-nums">{amount(g.unit_cost_with_screen, chosen?.unit_cost_with_screen)}</TableCell>
                   <TableCell>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       aria-label={`${pick(TEXT.useScreen, lang)}: ${g.sign_type}`}
                       checked={g.use_screen_price}
                       disabled={!editable || busy || g.currency_mismatch || (!g.use_screen_price && g.unit_cost_with_screen == null)}
-                      onChange={(e) => void choose(g.boq_line_id, { use_screen_price: e.target.checked })}
-                    />
+                      onChange={(e) => void choose(g.boq_line_id, { use_screen_price: e.target.checked })} />
                   </TableCell>
                   <TableCell>
-                    <select
-                      className={FIELD}
+                    <Select popupMatchSelectWidth={false}
                       aria-label={`${pick(TEXT.install, lang)}: ${g.sign_type}`}
                       value={g.install_type ?? ""}
                       disabled={!editable || busy}
-                      onChange={(e) => void choose(g.boq_line_id, { install_type: (e.target.value || null) as InstallType | null })}
-                    >
-                      <option value="">{pick(TEXT.noType, lang)}</option>
+                      onChange={(v: string) => void choose(g.boq_line_id, { install_type: (v || null) as InstallType | null })}>
+                      <Select.Option value="">{pick(TEXT.noType, lang)}</Select.Option>
                       {INSTALL_TYPES.map((t) => (
-                        <option key={t} value={t}>{pick(INSTALL_TYPE_LABEL[t], lang)}</option>
+                        <Select.Option key={t} value={t}>{pick(INSTALL_TYPE_LABEL[t], lang)}</Select.Option>
                       ))}
-                    </select>
+                    </Select>
                   </TableCell>
                   <TableCell className="text-end tabular-nums">{money(g.materials)}</TableCell>
                   <TableCell className="text-end tabular-nums">
@@ -242,9 +236,9 @@ export function CostReviewTab({ file, rights, onChanged }: PricingTabProps) {
 
       <div className="flex flex-wrap gap-2">
         {canSendBack && invitations.isError ? <p role="alert" className="text-sm text-destructive">{pick(TEXT.requestsFailed, lang)}</p> : null}
-        {canSendBack ? <Button variant="outline" disabled={busy || !requestsKnown} title={invitations.isLoading ? pick(TEXT.requestsLoading, lang) : undefined} onClick={() => { setReturnPreset(null); if (portalRequest) setReturnOpen(true); else setBackOpen(true); }}>{pick(fromPriceReview ? TEXT.backPr : TEXT.back, lang)}</Button> : null}
+        {canSendBack ? <Button disabled={busy || !requestsKnown} title={invitations.isLoading ? pick(TEXT.requestsLoading, lang) : undefined} onClick={() => { setReturnPreset(null); if (portalRequest) setReturnOpen(true); else setBackOpen(true); }}>{pick(fromPriceReview ? TEXT.backPr : TEXT.back, lang)}</Button> : null}
         {rights.is_gm && file.state === "supplier_priced" && canGmMove("supplier_priced", "selling_build") ? (
-          <Button disabled={busy} onClick={() => void startSelling()}>{pick(TEXT.start, lang)}</Button>
+          <Button type="primary" disabled={busy} onClick={() => void startSelling()}>{pick(TEXT.start, lang)}</Button>
         ) : null}
       </div>
 

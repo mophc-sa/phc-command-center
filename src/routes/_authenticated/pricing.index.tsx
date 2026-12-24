@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Calculator, FolderPlus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, Input } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { Panel } from "@/components/phc/Panel";
@@ -57,8 +57,6 @@ const TEXT = {
   open: { en: "Open file", ar: "افتح الملف" },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
 
 function PricingQueuePage() {
   const { lang } = useI18n();
@@ -114,7 +112,7 @@ function PricingQueuePage() {
       <PageHeader eyebrow={pick(TEXT.eyebrow, lang)} title={pick(TEXT.title, lang)} description={pick(TEXT.desc, lang)} />
       <div className="flex flex-wrap gap-2" role="group" aria-label={pick(TEXT.title, lang)}>
         {(["pricer", "gm", "all"] as const).map((f) => (
-          <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} aria-pressed={filter === f} onClick={() => setChosen(f)}>
+          <Button type={filter === f ? "primary" : "default"} key={f} aria-pressed={filter === f} onClick={() => setChosen(f)}>
             {pick(TEXT[f], lang)}
           </Button>
         ))}
@@ -174,14 +172,14 @@ function PricingQueuePage() {
       {r.is_pricer ? (
         <Panel title={pick(TEXT.openTitle, lang)} subtitle={pick(TEXT.openHint, lang)}>
           <div className="space-y-3">
-            <input className={FIELD} value={term} onChange={(e) => setTerm(e.target.value)} placeholder={pick(TEXT.search, lang)} aria-label={pick(TEXT.search, lang)} />
+            <Input value={term} onChange={(e) => setTerm(e.target.value)} placeholder={pick(TEXT.search, lang)} aria-label={pick(TEXT.search, lang)} />
             {searching && deals.isLoading ? <p className="text-sm text-muted-foreground">{pick(TEXT.searching, lang)}</p> : null}
             {searching && deals.isError ? <p className="text-sm text-destructive">{pick(TEXT.searchFailed, lang)}</p> : null}
             {searching && deals.isSuccess && deals.data.length === 0 ? <p className="text-sm text-muted-foreground">{pick(TEXT.noDeals, lang)}</p> : null}
             {(searching ? deals.data ?? [] : []).map((d) => (
               <div key={d.id} className="flex items-center justify-between gap-3 text-sm">
                 <span>{d.project_name ?? "—"}</span>
-                <Button size="sm" variant="outline" onClick={() => void openFor(d.id)}>
+                <Button onClick={() => void openFor(d.id)}>
                   <FolderPlus className="me-1 h-4 w-4" aria-hidden="true" />
                   {pick(TEXT.open, lang)}
                 </Button>

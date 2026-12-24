@@ -9,8 +9,7 @@ import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Eye } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button, Input } from "antd";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Panel } from "@/components/phc/Panel";
 import { FileViewerDialog } from "@/components/phc/FileViewerDialog";
@@ -112,7 +111,7 @@ export function TenderReaderPanel({ file, rights, onChanged }: Pick<PricingTabPr
       title={pick(TEXT.title, lang)}
       subtitle={pick(TEXT.intro, lang)}
       action={file.state === "package_review" && rights.is_pricer ? (
-        <Button size="sm" variant="outline" disabled={busy != null} onClick={() => guard(async () => {
+        <Button disabled={busy != null} onClick={() => guard(async () => {
           const d = docs.data ?? [];
           const r = await readPackage(file.file_id, d, setBusy);
           if (r.chunks_failed) toast.warning(`${r.chunks_failed} ${pick(TEXT.failedChunks, lang)}`);
@@ -136,20 +135,20 @@ export function TenderReaderPanel({ file, rights, onChanged }: Pick<PricingTabPr
         {(stats.chunks_skipped ?? 0) > 0 && run.data ? (
           <p className="text-sm">
             {formatNumber(stats.chunks_skipped, lang)} {pick(TEXT.moreChunks, lang)}{" "}
-            <Button size="sm" variant="outline" disabled={busy != null} onClick={() => guard(async () => { await continueReading(run.data!.id); await runChunks(run.data!.id, await pendingChunkIds(run.data!.id), setBusy); })}>{pick(TEXT.next, lang)}</Button>
+            <Button disabled={busy != null} onClick={() => guard(async () => { await continueReading(run.data!.id); await runChunks(run.data!.id, await pendingChunkIds(run.data!.id), setBusy); })}>{pick(TEXT.next, lang)}</Button>
           </p>
         ) : null}
         {(stats.chunks_failed ?? 0) > 0 ? <p className="text-sm text-destructive">{formatNumber(stats.chunks_failed, lang)} {pick(TEXT.failedChunks, lang)}</p> : null}
 
         {mode.data === "shadow" && run.data ? (
           <div className="text-sm">
-            <Button size="sm" variant="outline" onClick={() => guard(async () => setCmp(await shadowReport(file.file_id)))}>{pick(TEXT.compare, lang)}</Button>
+            <Button onClick={() => guard(async () => setCmp(await shadowReport(file.file_id)))}>{pick(TEXT.compare, lang)}</Button>
             {cmp ? <p className="mt-2 text-muted-foreground">{`proposals ${cmp.proposals ?? 0} · final lines ${cmp.final_lines ?? 0} · matched ${cmp.matched ?? 0}`}</p> : null}
           </div>
         ) : null}
 
         {live && sure.length > 0 ? (
-          <Button size="sm" disabled={busy != null} onClick={() => decide(sure.map((p) => ({ id: p.id, action: "accept" as const })))}>
+          <Button type="primary" disabled={busy != null} onClick={() => decide(sure.map((p) => ({ id: p.id, action: "accept" as const })))}>
             {pick(TEXT.acceptSure, lang)} ({formatNumber(sure.length, lang)})
           </Button>
         ) : null}
@@ -198,14 +197,14 @@ export function TenderReaderPanel({ file, rights, onChanged }: Pick<PricingTabPr
                       <p className="line-clamp-3">{p.evidence.quote}</p>
                       <p>{p.evidence.locator} · {pick(TEXT.conf, lang)} {formatNumber(Math.round(p.confidence * 100), lang)}%</p>
                       {doc ? (
-                        <Button size="sm" variant="ghost" aria-label={pick(TEXT.view, lang)} onClick={() => setViewing(doc)}><Eye className="size-4" /></Button>
+                        <Button type="text" aria-label={pick(TEXT.view, lang)} onClick={() => setViewing(doc)}><Eye className="size-4" /></Button>
                       ) : null}
                     </TableCell>
                     <TableCell className="align-top">
                       {live ? (
                         <div className="flex flex-col gap-1">
-                          <Button size="sm" disabled={busy != null} onClick={() => one(p, "accept")}>{pick(TEXT.accept, lang)}</Button>
-                          <Button size="sm" variant="outline" disabled={busy != null} onClick={() => one(p, "reject")}>{pick(TEXT.reject, lang)}</Button>
+                          <Button type="primary" disabled={busy != null} onClick={() => one(p, "accept")}>{pick(TEXT.accept, lang)}</Button>
+                          <Button disabled={busy != null} onClick={() => one(p, "reject")}>{pick(TEXT.reject, lang)}</Button>
                         </div>
                       ) : null}
                     </TableCell>
@@ -227,7 +226,7 @@ function ModeSwitch({ mode, onSet, lang }: { mode: TenderMode; onSet: (m: Tender
     <div className="flex items-center gap-2 text-sm">
       <span className="text-muted-foreground">{pick(TEXT.mode, lang)}</span>
       {opts.map(([m, label]) => (
-        <Button key={m} size="sm" variant={mode === m ? "default" : "outline"} onClick={() => mode !== m && onSet(m)}>{pick(label, lang)}</Button>
+        <Button type={mode === m ? "primary" : "default"} key={m} onClick={() => mode !== m && onSet(m)}>{pick(label, lang)}</Button>
       ))}
     </div>
   );

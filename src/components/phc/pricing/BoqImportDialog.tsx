@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button, Checkbox, Input, Modal, Select } from "antd";
 import { useI18n } from "@/lib/i18n";
 import { DEFAULT_UNITS, MAX_IMPORT_LINES, BOQ_FIELDS, BOQ_FIELD_LABEL, findHeaderRow, guessMapping, looksLikeBoq, mapSheets, readWorkbook, type BoqField, type ColumnMapping, type ImportUnits } from "@/lib/boq-import";
 import { importBoqLines } from "@/lib/pricing-actions";
@@ -128,12 +127,21 @@ export function BoqImportDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{pick(TEXT.title, lang)}</DialogTitle>
-          <DialogDescription>{pick(TEXT.desc, lang)}</DialogDescription>
-        </DialogHeader>
+    <Modal
+      open={open}
+      onCancel={() => changeOpen(false)}
+      centered
+      destroyOnHidden
+      width={768}
+      title={pick(TEXT.title, lang)}
+      footer={
+        <div className="flex justify-end gap-2">
+          <Button onClick={() => changeOpen(false)}>{pick(TEXT.cancel, lang)}</Button>
+          <Button type="primary" disabled={busy || reading || result.lines.length === 0 || result.lines.length > MAX_IMPORT_LINES} onClick={() => void submit()}>{busy ? pick(TEXT.importing, lang) : pick(TEXT.importBtn, lang)}</Button>
+        </div>
+      }
+    >
+      <p className="mb-3 text-sm text-muted-foreground">{pick(TEXT.desc, lang)}</p>
         <div className="space-y-4">
           <label className="block space-y-1 text-sm">
             <span>{pick(TEXT.file, lang)}</span>
@@ -151,11 +159,11 @@ export function BoqImportDialog({
                   return (
                     <div key={s.name} className="flex flex-wrap items-center gap-2">
                       <label className="flex items-center gap-2">
-                        <input type="checkbox" disabled={busy} checked={s.on} onChange={(e) => patchSheet(i, { on: e.target.checked })} />
+                        <Checkbox disabled={busy} checked={s.on} onChange={(e) => patchSheet(i, { on: e.target.checked })} />
                         <span className={i === sheetIdx ? "font-medium" : undefined}>{s.name}</span>
                       </label>
                       {per ? <span className="text-xs text-muted-foreground">{per.lines.length} {pick(TEXT.ready, lang)} · {per.errors.length} {pick(TEXT.bad, lang)}</span> : null}
-                      {i !== sheetIdx ? <Button size="sm" variant="ghost" onClick={() => setSheetIdx(i)}>{pick(TEXT.setColumns, lang)}</Button> : null}
+                      {i !== sheetIdx ? <Button type="text" onClick={() => setSheetIdx(i)}>{pick(TEXT.setColumns, lang)}</Button> : null}
                     </div>
                   );
                 })}
@@ -163,31 +171,30 @@ export function BoqImportDialog({
               <p className="text-sm font-medium">{pick(TEXT.columnsOf, lang)}: {active?.name}</p>
               <label className="block space-y-1 text-sm sm:max-w-[50%]">
                 <span>{pick(TEXT.header, lang)}</span>
-                <input
-                  type="number" min={1} max={rows.length} className={FIELD} value={(active?.headerRow ?? 0) + 1}
+                <Input
+                  type="number" min={1} max={rows.length} value={(active?.headerRow ?? 0) + 1}
                   onChange={(e) => {
                     const h = Math.max(0, Number(e.target.value) - 1);
                     patchSheet(sheetIdx, { headerRow: h, mapping: guessMapping(rows[h] ?? []) });
-                  }}
-                />
+                  }} />
               </label>
               <div className="space-y-2">
                 <p className="text-sm font-medium">{pick(TEXT.units, lang)}</p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
                     <span>{pick(TEXT.mountUnit, lang)}</span>
-                    <select className={FIELD} value={units.mountHeight} onChange={(e) => setUnits((u) => ({ ...u, mountHeight: e.target.value as ImportUnits["mountHeight"] }))}>
-                      <option value="m">{pick(TEXT.metres, lang)}</option>
-                      <option value="mm">{pick(TEXT.mm, lang)}</option>
-                    </select>
+                    <Select popupMatchSelectWidth={false} value={units.mountHeight} onChange={(v: string) => setUnits((u) => ({ ...u, mountHeight: v as ImportUnits["mountHeight"] }))}>
+                      <Select.Option value="m">{pick(TEXT.metres, lang)}</Select.Option>
+                      <Select.Option value="mm">{pick(TEXT.mm, lang)}</Select.Option>
+                    </Select>
                   </label>
                   <label className="space-y-1 text-sm">
                     <span>{pick(TEXT.sizeUnit, lang)}</span>
-                    <select className={FIELD} value={units.size} onChange={(e) => setUnits((u) => ({ ...u, size: e.target.value as ImportUnits["size"] }))}>
-                      <option value="mm">{pick(TEXT.mm, lang)}</option>
-                      <option value="cm">{pick(TEXT.cm, lang)}</option>
-                      <option value="m">{pick(TEXT.metres, lang)}</option>
-                    </select>
+                    <Select popupMatchSelectWidth={false} value={units.size} onChange={(v: string) => setUnits((u) => ({ ...u, size: v as ImportUnits["size"] }))}>
+                      <Select.Option value="mm">{pick(TEXT.mm, lang)}</Select.Option>
+                      <Select.Option value="cm">{pick(TEXT.cm, lang)}</Select.Option>
+                      <Select.Option value="m">{pick(TEXT.metres, lang)}</Select.Option>
+                    </Select>
                   </label>
                 </div>
               </div>
@@ -195,19 +202,17 @@ export function BoqImportDialog({
                 {BOQ_FIELDS.map((field: BoqField) => (
                   <label key={field} className="flex items-center justify-between gap-2 text-sm">
                     <span>{pick(BOQ_FIELD_LABEL[field], lang)}</span>
-                    <select
-                      className={`${FIELD} max-w-[60%]`}
+                    <Select popupMatchSelectWidth={false}
                       aria-label={`${pick(TEXT.column, lang)}: ${pick(BOQ_FIELD_LABEL[field], lang)}`}
                       value={active?.mapping[field] ?? ""}
-                      onChange={(e) =>
-                        patchSheet(sheetIdx, { mapping: { ...active.mapping, [field]: e.target.value === "" ? undefined : Number(e.target.value) } })
+                      onChange={(v: number | "") => patchSheet(sheetIdx, { mapping: { ...active.mapping, [field]: v === "" ? undefined : Number(v) } })
                       }
-                    >
-                      <option value="">{pick(TEXT.none, lang)}</option>
+                     className="max-w-[60%]">
+                      <Select.Option value="">{pick(TEXT.none, lang)}</Select.Option>
                       {header.map((h, i) => (
-                        <option key={i} value={i}>{String(h ?? "").trim() || `${pick(TEXT.column, lang)} ${i + 1}`}</option>
+                        <Select.Option key={i} value={i}>{String(h ?? "").trim() || `${pick(TEXT.column, lang)} ${i + 1}`}</Select.Option>
                       ))}
-                    </select>
+                    </Select>
                   </label>
                 ))}
               </div>
@@ -241,11 +246,6 @@ export function BoqImportDialog({
             </>
           ) : null}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => changeOpen(false)}>{pick(TEXT.cancel, lang)}</Button>
-          <Button disabled={busy || reading || result.lines.length === 0 || result.lines.length > MAX_IMPORT_LINES} onClick={() => void submit()}>{busy ? pick(TEXT.importing, lang) : pick(TEXT.importBtn, lang)}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </Modal>
   );
 }

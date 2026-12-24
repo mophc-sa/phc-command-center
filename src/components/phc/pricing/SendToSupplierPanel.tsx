@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Checkbox, Input, Select } from "antd";
 import { Panel } from "@/components/phc/Panel";
 import { SkeletonTable } from "@/components/phc/Skeleton";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -56,8 +56,6 @@ function sendError(e: unknown, lang: "en" | "ar"): string {
 }
 const LONG_TOAST_MS = 15_000;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 
 /** boq_frozen (or at_supplier with no open request): one supplier, a reply-by date, the files. */
 export function SendToSupplierPanel({ file, onChanged }: Pick<PricingTabProps, "file" | "onChanged">) {
@@ -128,14 +126,14 @@ export function SendToSupplierPanel({ file, onChanged }: Pick<PricingTabProps, "
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1">
             <span>{pick(TEXT.supplier, lang)}</span>
-            <select className={FIELD} value={vendorId} disabled={busy} onChange={(e) => { setVendorId(e.target.value); setReplace(false); }}>
-              <option value="">{pick(TEXT.pick, lang)}</option>
-              {(vendors.data ?? []).map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-            </select>
+            <Select popupMatchSelectWidth={false} value={vendorId} disabled={busy} onChange={(v: string) => { setVendorId(v); setReplace(false); }}>
+              <Select.Option value="">{pick(TEXT.pick, lang)}</Select.Option>
+              {(vendors.data ?? []).map((v) => <Select.Option key={v.id} value={v.id}>{v.name}</Select.Option>)}
+            </Select>
           </label>
           <label className="space-y-1">
             <span>{pick(TEXT.replyBy, lang)}</span>
-            <input type="date" className={FIELD} disabled={busy} min={riyadhToday()} max={addDays(riyadhToday(), 180)} value={replyBy} onChange={(e) => setReplyBy(e.target.value)} />
+            <Input type="date" disabled={busy} min={riyadhToday()} max={addDays(riyadhToday(), 180)} value={replyBy} onChange={(e) => setReplyBy(e.target.value)} />
           </label>
         </div>
 
@@ -143,13 +141,13 @@ export function SendToSupplierPanel({ file, onChanged }: Pick<PricingTabProps, "
           <legend className="mb-1">{pick(TEXT.files, lang)}</legend>
           {current.length === 0 ? <p className="text-amber-light">{pick(TEXT.noFiles, lang)}</p> : null}
           {current.length > 1 ? (
-            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={toggleAll}>
+            <Button disabled={busy} onClick={toggleAll}>
               {pick(allTicked ? TEXT.clearAll : TEXT.selectAll, lang)}
             </Button>
           ) : null}
           {current.map((d) => (
             <label key={d.id} className="flex items-center gap-2">
-              <input type="checkbox" disabled={busy} checked={chosen.has(d.id)} onChange={() => toggle(d.id)} />
+              <Checkbox disabled={busy} checked={chosen.has(d.id)} onChange={() => toggle(d.id)} />
               <span>{d.title || d.original_filename}</span>
               <span className="text-xs text-muted-foreground">{formatBytes(d.size_bytes)}</span>
             </label>
@@ -160,7 +158,7 @@ export function SendToSupplierPanel({ file, onChanged }: Pick<PricingTabProps, "
 
         <label className="block space-y-1">
           <span>{pick(TEXT.note, lang)}</span>
-          <textarea className={FIELD} rows={2} maxLength={1000} disabled={busy} value={note} onChange={(e) => setNote(e.target.value)} />
+          <Input.TextArea rows={2} maxLength={1000} disabled={busy} value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
 
         {needsConfirm ? (
@@ -168,13 +166,13 @@ export function SendToSupplierPanel({ file, onChanged }: Pick<PricingTabProps, "
             {others.length > 0 ? <p>{pick(TEXT.earlier, lang)} {others.join(lang === "ar" ? "، " : ", ")}</p> : null}
             {selected ? <p>{pick(TEXT.selection, lang)}</p> : null}
             <label className="flex items-center gap-2">
-              <input type="checkbox" disabled={busy} checked={replace} onChange={(e) => setReplace(e.target.checked)} />
+              <Checkbox disabled={busy} checked={replace} onChange={(e) => setReplace(e.target.checked)} />
               <span>{pick(TEXT.replace, lang)}</span>
             </label>
           </div>
         ) : null}
 
-        <Button disabled={busy || !vendorId || chosen.size === 0} onClick={() => void send()}>
+        <Button type="primary" disabled={busy || !vendorId || chosen.size === 0} onClick={() => void send()}>
           {pick(busy ? TEXT.sending : TEXT.send, lang)}
         </Button>
 

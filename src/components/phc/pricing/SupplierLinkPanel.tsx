@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button } from "antd";
 import { Callout } from "@/components/phc/Callout";
 import { CopyText } from "@/components/phc/pricing/CopyText";
 import { useI18n, localeFor } from "@/lib/i18n";
@@ -53,10 +53,10 @@ export function SupplierLinkPanel({ invitationId, vendorId, projectCode, replyBy
       <p className="font-medium">{pick(TEXT.title, lang)}</p>
       <p className="text-xs text-muted-foreground">{pick(TEXT.hint, lang)}</p>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy} onClick={() => void run(async () => setIssued(await issueSupplierLink(invitationId)))}>
+        <Button disabled={busy} onClick={() => void run(async () => setIssued(await issueSupplierLink(invitationId)))}>
           {pick(issued ? TEXT.remake : TEXT.make, lang)}
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => void run(async () => {
+        <Button disabled={busy} onClick={() => void run(async () => {
           await revokeSupplierLink(invitationId); setIssued(null); toast.success(pick(TEXT.revoked, lang));
         })}>{pick(TEXT.revoke, lang)}</Button>
       </div>

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Checkbox, Select } from "antd";
 import { Panel } from "@/components/phc/Panel";
 import { DocumentsPanel } from "@/components/phc/DocumentsPanel";
 import { ActionDialog } from "@/components/phc/ActionDialog";
@@ -69,8 +69,6 @@ const TEXT = {
   },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
 
 export function PackageTab({ file, rights, onChanged, goToSupplier }: PricingTabProps) {
   const { lang } = useI18n();
@@ -121,7 +119,7 @@ export function PackageTab({ file, rights, onChanged, goToSupplier }: PricingTab
 
   const check = (k: keyof typeof checks, label: Bi) => (
     <label className="flex items-center gap-2 text-sm">
-      <input type="checkbox" disabled={!editable} checked={checks[k]} onChange={(e) => setChecks((c) => ({ ...c, [k]: e.target.checked }))} />
+      <Checkbox disabled={!editable} checked={checks[k]} onChange={(e) => setChecks((c) => ({ ...c, [k]: e.target.checked }))} />
       {pick(label, lang)}
     </label>
   );
@@ -132,7 +130,7 @@ export function PackageTab({ file, rights, onChanged, goToSupplier }: PricingTab
 
       {file.state === "needs_info" ? (
         <Panel title={pick(TEXT.needsTitle, lang)} tone="attention"
-          action={canAnswerNeedsInfo(file.state, rights) ? <Button size="sm" onClick={() => setAnswerOpen(true)}>{pick(TEXT.answer, lang)}</Button> : undefined}>
+          action={canAnswerNeedsInfo(file.state, rights) ? <Button type="primary" onClick={() => setAnswerOpen(true)}>{pick(TEXT.answer, lang)}</Button> : undefined}>
           <ul className="list-disc space-y-1 ps-5 text-sm">
             {file.needs_info_items.map((it) => <li key={it}>{it}</li>)}
           </ul>
@@ -155,20 +153,20 @@ export function PackageTab({ file, rights, onChanged, goToSupplier }: PricingTab
       <Panel
         title={pick(TEXT.boq, lang)}
         subtitle={current ? `${pick(TEXT.revision, lang)} ${current.revision_number} · ${pick(frozen ? TEXT.frozen : TEXT.draft, lang)}` : undefined}
-        action={editable ? <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>{pick(TEXT.importBtn, lang)}</Button> : undefined}
+        action={editable ? <Button onClick={() => setImportOpen(true)}>{pick(TEXT.importBtn, lang)}</Button> : undefined}
       >
         <div className="space-y-4">
           {editable && others.length > 0 ? (
             <label className="block max-w-sm space-y-1 text-sm">
               <span>{pick(TEXT.useRevision, lang)}</span>
-              <select className={FIELD} value="" onChange={(e) => e.target.value && void run(() => attachRevision(file.file_id, e.target.value))}>
-                <option value="">—</option>
+              <Select popupMatchSelectWidth={false} value="" onChange={(v: string) => v && void run(() => attachRevision(file.file_id, v))}>
+                <Select.Option value="">—</Select.Option>
                 {others.map((rv) => (
-                  <option key={rv.id} value={rv.id}>
+                  <Select.Option key={rv.id} value={rv.id}>
                     {pick(TEXT.revision, lang)} {rv.revision_number} · {pick(rv.frozen_at ? TEXT.frozen : TEXT.draft, lang)}
-                  </option>
+                  </Select.Option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : null}
 
@@ -186,13 +184,13 @@ export function PackageTab({ file, rights, onChanged, goToSupplier }: PricingTab
 
       {editable ? (
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" onClick={() => setAskOpen(true)}>{pick(TEXT.ask, lang)}</Button>
-          <Button variant={rights.is_pricer && goToSupplier ? "outline" : "default"} disabled={!allChecked || lineCount === 0} onClick={() => { setThenSend(false); setFreezeOpen(true); }}>{pick(TEXT.freeze, lang)}</Button>
+          <Button onClick={() => setAskOpen(true)}>{pick(TEXT.ask, lang)}</Button>
+          <Button type={rights.is_pricer && goToSupplier ? "default" : "primary"} disabled={!allChecked || lineCount === 0} onClick={() => { setThenSend(false); setFreezeOpen(true); }}>{pick(TEXT.freeze, lang)}</Button>
           {rights.is_pricer && goToSupplier ? (
-            <Button disabled={!allChecked || lineCount === 0} onClick={() => { setThenSend(true); setFreezeOpen(true); }}>{pick(TEXT.freezeSend, lang)}</Button>
+            <Button type="primary" disabled={!allChecked || lineCount === 0} onClick={() => { setThenSend(true); setFreezeOpen(true); }}>{pick(TEXT.freezeSend, lang)}</Button>
           ) : null}
           {canStartExpress(file.state, rights) ? (
-            <Button variant="outline" disabled={!allChecked || lineCount === 0} onClick={() => setAutoOpen(true)}>{pick(TEXT.auto, lang)}</Button>
+            <Button disabled={!allChecked || lineCount === 0} onClick={() => setAutoOpen(true)}>{pick(TEXT.auto, lang)}</Button>
           ) : null}
           {!allChecked ? <span className="text-sm text-muted-foreground">{pick(TEXT.freezeNeedsChecks, lang)}</span> : null}
         </div>

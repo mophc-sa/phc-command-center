@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { Button, Input } from "antd";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { QueryFailure } from "@/components/phc/QueryFailure";
 import { useI18n } from "@/lib/i18n";
@@ -28,8 +28,6 @@ const TEXT = {
   inactive: { en: "Not active", ar: "غير نشط" },
 } satisfies Record<string, Bi>;
 
-const FIELD =
-  "w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60";
 
 export function SupplierAccountsPanel({ vendorId }: { vendorId: string }) {
   const { lang } = useI18n();
@@ -95,7 +93,7 @@ export function SupplierAccountsPanel({ vendorId }: { vendorId: string }) {
             <span className="text-muted-foreground" dir="ltr">{a.email}</span>
             <StatusPill tone={a.status === "active" ? "positive" : "muted"}>{pick(a.status === "active" ? TEXT.active : TEXT.inactive, lang)}</StatusPill>
             {a.status === "active" ? (
-              <Button size="sm" variant="outline" disabled={busy} onClick={() => void reissue(a.user_id)}>{pick(TEXT.newLink, lang)}</Button>
+              <Button disabled={busy} onClick={() => void reissue(a.user_id)}>{pick(TEXT.newLink, lang)}</Button>
             ) : null}
           </li>
         ))}
@@ -103,13 +101,13 @@ export function SupplierAccountsPanel({ vendorId }: { vendorId: string }) {
       <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <label className="space-y-1">
           <span>{pick(TEXT.name, lang)}</span>
-          <input type="text" maxLength={200} className={FIELD} disabled={busy} value={name} onChange={(e) => setName(e.target.value)} />
+          <Input maxLength={200} disabled={busy} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <label className="space-y-1">
           <span>{pick(TEXT.email, lang)}</span>
-          <input type="email" dir="ltr" maxLength={254} className={FIELD} disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input type="email" dir="ltr" maxLength={254} disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
-        <Button disabled={busy || !name.trim() || !email.trim()} onClick={() => void create()}>
+        <Button type="primary" disabled={busy || !name.trim() || !email.trim()} onClick={() => void create()}>
           {pick(busy ? TEXT.creating : TEXT.create, lang)}
         </Button>
       </div>
