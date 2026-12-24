@@ -1,5 +1,8 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-24 — Pricing file "what now?" bar and short how-to guide (Draft PR #495, frontend only, not deployed)
+Next-step bar (whose turn, one action, button to the tab) and a collapsed "How do I…?" guide on the pricing file. No DB or approval-rule change.
+
 ## 2026-12-23 — Finance Ant Design redesign (branch feat/finance-antd-redesign, frontend only, not deployed)
 All finance menu pages use Ant Design with the PHC brand theme (`AntdScope`), charts (funnel, ageing donut, waterfall, signed bars, budget vs actual) and a shared toast/confirm bridge (`useFinanceUi`). No migration. User guide not yet updated.
 
