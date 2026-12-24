@@ -1,5 +1,8 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-24 — Release: finance ledger mirror and Ant Design redesign (production)
+Migrations `20261223100000`..`160000`, `ai-orchestrator`, and the frontend (Worker `21dbb323-8da9-4898-a2ad-63e01bfd90f9`). See AI_HANDOFF for rollback and what is untested.
+
 ## 2026-12-24 — Pricing file "what now?" bar and short how-to guide (Draft PR #495, frontend only, not deployed)
 Next-step bar (whose turn, one action, button to the tab) and a collapsed "How do I…?" guide on the pricing file. No DB or approval-rule change.
 
