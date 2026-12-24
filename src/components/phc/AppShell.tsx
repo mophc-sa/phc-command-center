@@ -613,13 +613,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-30 border-b border-border/60 bg-background/85 backdrop-blur-2xl backdrop-saturate-150">
           <div className="flex h-12 items-center gap-3 px-4 md:px-8">
             {/* Mobile hamburger */}
-            <Button
-              shape="circle"
-              className="md:hidden"
-              icon={<Menu size={16} />}
-              onClick={() => setMobileOpen(true)}
-              aria-label={lang === "ar" ? "فتح القائمة" : "Open navigation"}
-            />
+            {/* Visibility sits on a wrapper: antd's runtime CSS outranks a Tailwind display class on the Button itself. */}
+            <span className="md:hidden">
+              <Button
+                shape="circle"
+                icon={<Menu size={16} />}
+                onClick={() => setMobileOpen(true)}
+                aria-label={lang === "ar" ? "فتح القائمة" : "Open navigation"}
+              />
+            </span>
 
             <BackButton />
 
@@ -665,9 +667,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               {/* The single entry form (spec §6, D11), mounted in the shell header so it is reachable from every page.
                   Collapses to the quick-actions menu below on narrow screens. */}
               {canCreate ? (
-                <Button type="primary" shape="round" className="hidden sm:inline-flex" icon={<Plus size={14} />} onClick={() => setNewIntakeOpen(true)}>
-                  {t("nav_new_intake")}
-                </Button>
+                <span className="hidden sm:inline-flex">
+                  <Button type="primary" shape="round" icon={<Plus size={14} />} onClick={() => setNewIntakeOpen(true)}>
+                    {t("nav_new_intake")}
+                  </Button>
+                </span>
               ) : null}
 
               {/* Quick Actions "+" */}
