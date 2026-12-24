@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BarChart3, CalendarDays, FileText, Landmark, LayoutDashboard, Target, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Card, Col, Row, Typography } from "antd";
 import { useAuth } from "@/hooks/useSupabaseAuth";
+import { brand } from "@/components/phc/antd/theme";
 import { useI18n } from "@/lib/i18n";
 import { canSeeCommandCenter } from "@/lib/roles";
 import { canSeeCollections } from "@/lib/contract-billing";
@@ -14,13 +16,13 @@ export const Route = createFileRoute("/_authenticated/home")({
   component: HomePage,
 });
 
-type Card = { to: string; icon: LucideIcon; en: [string, string]; ar: [string, string] };
+type HomeTile = { to: string; icon: LucideIcon; en: [string, string]; ar: [string, string] };
 
 function HomePage() {
   const { lang } = useI18n();
   const ar = lang === "ar";
   const { roles } = useAuth();
-  const sales: Card[] = [
+  const sales: HomeTile[] = [
     canSeeCommandCenter(roles)
       ? { to: "/command-center", icon: LayoutDashboard, en: ["Dashboard", "Key sales performance at a glance"], ar: ["لوحة الإدارة", "أهم مؤشرات المبيعات بنظرة"] }
       : { to: "/sales-management", icon: LayoutDashboard, en: ["Dashboard", "Your performance and the team's"], ar: ["لوحة الأداء", "أداؤك وأداء الفريق"] },
@@ -30,32 +32,38 @@ function HomePage() {
     { to: "/accounts", icon: Users, en: ["Customers", "Companies and the people at them"], ar: ["العملاء", "الشركات والأشخاص المرتبطون بها"] },
     { to: "/reports", icon: BarChart3, en: ["Reports", "Sales, pipeline and the weekly report"], ar: ["التقارير", "المبيعات وخط الفرص والتقرير الأسبوعي"] },
   ];
-  const company: Card[] = [
+  const company: HomeTile[] = [
     { to: "/projects", icon: Landmark, en: ["Projects", "Awarded work in production"], ar: ["المشاريع", "الأعمال المرساة في التنفيذ"] },
-    ...(canSeeCollections(roles) ? [{ to: "/collections", icon: Wallet, en: ["Finance", "Billing and collections"], ar: ["المالية", "الفوترة والتحصيل"] } as Card] : []),
+    ...(canSeeCollections(roles) ? [{ to: "/collections", icon: Wallet, en: ["Finance", "Billing and collections"], ar: ["المالية", "الفوترة والتحصيل"] } as HomeTile] : []),
   ];
-  const tile = (c: Card) => {
+  const tile = (c: HomeTile) => {
     const [title, sub] = ar ? c.ar : c.en;
     return (
-      <Link key={c.to} to={c.to as never} className="group flex items-start gap-4 rounded-xl border border-border/70 bg-surface/60 p-5 transition-colors hover:border-primary/50">
-        <c.icon className="h-8 w-8 shrink-0 text-primary" aria-hidden="true" />
-        <span className="min-w-0">
-          <span className="block text-lg font-semibold text-foreground">{title}</span>
-          <span className="mt-1 block text-sm text-muted-foreground">{sub}</span>
-        </span>
-      </Link>
+      <Col key={c.to} xs={24} sm={12} lg={8}>
+        <Link to={c.to as never} className="block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <Card hoverable className="h-full" styles={{ body: { padding: 20, display: "flex", gap: 16, alignItems: "flex-start" } }}>
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: brand.goldSoft, color: brand.bronze }}>
+              <c.icon className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-lg font-semibold text-foreground">{title}</span>
+              <span className="mt-1 block text-sm text-muted-foreground">{sub}</span>
+            </span>
+          </Card>
+        </Link>
+      </Col>
     );
   };
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-foreground">{ar ? "مرحبًا بك في PHC" : "Welcome to PHC"}</h1>
-        <p className="mt-1 text-base text-muted-foreground">{ar ? "من أول استفسار حتى توقيع العقد." : "From first enquiry to signed contract."}</p>
+        <Typography.Title level={1} style={{ marginBottom: 4, fontSize: 30 }}>{ar ? "مرحبًا بك في PHC" : "Welcome to PHC"}</Typography.Title>
+        <Typography.Text type="secondary" style={{ fontSize: 16 }}>{ar ? "من أول استفسار حتى توقيع العقد." : "From first enquiry to signed contract."}</Typography.Text>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{sales.map(tile)}</div>
+      <Row gutter={[16, 16]}>{sales.map(tile)}</Row>
       <div>
-        <h2 className="mb-3 text-sm font-semibold text-muted-foreground">{ar ? "أقسام الشركة" : "Company areas"}</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{company.map(tile)}</div>
+        <Typography.Title level={2} type="secondary" style={{ fontSize: 14, marginBottom: 12 }}>{ar ? "أقسام الشركة" : "Company areas"}</Typography.Title>
+        <Row gutter={[16, 16]}>{company.map(tile)}</Row>
       </div>
     </div>
   );

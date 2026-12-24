@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Card, Tag } from "antd";
 import { cn } from "@/lib/utils";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { KpiDefinition } from "@/components/phc/KpiDefinition";
@@ -30,12 +31,7 @@ export function KpiCard({
   /** The window the number covers, shown under it ("This month", "Snapshot"). */
   period?: string;
 }) {
-  const pillColor =
-    trend === "up"
-      ? "bg-won-surface text-won"
-      : trend === "down"
-        ? "bg-destructive/10 text-destructive"
-        : "bg-muted text-muted-foreground";
+  const pillColor = trend === "up" ? "success" : trend === "down" ? "error" : undefined;
   const TrendIcon =
     trend === "up" ? ArrowUpRight : trend === "down" ? ArrowDownRight : Minus;
 
@@ -63,12 +59,7 @@ export function KpiCard({
     // a second, weaker statement of the same thing, and repeated across a grid
     // of four it read as clutter. The shadow now appears only on hover, where
     // it means something — this card is the one under your cursor.
-    <div
-      className={cn(
-        "group relative flex flex-col rounded-xl border border-border bg-surface p-5 transition-shadow duration-200 hover:shadow-card",
-        className,
-      )}
-    >
+    <Card hoverable className={cn("group relative", className)} styles={{ body: { padding: 20, display: "flex", flexDirection: "column", height: "100%" } }}>
       <div className="flex items-start justify-between gap-3">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="section-label">{label}</span>
@@ -89,10 +80,9 @@ export function KpiCard({
           {value}
         </span>
         {delta ? (
-          <span className={cn("inline-flex items-center gap-0.5 rounded-full px-2 py-1 text-xs font-medium", pillColor)}>
-            <TrendIcon className="h-3 w-3" strokeWidth={2.25} />
+          <Tag color={pillColor} bordered={false} icon={<TrendIcon className="h-3 w-3" strokeWidth={2.25} />} style={{ marginInlineEnd: 0, borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 2 }}>
             {delta}
-          </span>
+          </Tag>
         ) : null}
       </div>
       {hint ? (
@@ -100,6 +90,6 @@ export function KpiCard({
       ) : null}
       {period ? <div className="mt-1 text-xs text-muted-foreground">{period}</div> : null}
       {footer ? <div className="mt-4 border-t border-border pt-3">{footer}</div> : null}
-    </div>
+    </Card>
   );
 }

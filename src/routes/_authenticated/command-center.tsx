@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, ArrowLeft, ArrowRight, Briefcase, Target, TrendingUp, Users, Wallet } from "lucide-react";
+import { Button, Card, Tag, Typography } from "antd";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useSupabaseAuth";
 import { useI18n, formatCurrency, formatNumber, localeFor } from "@/lib/i18n";
@@ -171,14 +172,13 @@ function CommandCenter() {
             : "The company report: sales, projects and finance, clients and team."
         }
         actions={
-          <button
-            type="button"
-            className="executive-action"
-            disabled={sales.isFetching || people.isFetching}
+          <Button
+            size="large"
+            loading={sales.isFetching || people.isFetching}
             onClick={() => void Promise.all([sales.refetch(), people.refetch(), finance.refetch(), profit.refetch()])}
           >
             {sales.isFetching ? (ar ? "جارٍ التحديث…" : "Refreshing…") : ar ? "تحديث البيانات" : "Refresh data"}
-          </button>
+          </Button>
         }
       />
 
@@ -302,8 +302,8 @@ function SectionHead({ id, title, hint, link, Arrow }: { id: string; title: stri
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-baseline gap-3">
-        <h2 id={id} className="text-xl font-semibold">{title}</h2>
-        {hint ? <span className="rounded-full border border-border bg-surface px-3 py-0.5 text-xs text-muted-foreground">{hint}</span> : null}
+        <Typography.Title level={2} id={id} style={{ fontSize: 20, margin: 0 }}>{title}</Typography.Title>
+        {hint ? <Tag style={{ borderRadius: 999, marginInlineEnd: 0 }}>{hint}</Tag> : null}
       </div>
       {link ? (
         <Link to={link.to} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -317,7 +317,7 @@ function SectionHead({ id, title, hint, link, Arrow }: { id: string; title: stri
 function Stat(props: { label: string; value: string | null; sub?: string; icon?: React.ReactNode; loading?: boolean; empty?: boolean; tone?: "risk"; to?: string; ar: boolean }) {
   const { label, value, sub, icon, loading, empty, tone, to, ar } = props;
   const body = (
-    <div className="h-full rounded-xl border border-border/70 bg-surface/60 p-4 transition-colors hover:border-border">
+    <Card hoverable={Boolean(to)} className="h-full" styles={{ body: { padding: 16 } }}>
       <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         {icon}
         {label}
@@ -326,7 +326,7 @@ function Stat(props: { label: string; value: string | null; sub?: string; icon?:
         {loading ? "…" : empty ? <span className="text-base font-normal text-muted-foreground">{ar ? "لا بيانات بعد" : "No data yet"}</span> : (value ?? "—")}
       </div>
       {sub && !empty ? <div className="mt-1 text-xs text-muted-foreground">{sub}</div> : null}
-    </div>
+    </Card>
   );
-  return to ? <Link to={to} className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl">{body}</Link> : body;
+  return to ? <Link to={to} className="block h-full rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{body}</Link> : body;
 }

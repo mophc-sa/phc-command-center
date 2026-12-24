@@ -1,38 +1,42 @@
-import { Link } from "@tanstack/react-router";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Button, Card, Table } from "antd";
+import { brand } from "@/components/phc/antd/theme";
+
+type Row = { id: string; project: string; account: string; third: string; fourth: string; action?: boolean };
 
 /** A short action list (image 04): verbal awards to close, overdue follow-ups. */
-export function CloseList({ title, empty, head, rows }: {
-  title: string; empty: string; head: string[];
-  rows: { id: string; project: string; account: string; third: string; fourth: string; action?: boolean }[];
-}) {
+export function CloseList({ title, empty, head, rows }: { title: string; empty: string; head: string[]; rows: Row[] }) {
+  const navigate = useNavigate();
   return (
-    <div className="rounded-xl border border-border bg-card p-4">
-      <h3 className="mb-2 text-base font-semibold text-foreground">{title}</h3>
+    <Card title={title} styles={{ body: { padding: rows.length === 0 ? 16 : 0 } }}>
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
-        <Table>
-          <TableHeader><TableRow>{head.map((h, i) => <TableHead key={i}>{h}</TableHead>)}</TableRow></TableHeader>
-          <TableBody>
-            {rows.map((r) => (
-              <TableRow key={r.id}>
-                <TableCell><Link to="/opportunities/$id" params={{ id: r.id }} className="font-medium text-foreground hover:underline">{r.project}</Link></TableCell>
-                <TableCell className="text-muted-foreground">{r.account}</TableCell>
-                <TableCell className="tabular-nums">{r.third}</TableCell>
-                <TableCell>
-                  {r.action ? (
-                    <Link to="/opportunities/$id" params={{ id: r.id }} className="inline-flex min-h-8 items-center rounded-md border border-primary/50 px-3 text-sm font-medium hover:bg-primary/10">{r.fourth}</Link>
-                  ) : (
-                    <span className="text-sm text-primary">{r.fourth}</span>
-                  )}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <Table<Row>
+          size="small"
+          rowKey="id"
+          pagination={false}
+          dataSource={rows}
+          scroll={{ x: "max-content" }}
+          columns={[
+            {
+              title: head[0], dataIndex: "project",
+              render: (_, r) => <Link to="/opportunities/$id" params={{ id: r.id }} className="font-medium text-foreground hover:underline">{r.project}</Link>,
+            },
+            { title: head[1], dataIndex: "account", render: (v: string) => <span className="text-muted-foreground">{v}</span> },
+            { title: head[2], dataIndex: "third", render: (v: string) => <span className="tabular-nums">{v}</span> },
+            {
+              title: head[3], dataIndex: "fourth",
+              render: (_, r) =>
+                r.action ? (
+                  <Button size="small" onClick={() => void navigate({ to: "/opportunities/$id", params: { id: r.id } })}>{r.fourth}</Button>
+                ) : (
+                  <span className="text-sm" style={{ color: brand.bronze }}>{r.fourth}</span>
+                ),
+            },
+          ]}
+        />
       )}
-    </div>
+    </Card>
   );
 }
-
