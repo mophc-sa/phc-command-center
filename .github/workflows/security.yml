@@ -50,7 +50,7 @@ jobs:
       - uses: github/codeql-action/init@b2b7b36cdbec1b41cb56540a8ae11ff9ab0a9f75 # v4
         with:
           languages: javascript-typescript
-      - uses: github/codeql-action/analyze@b2b7b36cdbec1b41cb56540a8ae11ff9ab0a9f75 # v4
+      - uses: github/codeql-action/analyze@ae92842b0e1a71cb1096410484456aebdbfe6541 # v4
 
   supabase:
     name: Supabase migrations and database tests
