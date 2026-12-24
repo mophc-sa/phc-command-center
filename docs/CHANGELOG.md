@@ -1,5 +1,8 @@
 # CHANGELOG — PHC Command Center
 
+## 2026-12-24 — Release: finance ledger mirror and Ant Design redesign (production)
+Migrations `20261223100000`..`160000`, `ai-orchestrator`, and the frontend (Worker `21dbb323-8da9-4898-a2ad-63e01bfd90f9`). See AI_HANDOFF for rollback and what is untested.
+
 ## 2026-12-23 — Finance Ant Design redesign (branch feat/finance-antd-redesign, frontend only, not deployed)
 All finance menu pages use Ant Design with the PHC brand theme (`AntdScope`), charts (funnel, ageing donut, waterfall, signed bars, budget vs actual) and a shared toast/confirm bridge (`useFinanceUi`). No migration. User guide not yet updated.
 
