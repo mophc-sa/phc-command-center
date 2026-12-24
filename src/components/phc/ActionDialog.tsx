@@ -17,25 +17,7 @@ import {
   maxAllowedDate,
   MIN_DATE,
 } from "@/lib/date-bounds";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Button, Checkbox, Input, Modal, Select } from "antd";
 import { toast } from "sonner";
 import { useI18n } from "@/lib/i18n";
 import { uploadAttachment } from "@/lib/storage-actions";
@@ -166,6 +148,7 @@ function AutocompleteField({
         autoComplete="off"
         value={value}
         placeholder={placeholder}
+        status={invalid ? "error" : undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         aria-expanded={matches.length > 0}
@@ -272,7 +255,7 @@ export function ActionDialog({
   /** Rendered under the title, above the fields (New Intake's "read email" box). */
   headerSlot?: ReactNode;
 }) {
-  const { t, dir } = useI18n();
+  const { t } = useI18n();
   const [values, setValues] = useState<Record<string, string>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -482,6 +465,8 @@ export function ActionDialog({
       onOpenChange(false);
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : t("error_generic"));
+      // Focus the message: it is read out, and focus stays inside the Modal so Escape still closes it.
+      requestAnimationFrame(() => document.getElementById("action-dialog-submit-error")?.focus());
     } finally {
       setBusy(false);
     }
@@ -494,28 +479,30 @@ export function ActionDialog({
   const isWide = fields.length > 6;
 
   const renderField = (f: DialogField) => (
-            <div key={f.key} className={cn("grid min-w-0 content-start gap-1.5", isWide && (f.type === "textarea" || f.type === "file" || f.type === "file_or_url") && "sm:col-span-2", suggested.has(f.key) && "[&_input]:text-info [&_[role=combobox]]:text-info")}>
+            <div key={f.key} className={cn("grid min-w-0 content-start gap-1.5", isWide && (f.type === "textarea" || f.type === "file" || f.type === "file_or_url") && "sm:col-span-2", suggested.has(f.key) && "[&_input]:text-info [&_textarea]:text-info [&_.ant-select-content]:text-info [&_.ant-select-selection-item]:text-info")}>
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor={f.key} className={cn("text-xs tracking-[0.02em] text-muted-foreground", sections && f.type === "checkbox" && "sr-only")}>
+                <label htmlFor={f.key} className={cn("text-xs font-medium tracking-[0.02em] text-muted-foreground", sections && f.type === "checkbox" && "sr-only")}>
                   {f.label}
-                  {f.required ? <span aria-hidden="true"> *</span> : ""}
-                </Label>
+                  {f.required ? <span aria-hidden="true" className="text-destructive"> *</span> : ""}
+                </label>
                 {suggested.has(f.key) ? (
-                  <button
-                    type="button"
+                  <Button
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                    icon={<Check className="h-3 w-3" aria-hidden="true" />}
                     onClick={() => confirmSuggestion(f.key)}
                     aria-label={`${t("dialog_confirm_suggestion_aria")}: ${f.label}`}
                     title={t("dialog_confirm_suggestion_aria")}
-                    className="inline-flex h-6 items-center gap-1 rounded-md border border-info/40 px-1.5 text-2xs font-medium text-info hover:bg-info/10"
                   >
-                    <Check className="h-3 w-3" aria-hidden="true" />
                     {t("dialog_confirm")}
-                  </button>
+                  </Button>
                 ) : null}
               </div>
               {f.type === "textarea" ? (
-                <Textarea
+                <Input.TextArea
                   id={f.key}
+                  status={errors[f.key] ? "error" : undefined}
                   value={values[f.key] ?? ""}
                   placeholder={"placeholder" in f ? f.placeholder : undefined}
                   aria-required={f.required ?? undefined}
@@ -532,6 +519,7 @@ export function ActionDialog({
                   <Input
                     id={f.key}
                     type="file"
+                    status={errors[f.key] ? "error" : undefined}
                     disabled={uploading}
                     aria-required={f.required ?? undefined}
                     aria-invalid={errors[f.key] ? true : undefined}
@@ -561,6 +549,7 @@ export function ActionDialog({
                     id={f.key}
                     type="text"
                     inputMode="url"
+                    status={errors[f.key] ? "error" : undefined}
                     value={values[f.key] ?? ""}
                     placeholder={f.placeholder ?? t("dialog_paste_link")}
                     aria-required={f.required ?? undefined}
@@ -577,7 +566,8 @@ export function ActionDialog({
                     </span>
                     <Input
                       type="file"
-                      className="h-8 flex-1 text-xs"
+                      size="small"
+                      className="flex-1 text-xs"
                       disabled={uploading}
                       aria-label={`${f.label} — ${t("dialog_or_upload")}`}
                       onChange={async (e) => {
@@ -604,22 +594,33 @@ export function ActionDialog({
                 // Phase 2 intake needs a few plain yes/no facts ("did a BOQ
                 // arrive?"). Modelled as a real checkbox rather than a
                 // two-option select so it reads as the boolean it is.
-                <label className="flex items-center gap-2 text-sm text-foreground">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-border accent-foreground"
-                    // Stored as "true"/"" so the shared values map stays
-                    // Record<string,string> — widening it would touch every
-                    // dialog in the app for one field type.
-                    checked={values[f.key] === "true"}
-                    onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.checked ? "true" : "" }))}
-                  />
+                <Checkbox
+                  id={f.key}
+                  // Stored as "true"/"" so the shared values map stays
+                  // Record<string,string> — widening it would touch every
+                  // dialog in the app for one field type.
+                  checked={values[f.key] === "true"}
+                  onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.checked ? "true" : "" }))}
+                >
                   <span className="text-muted-foreground">{f.label}</span>
-                </label>
+                </Checkbox>
               ) : f.type === "select" ? (
                 <Select
-                  value={values[f.key] ? values[f.key] : "__none__"}
-                  onValueChange={async (v) => {
+                  id={f.key}
+                  className="w-full"
+                  // Not virtual: every option is a real role="option" in the DOM (screen readers and e2e pick by role).
+                  virtual={false}
+                  // No close animation: a fading popup stays on top of antd's Escape stack and swallows the Escape meant for the dialog.
+                  transitionName=""
+                  placeholder="—"
+                  status={errors[f.key] ? "error" : undefined}
+                  aria-required={f.required ?? undefined}
+                  aria-invalid={errors[f.key] ? true : undefined}
+                  aria-describedby={errors[f.key] ? `${f.key}-err` : undefined}
+                  disabled={creating === f.key}
+                  loading={creating === f.key}
+                  value={values[f.key] ? values[f.key] : undefined}
+                  onChange={async (v: string) => {
                     if (v === "__create__") {
                       if (!f.onCreateNew) return;
                       setCreating(f.key);
@@ -638,27 +639,11 @@ export function ActionDialog({
                     setValues((prev) => ({ ...prev, [f.key]: v === "__none__" ? "" : v }));
                     clearFieldError(f.key);
                   }}
-                >
-                  <SelectTrigger
-                    id={f.key}
-                    aria-required={f.required ?? undefined}
-                    aria-invalid={errors[f.key] ? true : undefined}
-                    aria-describedby={errors[f.key] ? `${f.key}-err` : undefined}
-                    disabled={creating === f.key}
-                  >
-                    <SelectValue placeholder="—" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {f.onCreateNew ? (
-                      <SelectItem value="__create__">{f.createLabel ?? t("dialog_create_new")}</SelectItem>
-                    ) : null}
-                    {[...f.options, ...(extraOptions[f.key] ?? [])].map((o) => (
-                      <SelectItem key={o.value === "" ? "__none__" : o.value} value={o.value === "" ? "__none__" : o.value}>
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  options={[
+                    ...(f.onCreateNew ? [{ value: "__create__", label: f.createLabel ?? t("dialog_create_new") }] : []),
+                    ...[...f.options, ...(extraOptions[f.key] ?? [])].map((o) => ({ value: o.value === "" ? "__none__" : o.value, label: o.label })),
+                  ]}
+                />
               ) : f.type === "autocomplete" ? (
                 <AutocompleteField
                   id={f.key}
@@ -678,22 +663,21 @@ export function ActionDialog({
                 // The chip is a label, not a value: what gets stored always
                 // carries its own country code, so a number is never ambiguous
                 // once it leaves this box.
-                <div dir={sections ? "ltr" : undefined} className={cn(
-                  "flex items-center gap-2 rounded-md border bg-transparent ps-2",
-                  errors[f.key] ? "border-destructive" : "border-input",
-                )}>
-                  {localPart(values[f.key] ?? "").showsPrefix ? (
-                    <span className="num shrink-0 select-none text-sm text-muted-foreground" data-tabular="true">
-                      {SAUDI_PREFIX}
-                    </span>
-                  ) : null}
+                <div dir={sections ? "ltr" : undefined}>
                   <Input
                     id={f.key}
                     type="tel"
                     inputMode="tel"
                     dir="ltr"
-                    className="num border-0 px-0 shadow-none focus-visible:ring-0"
+                    className="num"
                     data-tabular="true"
+                    status={errors[f.key] ? "error" : undefined}
+                    // Always a node, even when empty: toggling an antd prefix remounts the input and drops focus mid-typing.
+                    prefix={
+                      <span className="num select-none text-sm text-muted-foreground" data-tabular="true">
+                        {localPart(values[f.key] ?? "").showsPrefix ? SAUDI_PREFIX : null}
+                      </span>
+                    }
                     value={localPart(values[f.key] ?? "").text}
                     placeholder={"placeholder" in f ? f.placeholder : "5X XXX XXXX"}
                     aria-required={f.required ?? undefined}
@@ -714,6 +698,7 @@ export function ActionDialog({
                   // pasted value can bypass these.
                   min={f.type === "date" ? MIN_DATE : undefined}
                   max={f.type === "date" ? maxAllowedDate() : undefined}
+                  status={errors[f.key] ? "error" : undefined}
                   value={values[f.key] ?? ""}
                   placeholder={"placeholder" in f ? f.placeholder : undefined}
                   aria-required={f.required ?? undefined}
@@ -734,28 +719,34 @@ export function ActionDialog({
   );
 
   return (
-    <Dialog open={open} onOpenChange={(next) => { if (!busy && !uploading) onOpenChange(next); }}>
-      <DialogContent dir={dir} className={cn("flex flex-col", sections ? "w-[calc(100%-1.5rem)] max-w-3xl sm:max-w-3xl max-h-[calc(100dvh-1.5rem)] overflow-hidden gap-3 p-4" : isWide ? "sm:max-w-2xl" : "sm:max-w-md")}>
-        <DialogHeader className={sections ? "shrink-0 px-7 text-start sm:text-start" : undefined}>
-          <DialogTitle>{title}</DialogTitle>
-          {description ? (
-            <DialogDescription>{description}</DialogDescription>
-          ) : (
-            // Radix requires DialogContent to have an aria-describedby target;
-            // most callers here don't pass a visible description, so this
-            // sr-only fallback keeps every dialog accessible without adding
-            // visible copy (found via /qa: every ActionDialog without a
-            // description prop was logging a Radix a11y warning on open).
-            <DialogDescription className="sr-only">{title}</DialogDescription>
-          )}
-        </DialogHeader>
+    <Modal
+      open={open}
+      onCancel={() => { if (!busy && !uploading) onOpenChange(false); }}
+      centered
+      destroyOnHidden
+      width={sections ? 768 : isWide ? 672 : 448}
+      // The title is a heading, as the Radix one was (screen readers and e2e find dialogs by it).
+      title={<h2 className="text-base font-semibold">{title}</h2>}
+      styles={{ body: sections ? { display: "flex", flexDirection: "column", gap: 12, maxHeight: "calc(100dvh - 220px)", overflow: "hidden" } : { display: "flex", flexDirection: "column", gap: 12 } }}
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="text" onClick={() => onOpenChange(false)} disabled={busy || uploading}>
+            {t("cancel")}
+          </Button>
+          <Button type="primary" danger={destructive} onClick={handleSubmit} loading={busy || uploading}>
+            {busy || uploading ? t("loading") : submitLabel}
+          </Button>
+        </div>
+      }
+    >
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
 
         {headerSlot}
 
         {suggested.size > 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-info/30 bg-info/5 px-3 py-2 text-xs text-info">
             <span>{t("dialog_suggested_hint")}</span>
-            <Button type="button" size="sm" variant="outline" className="h-8" onClick={confirmAllSuggestions}>
+            <Button size="small" onClick={confirmAllSuggestions}>
               {t("dialog_confirm_all")} ({suggested.size})
             </Button>
           </div>
@@ -782,20 +773,7 @@ export function ActionDialog({
             </section>;
           }) : fields.filter(isVisible).map(renderField)}
         </div>
-        {submitError ? <p role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{submitError}</p> : null}
-        <DialogFooter className={cn("gap-2", sections && "shrink-0 border-t pt-3")}>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy || uploading}>
-            {t("cancel")}
-          </Button>
-          <Button
-            variant={destructive ? "destructive" : "default"}
-            onClick={handleSubmit}
-            disabled={busy || uploading}
-          >
-            {busy || uploading ? t("loading") : submitLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        {submitError ? <p id="action-dialog-submit-error" tabIndex={-1} role="alert" className="rounded-md border border-destructive/30 p-3 text-sm text-destructive">{submitError}</p> : null}
+    </Modal>
   );
 }

@@ -123,12 +123,13 @@ test.describe("operational UX regression", () => {
       await dialog.locator("#contactName").fill("Synthetic Contact");
       await dialog.locator("#phone").fill("0501234567");
       await dialog.locator("#sourceType").click();
-      await page.getByRole("option").first().click();
+      // Scoped to this field's own listbox: antd keeps a closed Select's options in the DOM.
+      await page.locator("#sourceType_list").getByRole("option").first().click();
       // bd_manager can review intake, so the form is the one-step "Save & send
       // to pricing" (2026-12-15): request type and deadline are required, and an
       // unticked BOQ needs the pricing assumption before anything is written.
       await dialog.locator("#requestType").click();
-      await page.getByRole("option").filter({ hasText: "JIH" }).first().click();
+      await page.locator("#requestType_list").getByRole("option").filter({ hasText: "JIH" }).first().click();
       await dialog.locator("#deadline").fill("2026-12-30");
       await dialog.locator("#pricingAssumption").fill("Synthetic unit rate per sign type");
       let rejectedWrites = 0;
