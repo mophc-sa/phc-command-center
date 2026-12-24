@@ -15,6 +15,7 @@
 
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { Card } from "antd";
 import { Info, AlertTriangle, ArrowUpRight } from "lucide-react";
 import {
   Tooltip,
@@ -225,12 +226,11 @@ export function KpiTile({
   // also fired the drill-down, so the explanation was unreadable on a tile
   // that navigates away. An absolutely positioned layer keeps exactly one
   // interactive element per purpose and nests neither inside the other.
-  const shell =
-    "relative overflow-hidden rounded-xl border border-border/70 bg-surface/60 transition-colors " +
-    (lead ? "min-h-[140px] bg-surface p-5 sm:min-h-[168px]" : "px-4 py-3");
+  // Ant Design Card in the PHC theme; the padding and minimum height keep the old silhouette.
+  const shellClass = "relative overflow-hidden" + (lead ? " min-h-[140px] sm:min-h-[168px]" : "");
+  const shellBody = { body: { padding: lead ? 20 : "12px 16px", height: "100%" } };
   const layer =
     "absolute inset-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-  const interactive = "hover:border-border-strong hover:bg-surface-2/40";
   // Content ignores pointers so the layer beneath receives the click; the info
   // trigger opts back in above.
   const content = <div className="pointer-events-none">{body}</div>;
@@ -240,10 +240,10 @@ export function KpiTile({
   // An explicit in-page handler takes precedence for the main tile action.
   if (onOpen) {
     return (
-      <div className={`${shell} ${interactive}`}>
+      <Card hoverable className={shellClass} styles={shellBody}>
         <button type="button" onClick={onOpen} aria-label={openLabel} className={layer} />
         {content}
-      </div>
+      </Card>
     );
   }
 
@@ -254,13 +254,13 @@ export function KpiTile({
 
   if (!target)
     return (
-      <div className={shell}>
+      <Card className={shellClass} styles={shellBody}>
         {content}
-      </div>
+      </Card>
     );
 
   return (
-    <div className={`${shell} ${interactive}`}>
+    <Card hoverable className={shellClass} styles={shellBody}>
       <Link
         to={target.to as never}
         search={target.search as never}
@@ -268,6 +268,6 @@ export function KpiTile({
         className={layer}
       />
       {content}
-    </div>
+    </Card>
   );
 }
