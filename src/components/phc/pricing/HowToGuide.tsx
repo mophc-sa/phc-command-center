@@ -13,8 +13,8 @@ const QA: ReadonlyArray<{ q: Bi; a: Bi }> = [
   {
     q: { en: "How do I price from old data, automatically?", ar: "كيف أسعّر من الداتا القديمة تلقائياً؟" },
     a: {
-      en: "On the Package tab press Price automatically. Lines with evidence in the 2025-2026 price book are priced without a supplier round; lines without evidence need a cost typed in. It is for files up to SAR 300,000; you then review one screen in Approval.",
-      ar: "في تبويب الباكيج اضغط سعّر تلقائياً. البنود التي لها دليل في سجل أسعار 2025-2026 تُسعَّر دون دورة مورد، والبنود بلا دليل تحتاج إدخال تكلفتها. يصلح للملفات حتى 300,000 ريال، وتراجعه في شاشة واحدة في الاعتماد.",
+      en: "On the Package tab press Price automatically. Lines with evidence in the 2025-2026 price book are priced without a supplier round; lines without evidence need a cost typed in. It is for new files up to the limit the GM sets in Pricing settings (SAR 300,000 when written); you then review one screen in Approval.",
+      ar: "في تبويب الباكيج اضغط سعّر تلقائياً. البنود التي لها دليل في سجل أسعار 2025-2026 تُسعَّر دون دورة مورد، والبنود بلا دليل تحتاج إدخال تكلفتها. يصلح للملفات الجديدة حتى الحد الذي يضعه المدير العام في إعدادات التسعير (300,000 ريال عند الكتابة)، وتراجعه في شاشة واحدة في الاعتماد.",
     },
   },
   {
