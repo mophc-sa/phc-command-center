@@ -13,7 +13,7 @@ import { StatusPill } from "@/components/phc/StatusPill";
 import { useI18n, formatCurrency } from "@/lib/i18n";
 import { AWARD_QUEUE_STAGES } from "@/lib/dashboard-helpers";
 import { sumOpportunityValue, opportunityValue } from "@/lib/sales-kpis";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Segmented, Table } from "antd";
 
 export const Route = createFileRoute("/_authenticated/award-queue")({
   head: () => ({ meta: [{ title: "Award & Contract Queue — PHC" }, { name: "robots", content: "noindex" }] }),
@@ -92,23 +92,19 @@ function AwardQueue() {
         <KpiCard label={t("aq_high_value")} value={highValue.length} icon={<AlertTriangle className="h-3.5 w-3.5" />} hint={`≥ ${formatCurrency(HIGH_VALUE_THRESHOLD, lang, "SAR")}`} />
       </KpiRow>
 
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {([
-          { k: "all", label: `All (${opps.length})` },
-          { k: "verbal", label: `Verbal (${verbalNoContract.length})` },
-          { k: "contract", label: `Contract received (${contractReceived.length})` },
-          { k: "signed", label: `Contract signed (${contractSigned.length})` },
-          { k: "won", label: `Awaiting handover (${wonAwaiting.length})` },
-          { k: "highvalue", label: `High value (${highValue.length})` },
-        ] as const).map((f) => (
-          <button
-            key={f.k}
-            onClick={() => setTab(f.k)}
-            className={`rounded-full border px-3 py-1.5 text-xs ${tab === f.k ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}
-          >
-            {f.label}
-          </button>
-        ))}
+      <div className="mb-4 overflow-x-auto">
+        <Segmented
+          value={tab}
+          onChange={(v) => setTab(v as typeof tab)}
+          options={[
+            { value: "all", label: `All (${opps.length})` },
+            { value: "verbal", label: `Verbal (${verbalNoContract.length})` },
+            { value: "contract", label: `Contract received (${contractReceived.length})` },
+            { value: "signed", label: `Contract signed (${contractSigned.length})` },
+            { value: "won", label: `Awaiting handover (${wonAwaiting.length})` },
+            { value: "highvalue", label: `High value (${highValue.length})` },
+          ]}
+        />
       </div>
 
       {isLoading ? (
@@ -116,43 +112,38 @@ function AwardQueue() {
       ) : rows.length === 0 ? (
         <EmptyState message={t("wf_no_records")} />
       ) : (
-        <div className="rounded-xl border border-border/70 bg-surface/60">
-          <Table>
-            <TableCaption>{t("nav_award_queue")}</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Opportunity</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead>Stage</TableHead>
-                <TableHead>Handover</TableHead>
-                <TableHead className="text-end">Value</TableHead>
-                <TableHead className="text-end">Time in stage</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((o: any) => {
+        <Table<any>
+          aria-label={t("nav_award_queue")}
+          rowKey="id"
+          dataSource={rows}
+          pagination={false}
+          scroll={{ x: "max-content" }}
+          columns={[
+            {
+              key: "opp", title: "Opportunity",
+              render: (_, o) => (
+                <Link to="/opportunities/$id" params={{ id: o.id }} className="text-foreground hover:underline">
+                  {o.project_name}
+                </Link>
+              ),
+            },
+            { key: "client", title: "Client", render: (_, o) => <span className="text-muted-foreground">{o.client ?? "—"}</span> },
+            { key: "stage", title: "Stage", render: (_, o) => <StatusPill tone={toneForStage(o.sales_stage)}>{o.sales_stage.replaceAll("_", " ")}</StatusPill> },
+            { key: "handover", title: "Handover", render: (_, o) => <span className="text-muted-foreground">{o.handover_status ? o.handover_status.replaceAll("_", " ") : "—"}</span> },
+            {
+              key: "value", title: "Value", align: "end" as const,
+              render: (_, o) => <span className="text-foreground num" data-tabular="true">{formatCurrency(opportunityValue(o as never), lang, o.currency)}</span>,
+            },
+            {
+              key: "tis", title: "Time in stage", align: "end" as const,
+              render: (_, o) => {
                 const tis = daysSince(o.updated_at);
                 const isOverdue = o.sales_stage === "verbally_awarded" && o.expected_contract_date && o.expected_contract_date < today;
-                return (
-                  <TableRow key={o.id}>
-                    <TableCell>
-                      <Link to="/opportunities/$id" params={{ id: o.id }} className="text-foreground hover:underline">
-                        {o.project_name}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{o.client ?? "—"}</TableCell>
-                    <TableCell><StatusPill tone={toneForStage(o.sales_stage)}>{o.sales_stage.replaceAll("_", " ")}</StatusPill></TableCell>
-                    <TableCell className="text-muted-foreground">{o.handover_status ? o.handover_status.replaceAll("_", " ") : "—"}</TableCell>
-                    <TableCell className="text-end text-foreground num" data-tabular="true">{formatCurrency(opportunityValue(o as never), lang, o.currency)}</TableCell>
-                    <TableCell className={`text-end num ${isOverdue ? "text-destructive" : "text-muted-foreground"}`} data-tabular="true">
-                      {tis == null ? "—" : `${tis}d`}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+                return <span className={`num ${isOverdue ? "text-destructive" : "text-muted-foreground"}`} data-tabular="true">{tis == null ? "—" : `${tis}d`}</span>;
+              },
+            },
+          ]}
+        />
       )}
     </div>
   );

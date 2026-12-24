@@ -4,6 +4,7 @@ import { KpiRow } from "@/components/phc/KpiRow";
 import { useWindowedList } from "@/lib/windowed-list";
 import { ListWindowFooter } from "@/components/phc/ListWindowFooter";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { Button, Card, Flex, Input, Segmented, Table, Tag } from "antd";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,6 @@ import { ActionDialog } from "@/components/phc/ActionDialog";
 import { useI18n } from "@/lib/i18n";
 import { createCompany, type CompanyType, type AccountStatus } from "@/lib/crm-actions";
 import { ArchivedBadge } from "@/components/phc/RecordLifecycleMenu";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/accounts/")({
   head: () => ({
@@ -102,13 +102,9 @@ function AccountsPage() {
         title={t("nav_accounts")}
         description={t("crm_accounts_intro" as never) || undefined}
         actions={
-          <button
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-amber/40 bg-amber/10 px-3 py-1.5 text-xs font-medium text-amber-light hover:bg-amber/20"
-          >
-            <Plus className="h-3.5 w-3.5" />
+          <Button type="primary" size="large" icon={<Plus size={16} />} onClick={() => setCreateOpen(true)}>
             {t("crm_new_account")}
-          </button>
+          </Button>
         }
       />
 
@@ -119,45 +115,42 @@ function AccountsPage() {
         <KpiCard label={t("account_status_do_not_target" as never) || "Do not target"} value={kpis.dnt} />
       </KpiRow>
 
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full md:max-w-xs">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
+      <Card className="mb-4" styles={{ body: { padding: 8 } }}>
+        <Flex wrap gap={8} align="center" justify="space-between">
+          <Input
+            className="w-full md:max-w-xs"
+            prefix={<Search size={14} aria-hidden="true" />}
+            allowClear
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("crm_search_accounts" as never) || "Search accounts"}
             aria-label={t("crm_search_accounts" as never) || "Search accounts"}
-            className="w-full rounded-md border border-border bg-surface/60 py-2 ps-9 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            onClick={() => setTypeFilter("all")}
-            className={`rounded-full border px-3 py-1.5 text-xs ${typeFilter === "all" ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}
-          >
-            {t("crm_filter_all_types")}
-          </button>
-          {COMPANY_TYPES.map((ct) => (
-            <button
-              key={ct}
-              onClick={() => setTypeFilter(ct)}
-              className={`rounded-full border px-3 py-1.5 text-xs ${typeFilter === ct ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}
-            >
-              {typeLabel(ct)}
-            </button>
-          ))}
-          <button
-            onClick={() => setShowArchived((v) => !v)}
-            className={`rounded-full border px-3 py-1.5 text-xs ${showArchived ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}
-          >
-            {t("lifecycle_include_archived")}
-          </button>
-        </div>
-      </div>
+          <Flex wrap gap={6} align="center">
+            <Tag.CheckableTag checked={typeFilter === "all"} onChange={() => setTypeFilter("all")}>
+              {t("crm_filter_all_types")}
+            </Tag.CheckableTag>
+            {COMPANY_TYPES.map((ct) => (
+              <Tag.CheckableTag key={ct} checked={typeFilter === ct} onChange={() => setTypeFilter(ct)}>
+                {typeLabel(ct)}
+              </Tag.CheckableTag>
+            ))}
+            <Tag.CheckableTag checked={showArchived} onChange={() => setShowArchived((v) => !v)}>
+              {t("lifecycle_include_archived")}
+            </Tag.CheckableTag>
+          </Flex>
+          <Segmented
+            value={view}
+            onChange={(v) => setView(v as "table" | "cards")}
+            aria-label={lang === "ar" ? "طريقة العرض" : "View"}
+            options={[
+              { value: "table", label: lang === "ar" ? "جدول" : "Table" },
+              { value: "cards", label: lang === "ar" ? "بطاقات" : "Cards" },
+            ]}
+          />
+        </Flex>
+      </Card>
 
-      <div className="mb-3 flex gap-2">
-        {(["table", "cards"] as const).map(v => <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className="min-h-11 rounded-md border px-3 text-sm aria-pressed:bg-foreground aria-pressed:text-background">{v === "table" ? (lang === "ar" ? "جدول" : "Table") : (lang === "ar" ? "بطاقات" : "Cards")}</button>)}
-      </div>
       {isError ? <QueryFailure retry={refetch} /> : isLoading ? (
         <SkeletonCard count={6} />
       ) : filtered.length === 0 ? (
@@ -178,26 +171,32 @@ function AccountsPage() {
         )
       ) : (
         <>
-        {view === "table" ? <div className="rounded-lg border">
-          <Table className="min-w-[680px]">
-            <TableCaption>{t("nav_accounts")}</TableCaption>
-            <TableHeader><TableRow>{[t("nav_accounts"), t("crm_filter_all_types"), lang === "ar" ? "الحالة" : "Status", t("crm_next_action"), t("crm_linked_contacts")].map(label => <TableHead key={label}>{label}</TableHead>)}</TableRow></TableHeader>
-            <TableBody>{win.visible.map((c: any) => <TableRow key={c.id} className="align-top hover:bg-muted/40">
-              <TableHead scope="row" className="max-w-xs whitespace-normal text-sm font-medium text-foreground"><Link to="/accounts/$id" params={{ id: c.id }} className="hover:underline">{c.name}</Link></TableHead>
-              <TableCell>{typeLabel(c.company_type)}</TableCell>
-              <TableCell><StatusPill tone={statusTone(c.account_status)}>{c.account_status === "pending_review" ? t("crm_pending_review") : t(`account_status_${c.account_status}` as never)}</StatusPill></TableCell>
-              <TableCell className="max-w-xs">{c.next_action || "—"}</TableCell>
-              <TableCell className="num">{c.contacts?.length ?? 0}</TableCell>
-            </TableRow>)}</TableBody>
-          </Table>
+        {view === "table" ? <div>
+          <Table<any>
+            aria-label={t("nav_accounts")}
+            rowKey="id"
+            dataSource={win.visible}
+            pagination={false}
+            scroll={{ x: 680 }}
+            columns={[
+              { key: "name", title: t("nav_accounts"), rowScope: "row",
+                render: (_: unknown, c: any) => <Link to="/accounts/$id" params={{ id: c.id }} className="max-w-xs whitespace-normal text-sm font-medium text-foreground hover:underline">{c.name}</Link> },
+              { key: "type", title: t("crm_filter_all_types"), render: (_: unknown, c: any) => typeLabel(c.company_type) },
+              { key: "status", title: lang === "ar" ? "الحالة" : "Status",
+                render: (_: unknown, c: any) => <StatusPill tone={statusTone(c.account_status)}>{c.account_status === "pending_review" ? t("crm_pending_review") : t(`account_status_${c.account_status}` as never)}</StatusPill> },
+              { key: "next", title: t("crm_next_action"), render: (_: unknown, c: any) => <span className="max-w-xs">{c.next_action || "—"}</span> },
+              { key: "contacts", title: t("crm_linked_contacts"), render: (_: unknown, c: any) => <span className="num">{c.contacts?.length ?? 0}</span> },
+            ]}
+          />
         </div> : <div className="grid gap-3 md:grid-cols-2">
           {win.visible.map((c: any) => (
             <Link
               key={c.id}
               to="/accounts/$id"
               params={{ id: c.id }}
-              className="group rounded-xl border border-border/70 bg-surface/60 px-5 py-4 transition-colors hover:border-border-strong/70 hover:bg-surface"
+              className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
+              <Card hoverable className="h-full" styles={{ body: { padding: "16px 20px" } }}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="truncate text-sm font-medium text-foreground">{c.name}</div>
@@ -215,6 +214,7 @@ function AccountsPage() {
                 <span className="num" data-tabular="true">{t("crm_linked_contacts")}: {c.contacts?.length ?? 0}</span>
                 {c.regions ? <span className="truncate">{c.regions}</span> : null}
               </div>
+              </Card>
             </Link>
           ))}
         </div>}

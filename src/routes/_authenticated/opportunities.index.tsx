@@ -1,7 +1,7 @@
 import { riyadhDay } from "@/lib/riyadh-day";
 import { SavedOpportunityViews } from "@/components/phc/SavedOpportunityViews";
 import { KpiRow } from "@/components/phc/KpiRow";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button, Card, Collapse, Flex, Input, Segmented, Select, Table, Tag } from "antd";
 import { createFileRoute, useNavigate, type SearchSchemaInput } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWindowedList } from "@/lib/windowed-list";
@@ -14,7 +14,7 @@ import {
 } from "@/lib/search-box";
 import { ListWindowFooter } from "@/components/phc/ListWindowFooter";
 import { useQuery } from "@tanstack/react-query";
-import { Search, LayoutGrid, Rows3, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { Search, LayoutGrid, Rows3, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { CANONICAL_STAGES, canonicalStageLabelKey, resolveCanonicalStage } from "@/lib/stage-canonical";
 import type { OpportunitySearch } from "@/lib/drilldown";
@@ -38,16 +38,6 @@ import { EmptyState } from "@/components/phc/EmptyState";
 import { SkeletonTable } from "@/components/phc/Skeleton";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { Link } from "@tanstack/react-router";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 export const Route = createFileRoute("/_authenticated/opportunities/")({
   // Phase 5: parsed by the shared drilldown contract so a KPI link and this
@@ -291,9 +281,9 @@ function OppList() {
       <QuickOpportunityDialog open={newOpen} onOpenChange={setNewOpen} />
       <PageHeader
         actions={
-          <button type="button" onClick={() => setNewOpen(true)} className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
-            + {lang === "ar" ? "فرصة جديدة" : "New opportunity"}
-          </button>
+          <Button type="primary" size="large" icon={<Plus size={16} />} onClick={() => setNewOpen(true)}>
+            {lang === "ar" ? "فرصة جديدة" : "New opportunity"}
+          </Button>
         }
         eyebrow={lang === "ar" ? "خط الأنابيب" : "Pipeline"}
         title={routeSearch.stage === "awarded" ? t("nav_awarded_projects") : t("nav_opportunities")}
@@ -308,9 +298,10 @@ function OppList() {
         }
       />
 
-      <details className="mb-4 rounded-lg border border-border p-3">
-        <summary className="cursor-pointer text-sm font-medium">{lang === "ar" ? "ملخص المبيعات العام — جميع السجلات المتاحة، مستقل عن مرشحات القائمة" : "Sales overview — all accessible records, independent of list filters"}</summary>
-        <div className="mt-3">
+      <Collapse
+        className="mb-4"
+        items={[{ key: "overview", label: <span className="text-sm font-medium">{lang === "ar" ? "ملخص المبيعات العام — جميع السجلات المتاحة، مستقل عن مرشحات القائمة" : "Sales overview — all accessible records, independent of list filters"}</span>, children: (
+        <div>
       {/* Client feedback 2026-08-25, slide 4. This strip used to lead with Open
           Value / Tier A / Win Rate / Showing. Two of those were structurally
           stuck: Tier A read 0 because tiers are unset and Win Rate read 0%
@@ -329,7 +320,7 @@ function OppList() {
           Stage and classification are different axes — a verbally-awarded JIH
           is counted in both, which is why they sit in one labelled group
           rather than reading as four slices of a whole. */}
-      <section className="mb-6 rounded-lg border border-border/70 bg-surface/60 p-3">
+      <section>
         <h2 className="mb-2 text-xs font-medium tracking-[0.02em] text-muted-foreground">
           {t("kpi_sales_project_status")}
         </h2>
@@ -343,13 +334,17 @@ function OppList() {
       </section>
 
         </div>
-      </details>
+        ) }]}
+      />
       <SavedOpportunityViews search={routeSearch} onSelect={next => void patch(next)} />
       {/* Filter bar */}
-      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-surface/60 p-2">
-        <div className="relative min-w-0 w-full flex-1 sm:max-w-sm">
-          <Search className="absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
+      <Card className="mb-4" styles={{ body: { padding: 8 } }}>
+        <Flex wrap gap={8} align="center">
+          <Input
+            className="w-full sm:max-w-sm"
+            style={{ flex: "1 1 220px" }}
+            prefix={<Search size={14} aria-hidden="true" />}
+            allowClear
             value={box.draft}
             onChange={(e) => setBox((b) => onType(b, e.target.value))}
             onKeyDown={(e) => {
@@ -365,88 +360,53 @@ function OppList() {
             }}
             placeholder={t("filter_search")}
             aria-label={t("filter_search")}
-            className="h-9 w-full rounded-md bg-transparent pe-3 ps-8 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
-        </div>
-        {/* The groups belong here, not only the individual stages. A KPI is
-            usually defined over a SET of stages — "open pipeline", "late
-            stage", "closed" — and that is what its drilldown puts in the URL.
-            With only `all` + CANONICAL_STAGES as options, arriving from one of
-            those numbers left this control rendering BLANK, because Radix has
-            no item matching the value. Four of the eight KPI drilldowns do
-            exactly that. */}
-        <Select value={stage} onValueChange={setStage}>
-          <SelectTrigger aria-label={t("filter_all_stages")} className="h-9 w-full sm:w-[180px] text-sm"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("filter_all_stages")}</SelectItem>
-            {stage.includes(",") ? <SelectItem value={stage}>{stageFilterLabel(stage, k => t(k as never))}</SelectItem> : null}
-            <SelectSeparator />
-            {/* Radix requires SelectLabel to sit inside a SelectGroup — outside
-                one it throws and takes the whole page to the error boundary. */}
-            <SelectGroup>
-              <SelectLabel className="text-2xs tracking-[0.02em] text-muted-foreground">
-                {t("filter_group_heading" as never)}
-              </SelectLabel>
-              {STAGE_GROUP_FILTERS.map((g) => (
-                <SelectItem key={g} value={g}>{t(`filter_stage_${g}` as never)}</SelectItem>
-              ))}
-            </SelectGroup>
-            <SelectSeparator />
-            <SelectGroup>
-              <SelectLabel className="text-2xs tracking-[0.02em] text-muted-foreground">
-                {t("filter_stage_heading" as never)}
-              </SelectLabel>
-              {CANONICAL_STAGES.map((s) => (
-                <SelectItem key={s} value={s}>{t(canonicalStageLabelKey(s))}</SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-        <Select value={tier} onValueChange={setTier}>
-          <SelectTrigger aria-label={t("filter_all_tiers")} className="h-9 w-full sm:w-[140px] text-sm"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("filter_all_tiers")}</SelectItem>
-            {(["A", "B", "C"] as const).map((x) => (
-              <SelectItem key={x} value={x}>{t("label_tier")} {x}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="ms-auto flex items-center gap-1 rounded-md border border-border/70 bg-background/40 p-1" role="group" aria-label={lang === "ar" ? "طريقة العرض" : "View"}>
-          <button
-            onClick={() => setView("cards")}
-            type="button"
-            aria-pressed={view === "cards"}
-            className={`grid h-9 w-9 place-items-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === "cards" ? "bg-surface-2 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-            aria-label={lang === "ar" ? "عرض البطاقات" : "Card view"}
-          >
-            <LayoutGrid className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => setView("table")}
-            type="button"
-            aria-pressed={view === "table"}
-            className={`grid h-9 w-9 place-items-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${view === "table" ? "bg-surface-2 text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-            aria-label={lang === "ar" ? "عرض الجدول" : "Table view"}
-          >
-            <Rows3 className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+          {/* The groups belong here, not only the individual stages: a KPI drilldown
+              puts a SET of stages in the URL, and the control must show it, not go blank. */}
+          <Select
+            value={stage}
+            onChange={setStage}
+            aria-label={t("filter_all_stages")}
+            className="w-full sm:w-[200px]"
+            popupMatchSelectWidth={false}
+            options={[
+              { value: "all", label: t("filter_all_stages") },
+              ...(stage.includes(",") ? [{ value: stage, label: stageFilterLabel(stage, k => t(k as never)) }] : []),
+              { label: t("filter_group_heading" as never), options: STAGE_GROUP_FILTERS.map((g) => ({ value: g, label: t(`filter_stage_${g}` as never) })) },
+              { label: t("filter_stage_heading" as never), options: CANONICAL_STAGES.map((s) => ({ value: s, label: t(canonicalStageLabelKey(s)) })) },
+            ]}
+          />
+          <Select
+            value={tier}
+            onChange={setTier}
+            aria-label={t("filter_all_tiers")}
+            className="w-full sm:w-[140px]"
+            options={[{ value: "all", label: t("filter_all_tiers") }, ...(["A", "B", "C"] as const).map((x) => ({ value: x, label: `${t("label_tier")} ${x}` }))]}
+          />
+          <Segmented
+            className="ms-auto"
+            aria-label={lang === "ar" ? "طريقة العرض" : "View"}
+            value={view}
+            onChange={(v) => setView(v as "cards" | "table")}
+            options={[
+              { value: "cards", icon: <LayoutGrid size={16} aria-hidden="true" />, title: lang === "ar" ? "عرض البطاقات" : "Card view" },
+              { value: "table", icon: <Rows3 size={16} aria-hidden="true" />, title: lang === "ar" ? "عرض الجدول" : "Table view" },
+            ]}
+          />
+        </Flex>
+      </Card>
 
       {/* A drilldown can scope this list by owner and by period — neither of
           which has a control in the toolbar above. Without this the list just
           looked short, with no way to tell why. describeFilters/hasActiveFilters
           were already imported for exactly this and had never been rendered. */}
       {hasActiveFilters(routeSearch) && (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border/70 bg-surface/40 px-3 py-2">
+        <Flex wrap gap={8} align="center" className="mb-3">
           <span className="text-xs font-medium text-muted-foreground">
             {t("filter_chip_filtered_by" as never)}
           </span>
           {describeFilters(routeSearch).map((chip) => (
-            <span
-              key={chip.kind}
-              className="rounded-full border border-border/70 bg-background/50 px-2 py-0.5 text-xs text-foreground"
-            >
+            <Tag key={chip.kind} style={{ borderRadius: 999, marginInlineEnd: 0 }}>
               {chip.kind === "missing" ? (chip.field === "value" ? (lang === "ar" ? "القيمة غير مسجلة" : "Missing value") : (lang === "ar" ? "الاحتمال غير مسجل" : "Missing probability")) : chip.kind === "track" ? (chip.track === "jih" ? "JIH" : (lang === "ar" ? "مناقصة" : "Tender")) : chip.kind === "stage"
                 ? `${t("filter_chip_stage" as never)}: ${stageFilterLabel(chip.stage, t as (k: string) => string)}`
                 : chip.kind === "tier"
@@ -456,15 +416,12 @@ function OppList() {
                     : chip.kind === "period"
                       ? `${chip.from} → ${chip.to}`
                       : `${t("filter_chip_search" as never)}: “${chip.q}”`}
-            </span>
+            </Tag>
           ))}
-          <button
-            onClick={clearFilters}
-            className="ms-auto text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-          >
+          <Button type="link" size="small" className="ms-auto" onClick={clearFilters}>
             {t("empty_clear_filters")}
-          </button>
-        </div>
+          </Button>
+        </Flex>
       )}
 
       <p className="mb-3 text-sm text-muted-foreground" role="status">{filtered.length} {lang === "ar" ? "نتيجة ضمن المرشحات الحالية" : "results matching current filters"}</p>
@@ -488,56 +445,80 @@ function OppList() {
         <ListWindowFooter win={win} />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border/70 bg-surface/60">
+        <div>
           {/* Image 03: project, customer, stage, next action — readable without zooming. */}
-          <Table className="min-w-[760px]">
-            <TableCaption>{t("nav_opportunities")}</TableCaption>
-            <TableHeader className="sticky top-0 z-10"><TableRow>
-              {([
+          <Table<any>
+            aria-label={t("nav_opportunities")}
+            rowKey="id"
+            dataSource={win.visible}
+            pagination={false}
+            scroll={{ x: 760 }}
+            sticky
+            showSorterTooltip={false}
+            onChange={(_p, _f, sorter) => {
+              const key = (Array.isArray(sorter) ? sorter[0] : sorter)?.columnKey as SortKey | undefined;
+              if (key) toggleSort(key);
+            }}
+            columns={(
+              [
                 ["project_name", lang === "ar" ? "المشروع" : "Project"],
                 ["client_company", lang === "ar" ? "العميل" : "Customer"],
                 ["stage", lang === "ar" ? "المرحلة" : "Stage"],
                 ["next_action", lang === "ar" ? "الإجراء التالي" : "Next action"],
                 ["amount", lang === "ar" ? "القيمة" : "Value"],
-              ] as const).map(([key, label]) => <TableHead key={key} aria-sort={sort?.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}><SortHeader label={label} active={sort?.key === key} dir={sort?.dir} onClick={() => toggleSort(key)} /></TableHead>)}
-            </TableRow></TableHeader>
-            <TableBody>{win.visible.map((o: any) => {
-              const rfq = latestRfq(o);
-              const amount = opportunityValue(o as never);
-              const st = resolveCanonicalStage(o).stage;
-              const late = o.next_action_due && o.next_action_due < riyadhDay();
-              return <TableRow key={o.id} className="align-top">
-                {/* The project name is this row's header: it is what identifies
-                    the record a screen reader is reading cells from. */}
-                <TableHead scope="row" className="max-w-sm whitespace-normal text-base font-normal text-foreground">
-                  <Link to="/opportunities/$id" params={{ id: o.id }} className="font-semibold text-foreground hover:underline" title={o.project_name}>{o.project_name}</Link>
-                  <div className="mt-0.5 text-sm text-muted-foreground">
-                    {[rfq?.rfq_number ?? o.project_code, o.contractor_company?.name ?? o.main_contractor].filter(Boolean).join(" · ")}
-                  </div>
-                </TableHead>
-                <TableCell className="max-w-48 text-base">{o.company?.name ?? o.client ?? "—"}</TableCell>
-                <TableCell className="whitespace-nowrap text-base">
-                  {st ? (
-                    <span className="inline-flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: STAGE_DOT[st] ?? "var(--muted-foreground)" }} aria-hidden="true" />
-                      {t(canonicalStageLabelKey(st))}
-                    </span>
-                  ) : "—"}
-                </TableCell>
-                <TableCell className="max-w-xs whitespace-normal text-base">
-                  {o.next_action || <span className="text-muted-foreground">{lang === "ar" ? "غير مسجل" : "Not recorded"}</span>}
-                  {o.next_action_due ? <span className={`num block text-sm ${late ? "font-semibold text-destructive-on-tint" : "text-muted-foreground"}`} data-tabular="true">{o.next_action_due}</span> : null}
-                </TableCell>
-                <TableCell className="num whitespace-nowrap text-base">{amount === null ? (lang === "ar" ? "غير مسجل" : "Not recorded") : formatCurrency(amount, lang, o.currency)}</TableCell>
-              </TableRow>;
-            })}</TableBody>
-          </Table>
+              ] as const
+            ).map(([key, title]) => ({
+              key,
+              title,
+              // Sorting stays ours (toggleSort over the full filtered list); the column only shows the state.
+              sorter: true,
+              sortOrder: sort?.key === key ? (sort.dir === "asc" ? "ascend" : "descend") : null,
+              // The project name is this row's header: it identifies the record a screen reader reads cells from.
+              rowScope: key === "project_name" ? "row" : undefined,
+              render: (_: unknown, o: any) => renderOppCell(key, o),
+            }))}
+          />
 
         <ListWindowFooter win={win} />
         </div>
       )}
     </div>
   );
+
+  function renderOppCell(key: string, o: any) {
+    if (key === "project_name") {
+      const rfq = latestRfq(o);
+      return (
+        <div className="max-w-sm whitespace-normal text-base font-normal">
+          <Link to="/opportunities/$id" params={{ id: o.id }} className="font-semibold text-foreground hover:underline" title={o.project_name}>{o.project_name}</Link>
+          <div className="mt-0.5 text-sm text-muted-foreground">
+            {[rfq?.rfq_number ?? o.project_code, o.contractor_company?.name ?? o.main_contractor].filter(Boolean).join(" · ")}
+          </div>
+        </div>
+      );
+    }
+    if (key === "client_company") return <span className="text-base">{o.company?.name ?? o.client ?? "—"}</span>;
+    if (key === "stage") {
+      const st = resolveCanonicalStage(o).stage;
+      return st ? (
+        <span className="inline-flex items-center gap-2 whitespace-nowrap text-base">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: STAGE_DOT[st] ?? "var(--muted-foreground)" }} aria-hidden="true" />
+          {t(canonicalStageLabelKey(st))}
+        </span>
+      ) : "—";
+    }
+    if (key === "next_action") {
+      const late = o.next_action_due && o.next_action_due < riyadhDay();
+      return (
+        <div className="max-w-xs whitespace-normal text-base">
+          {o.next_action || <span className="text-muted-foreground">{lang === "ar" ? "غير مسجل" : "Not recorded"}</span>}
+          {o.next_action_due ? <span className={`num block text-sm ${late ? "font-semibold text-destructive-on-tint" : "text-muted-foreground"}`} data-tabular="true">{o.next_action_due}</span> : null}
+        </div>
+      );
+    }
+    const amount = opportunityValue(o as never);
+    return <span className="num whitespace-nowrap text-base">{amount === null ? (lang === "ar" ? "غير مسجل" : "Not recorded") : formatCurrency(amount, lang, o.currency)}</span>;
+  }
 }
 
 /** Stage colours: the house pipeline ramp (styles.css --stage-*), outcomes in their own tones. */
@@ -547,32 +528,3 @@ const STAGE_DOT: Record<string, string> = {
   contract_received: "var(--stage-8)", contract_signed: "var(--stage-9)",
   won: "var(--won)", lost: "var(--destructive)", on_hold: "var(--muted-foreground)",
 };
-
-function SortHeader({
-  label,
-  active,
-  dir,
-  onClick,
-  className,
-}: {
-  label: string;
-  active?: boolean;
-  dir?: "asc" | "desc";
-  onClick: () => void;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1 text-start transition-colors hover:text-foreground ${active ? "text-foreground" : ""} ${className ?? ""}`}
-    >
-      {label}
-      {active ? (
-        dir === "asc" ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />
-      ) : (
-        <ArrowUpDown className="h-3 w-3 opacity-40" />
-      )}
-    </button>
-  );
-}
