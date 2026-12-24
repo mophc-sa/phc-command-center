@@ -1,5 +1,8 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-24 (latest+4) — pricing file "what now?" bar + how-to guide (branch feat/pricing-next-step, commit 691c63d, Draft PR #495, not merged/deployed)
+Done: `NextStepBar` + `HowToGuide` on `/pricing/$id`, pure helper `src/lib/pricing-next-step.ts` (+ tests); read-only, no DB/permission change; USER_GUIDE updated. In progress: Mo's review; real-login and RTL browser check not done. Next: after about a week of use decide on option C (pricing redesign, high risk). Draft #494 (types + handoff) still awaiting Mo.
+
 ## 2026-12-23 (latest+3) — finance Ant Design redesign (branch feat/finance-antd-redesign, last commit 363d0e5, pushed; Draft PR #492 is the ledger branch, not merged)
 Done: finance pages converted to Ant Design inside `AntdScope` (finance route chunks only): home, collections, statements, allocation + AI suggestions panel, budget, upload ledger, project profit, contracts and tenders; shared `useFinanceUi` (antd toast + confirm), `charts.tsx`. bun 3764 pass, tsc + build clean; browser-checked on local data (ledger-sync, project-profit, finance-deals render). Not done: USER_GUIDE section + section 10 + footer, DECISIONS entry; Arabic/mobile check; browser test of upload/save/delete/lock actions after conversion; contract cards in `components/phc/contracts/*` still use sonner (shared with sales). Bundle: about +0.46 MB gz, finance chunks only.
 
