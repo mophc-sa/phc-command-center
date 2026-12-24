@@ -52,7 +52,7 @@ test("updateOpportunityTechnicalNotes writes to opportunities.technical_notes, n
 test("the opportunity detail page renders one checkbox per OPPORTUNITY_MILESTONES entry and the technical notes thread", () => {
   const source = read("src/routes/_authenticated/opportunities.$id.tsx");
   expect(source).toMatch(/OPPORTUNITY_MILESTONES\.map\(\(m\) =>/);
-  expect(source).toMatch(/type="checkbox"/);
+  expect(source).toMatch(/<Checkbox\s+checked=\{checked\}/);
   expect(source).toMatch(/onChange=\{\(e\) => toggleMilestone\(m, e\.target\.checked\)\}/);
   // Review 81/82: the single textarea became signed technical / commercial threads.
   expect(source).toMatch(/<DealNotesPanel opportunityId=\{o\.id\} kind="technical"/);

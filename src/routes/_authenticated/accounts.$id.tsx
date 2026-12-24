@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { Button, Collapse, Tabs } from "antd";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Building2, ExternalLink, Mail, Pencil, Phone, Trash2, UserRound } from "lucide-react";
@@ -112,24 +113,26 @@ function AccountDetail() {
         }
         actions={
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setEditOpen(true)} className="rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">
+            <Button size="small" onClick={() => setEditOpen(true)}>
               {t("crm_edit")}
-            </button>
+            </Button>
             {isManager && c.account_status === "pending_review" ? (
-              <button
+              <Button
+                size="small"
+                color="green"
+                variant="outlined"
                 onClick={async () => {
                   try { await updateCompany(c.id, { account_status: "active" }); toast.success(t("crm_saved")); qc.invalidateQueries({ queryKey: ["company", id] }); }
                   catch (e) { toast.error(t("toast_error") + (e instanceof Error ? `: ${e.message}` : "")); }
                 }}
-                className="rounded-md border border-won/30 bg-won/10 px-3 py-1.5 text-xs text-won hover:bg-won/[0.15] transition-colors duration-150"
               >
                 {t("crm_mark_active")}
-              </button>
+              </Button>
             ) : null}
             {isManager ? (
-              <button onClick={() => setOwnerOpen(true)} className="rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground">
+              <Button size="small" onClick={() => setOwnerOpen(true)}>
                 {t("crm_reassign_owner")}
-              </button>
+              </Button>
             ) : null}
             {(() => {
               const primary = (c.contacts ?? []).find((x: any) => !!x.email) ?? (c.contacts ?? [])[0];
@@ -149,10 +152,9 @@ function AccountDetail() {
             })()}
             {/* Mo / Marie, 2026-12-01: merge this duplicate into the account to keep. */}
             {canChangeCommercialStage(roles) || roles?.includes("system_admin") ? (
-              <button type="button" onClick={() => setMergeOpen(true)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-destructive/50 px-3 text-sm font-medium text-destructive-on-tint hover:bg-destructive/10">
+              <Button danger onClick={() => setMergeOpen(true)}>
                 {lang === "ar" ? "دمج في حساب آخر" : "Merge into another account"}
-              </button>
+              </Button>
             ) : null}
             <RecordLifecycleMenu
               entityType="companies"
@@ -217,27 +219,26 @@ function AccountDetail() {
         ) : null}
       </div>
 
-      <div role="tablist" className="flex flex-wrap gap-1.5 border-b border-border">
-        {([
-          ["contacts", lang === "ar" ? "جهات الاتصال" : "Contacts"],
-          ["opportunities", lang === "ar" ? "الفرص" : "Opportunities"],
-          ["activity", lang === "ar" ? "النشاط" : "Activity"],
-          ["details", lang === "ar" ? "التفاصيل" : "Details"],
-        ] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={accTab === k} onClick={() => setAccTab(k)}
-            className={"-mb-px min-h-10 border-b-2 px-4 text-sm font-medium " + (accTab === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* Tab bar only: each panel stays rendered below, as before. */}
+      <Tabs
+        activeKey={accTab}
+        onChange={k => setAccTab(k as typeof accTab)}
+        tabBarStyle={{ marginBottom: 0 }}
+        items={[
+          { key: "contacts", label: lang === "ar" ? "جهات الاتصال" : "Contacts" },
+          { key: "opportunities", label: lang === "ar" ? "الفرص" : "Opportunities" },
+          { key: "activity", label: lang === "ar" ? "النشاط" : "Activity" },
+          { key: "details", label: lang === "ar" ? "التفاصيل" : "Details" },
+        ]}
+      />
 
       {accTab === "contacts" ? (
         <Panel
           title={`${lang === "ar" ? "جهات الاتصال" : "Contacts"} (${contactCount})`}
           action={canCreateSalesRecords(roles) ? (
-            <button type="button" onClick={() => setAddContactOpen(true)} className="inline-flex min-h-10 items-center gap-1 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90">
+            <Button type="primary" onClick={() => setAddContactOpen(true)}>
               + {lang === "ar" ? "إضافة جهة اتصال" : "Add contact"}
-            </button>
+            </Button>
           ) : undefined}
         >
           {(c.contacts ?? []).length === 0 ? (
@@ -268,8 +269,8 @@ function AccountDetail() {
                   />
                   {isManager ? (
                     <span className="flex gap-1">
-                      <button type="button" aria-label={lang === "ar" ? "تعديل" : "Edit"} onClick={() => setEditContact(ct)} className="rounded p-2 text-muted-foreground hover:bg-muted hover:text-foreground"><Pencil className="h-4 w-4" aria-hidden="true" /></button>
-                      <button type="button" aria-label={lang === "ar" ? "حذف" : "Delete"}
+                      <Button type="text" aria-label={lang === "ar" ? "تعديل" : "Edit"} onClick={() => setEditContact(ct)} icon={<Pencil className="h-4 w-4" aria-hidden="true" />} />
+                      <Button type="text" danger aria-label={lang === "ar" ? "حذف" : "Delete"}
                         onClick={async () => {
                           try {
                             // Archived, not erased: activities and emails still point at it.
@@ -278,7 +279,7 @@ function AccountDetail() {
                             qc.invalidateQueries({ queryKey: ["company", id] });
                           } catch (e) { toast.error(t("toast_error") + (e instanceof Error ? `: ${e.message}` : "")); }
                         }}
-                        className="rounded p-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-4 w-4" aria-hidden="true" /></button>
+                        icon={<Trash2 className="h-4 w-4" aria-hidden="true" />} />
                     </span>
                   ) : null}
                 </li>
@@ -344,13 +345,9 @@ function AccountDetail() {
           subtitle={String(oppCount)}
           action={
             canCreateOpp ? (
-              <button
-                type="button"
-                onClick={() => setNewOppOpen(true)}
-                className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
-              >
+              <Button size="small" onClick={() => setNewOppOpen(true)}>
                 {t("crm_new_opportunity")}
-              </button>
+              </Button>
             ) : undefined
           }
         >
@@ -468,8 +465,12 @@ function AccountDetail() {
         </>
       ) : null}
 
-            <details className="rounded-lg border border-border p-4">
-        <summary className="cursor-pointer text-sm font-medium">{lang === "ar" ? "تحليل العلاقة وبيانات المصدر" : "Relationship analysis & source details"}</summary>
+      <Collapse
+        items={[{
+          key: "analysis",
+          label: <span className="text-sm font-medium">{lang === "ar" ? "تحليل العلاقة وبيانات المصدر" : "Relationship analysis & source details"}</span>,
+          children: (
+      <div className="space-y-4">
       <AiRiskAssessment
         entityType="companies"
         entityId={id}
@@ -487,8 +488,10 @@ function AccountDetail() {
           </div>
         </Panel>
       ) : null}
-
-      </details>
+      </div>
+          ),
+        }]}
+      />
       <ActionDialog
         open={editOpen}
         onOpenChange={setEditOpen}
