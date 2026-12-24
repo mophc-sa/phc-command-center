@@ -1,5 +1,8 @@
 # AI Handoff ⭐ — PHC Command Center
 
+## 2026-12-24 — finance mirror + Ant Design released to production (Mo's approval; PRs #492, #493 merged, main 7b8427b)
+Done: migrations `20261223100000`..`160000` applied to production through the Supabase SQL editor (each file checked by SHA-256, history rows inserted by hand; history = 273 = main; 12 tables with RLS and `audit_session_boundary`); `ai-orchestrator` deployed with `ledger_tag_suggester` and preferences (`ai-preferences.ts` new; no-auth POST 401, OPTIONS 200); frontend deployed with `bun run deploy`: Cloudflare version `21dbb323-8da9-4898-a2ad-63e01bfd90f9`, previous `baf50aa1-2460-43ba-9987-d873e6afc2fa` (rollback: `wrangler rollback baf50aa1…`); finance routes answer 200. Types regenerated in draft PR #494. Before merge CI caught a real gap (mirror tables lacked the supplier session boundary) fixed by `20261223160000`. **Not done:** measure the tag suggester on Ahmed's real file before trusting it; browser test on production with a real login; journal-file upload, budget save/approve and AI risk analysis never exercised after the redesign; ai-orchestrator was deployed with `supabase functions deploy` after the dashboard editor refused the bundle (HTTP 400).
+
 ## 2026-12-24 (latest+4) — pricing file "what now?" bar + how-to guide (branch feat/pricing-next-step, commit 691c63d, Draft PR #495, not merged/deployed)
 Done: `NextStepBar` + `HowToGuide` on `/pricing/$id`, pure helper `src/lib/pricing-next-step.ts` (+ tests); read-only, no DB/permission change; USER_GUIDE updated. In progress: Mo's review; real-login and RTL browser check not done. Next: after about a week of use decide on option C (pricing redesign, high risk). Draft #494 (types + handoff) still awaiting Mo.
 
