@@ -610,6 +610,8 @@ export function ActionDialog({
                   className="w-full"
                   // Not virtual: every option is a real role="option" in the DOM (screen readers and e2e pick by role).
                   virtual={false}
+                  // No close animation: a fading popup stays on top of antd's Escape stack and swallows the Escape meant for the dialog.
+                  transitionName=""
                   placeholder="—"
                   status={errors[f.key] ? "error" : undefined}
                   aria-required={f.required ?? undefined}
