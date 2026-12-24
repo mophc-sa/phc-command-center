@@ -29,6 +29,8 @@ import { SellingPriceTab } from "@/components/phc/pricing/SellingPriceTab";
 import { ApprovalTab } from "@/components/phc/pricing/ApprovalTab";
 import { ExpressReview } from "@/components/phc/pricing/ExpressReview";
 import { QuotationsTab } from "@/components/phc/pricing/QuotationsTab";
+import { NextStepBar } from "@/components/phc/pricing/NextStepBar";
+import { HowToGuide } from "@/components/phc/pricing/HowToGuide";
 
 export const Route = createFileRoute("/_authenticated/pricing/$id")({
   validateSearch: (s: Record<string, unknown>): { tab?: PricingTab } => ({ tab: parsePricingTab(s.tab) }),
@@ -136,6 +138,15 @@ function PricingFilePage() {
           {pick(TEXT.closed, lang)}: {f.closed_reason}
         </p>
       ) : null}
+
+      <NextStepBar
+        state={f.state}
+        rights={r}
+        express={express}
+        current={current}
+        onGo={(t) => void navigate({ search: { tab: t } })}
+      />
+      <HowToGuide />
 
       <Tabs value={current} onValueChange={(v) => void navigate({ search: { tab: v as PricingTab } })}>
         <TabsList>

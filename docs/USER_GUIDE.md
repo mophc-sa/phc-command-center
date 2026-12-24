@@ -854,6 +854,10 @@ Al-Awael stays the only official ledger. The Command Center is an **analytical m
 | **Collections** `/collections` | Submitted, certified and received per invoice, funnel and ageing. |
 | **Project profit** `/project-profit` | Net profit by deal after the cost of late collection (rate set on the page). |
 
+### Pricing file: "what now?" bar and short guide *(2026-12-24)*
+
+At the top of every pricing file (`/pricing/$id`), under the header, a bar says whose turn it is and the one action that moves the file on ("Your turn" when it is yours, "Waiting for: <role>" when it is not), with a button that opens the tab where the action is done. Under it, a collapsed "How do I…?" guide answers the five common questions (price a new request, price automatically from the price book, add / edit / delete BOQ lines, ask sales for a missing item, review a price with the supplier). The bar only points at existing buttons: it changes no permission, state or approval rule.
+
 ### Pricing & Finance — التسعير والمالية *(2026-11-04)*
 
 Estimation, finance, the sales manager, the GM, MD and CEO see the whole group. Reps and the BD manager see only **Quotations** in it, and never see cost. Since 2026-11-09 they see where the price is on the deal itself (see *On the deal page* below).
@@ -1378,6 +1382,8 @@ A project now has a responsible salesperson, shown at the top of the project pag
   finishing); the completion percentage follows. The list is provisional until Omar confirms it.
 
 ## 10. Current limitations
+
+- Pricing file: the "what now?" bar and the "How do I…?" guide are static text keyed to the file state; if a button is renamed, update `src/components/phc/pricing/HowToGuide.tsx` and `src/lib/pricing-next-step.ts`. Deleting a whole pricing file is not a feature: use Close file with a reason.
 
 - Finance ledger mirror: needs the migrations of the branch applied and the `ai-orchestrator` deployed (approval-gated) before it works in production. AI tag suggestions have not run on a real model; check them against the finance manager's own tags before relying on them. The contract cards (billing, variations) still use the older notification look.
 
@@ -2274,3 +2280,5 @@ the RFQ and the deal change together. A code already used by another deal is ref
 <!-- last reviewed 2026-12-23 · Settings: "How your AI assistant works with you" (standing preferences, accept/reject hints) (branch feat/finance-ledger-mirror, not deployed). Section text not yet expanded. -->
 
 <!-- last reviewed 2026-12-23 · finance ledger mirror pages and Ant Design look (branch feat/finance-antd-redesign, base commit f9bbc53, not deployed) -->
+
+<!-- last reviewed 2026-12-24 · pricing file "what now?" bar and short guide (branch feat/pricing-next-step, base commit 7b8427b, not deployed) -->
