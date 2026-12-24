@@ -15,6 +15,7 @@ import { approveTenderConversion } from "@/lib/tender-actions";
 import { decideApproval } from "@/lib/opportunity-actions";
 import { canApproveCommercialAction } from "@/lib/roles";
 import { CheckCircle2, XCircle, GitMerge, ShieldCheck } from "lucide-react";
+import { Button, Card } from "antd";
 
 export const Route = createFileRoute("/_authenticated/tender-conversion")({
   head: () => ({ meta: [{ title: "Tender Conversion — PHC" }, { name: "robots", content: "noindex" }] }),
@@ -97,7 +98,7 @@ function TenderConversionReview() {
             const hasSignage = !!tender?.signage_potential;
             const hasValue = tender?.estimated_project_value != null;
             return (
-              <div key={approval.id} className="rounded-xl border border-border/70 bg-surface/60 p-5">
+              <Card key={approval.id} styles={{ body: { padding: 20 } }}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -133,29 +134,28 @@ function TenderConversionReview() {
 
                 {isManager ? (
                   <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-4">
-                    <button
+                    <Button
+                      icon={<XCircle className="h-3.5 w-3.5" />}
                       onClick={async () => {
                         try { await decideApproval({ approvalId: approval.id, opportunityId: approval.related_opportunity_id ?? "", decision: "returned" }); toast.success(t("action_return")); refresh(); }
                         catch (e) { toast.error(t("toast_error") + (e instanceof Error ? `: ${e.message}` : "")); }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                     >
-                      <XCircle className="h-3.5 w-3.5" />
                       {t("action_return")}
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      type="primary"
+                      icon={<GitMerge className="h-3.5 w-3.5" />}
                       onClick={async () => {
                         try { await approveTenderConversion(tender.id, approval.id); toast.success(t("crm_saved")); refresh(); qc.invalidateQueries({ queryKey: ["opportunities"] }); }
                         catch (e) { toast.error(t("toast_error") + (e instanceof Error ? `: ${e.message}` : "")); }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-won/40 bg-won/10 px-3 py-1.5 text-xs font-medium text-won hover:bg-won/20"
                     >
-                      <GitMerge className="h-3.5 w-3.5" />
                       {t("tc_approve")}
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
-              </div>
+              </Card>
             );
           })}
         </div>

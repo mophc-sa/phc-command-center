@@ -25,13 +25,7 @@ import {
 import { CommunicationActions } from "@/components/phc/CommunicationActions";
 import { CommunicationTimeline } from "@/components/phc/CommunicationTimeline";
 import { ArchivedBadge } from "@/components/phc/RecordLifecycleMenu";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Button, Card, Flex, Input, Modal, Segmented, Table, Tag } from "antd";
 
 export const Route = createFileRoute("/_authenticated/tenders")({
   head: () => ({ meta: [{ title: "Tender Monitor — PHC" }, { name: "robots", content: "noindex" }] }),
@@ -197,38 +191,33 @@ function TenderMonitor() {
       </KpiRow>
 
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full md:max-w-xs">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
+        <div className="w-full md:max-w-xs">
+          <Input
+            prefix={<Search size={14} aria-hidden="true" />}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search tenders or contractor"
             aria-label="Search tenders or contractor"
-            className="w-full rounded-md border border-border bg-surface/60 py-2 ps-9 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1">
+        <Flex wrap align="center" gap={8}>
+          <Flex wrap gap={4}>
             {(["all", "A", "B", "C"] as const).map((c) => (
-              <button key={c} onClick={() => setClassFilter(c)} className={`rounded-full border px-3 py-1.5 text-xs ${classFilter === c ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}>
+              <Tag.CheckableTag key={c} checked={classFilter === c} onChange={() => setClassFilter(c)}>
                 {c === "all" ? t("crm_filter_all_types") : c}
-              </button>
+              </Tag.CheckableTag>
             ))}
-            <button
-              onClick={() => setShowArchived((v) => !v)}
-              className={`rounded-full border px-3 py-1.5 text-xs ${showArchived ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}
-            >
+            <Tag.CheckableTag checked={showArchived} onChange={() => setShowArchived((v) => !v)}>
               {t("lifecycle_include_archived")}
-            </button>
-          </div>
-          <div className="flex rounded-md border border-border p-0.5">
-            {(["board", "table"] as const).map((v) => (
-              <button key={v} onClick={() => setView(v)} className={`rounded px-2.5 py-1 text-xs capitalize ${view === v ? "bg-surface text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                {v}
-              </button>
-            ))}
-          </div>
-        </div>
+            </Tag.CheckableTag>
+          </Flex>
+          <Segmented
+            size="small"
+            value={view}
+            onChange={(v) => setView(v as "board" | "table")}
+            options={(["board", "table"] as const).map((v) => ({ value: v, label: <span className="capitalize">{v}</span> }))}
+          />
+        </Flex>
       </div>
 
       {isLoading ? (
@@ -254,7 +243,7 @@ function TenderMonitor() {
           {TENDER_STAGES.map((stage) => {
             const items = filtered.filter((x: any) => x.tender_stage === stage);
             return (
-              <div key={stage} className="rounded-xl border border-border/70 bg-surface/60 p-3">
+              <Card key={stage} size="small" styles={{ body: { padding: 12 } }}>
                 <div className="mb-3 flex items-center justify-between">
                   <StatusPill tone={stageTone(stage)}>{tstageLabel(stage)}</StatusPill>
                   <span className="text-xs text-muted-foreground num" data-tabular="true">{items.length}</span>
@@ -267,7 +256,7 @@ function TenderMonitor() {
                     return (
                       <div key={x.id} className="rounded-md border border-border/70 bg-background/40 px-3 py-2">
                         <div className="flex items-start justify-between gap-2">
-                          <button type="button" onClick={() => openTender(x)} className="truncate text-start text-sm font-medium text-foreground hover:text-primary hover:underline">{x.tender_name}</button>
+                          <Button type="link" size="small" onClick={() => openTender(x)} className="truncate !px-0 text-start text-sm font-medium">{x.tender_name}</Button>
                           <ArchivedBadge archived={!!x.archived_at} />
                           {x.tender_priority_classification ? <StatusPill tone="muted">{x.tender_priority_classification}</StatusPill> : null}
                         </div>
@@ -282,33 +271,27 @@ function TenderMonitor() {
                           </div>
                         ) : null}
                         <div className="mt-1.5 flex flex-wrap items-center justify-end gap-1">
-                          <button
-                            type="button"
+                          <Button
+                            size="small"
                             onClick={() => setDetail(x)}
                             title={lang === "ar" ? "التفاصيل" : "Details"}
                             aria-label={lang === "ar" ? "التفاصيل" : "Details"}
-                            className="grid h-6 w-6 place-items-center rounded border border-border/70 text-muted-foreground hover:text-foreground"
-                          >
-                            <Info className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
+                            icon={<Info className="h-3 w-3" />}
+                          />
+                          <Button
+                            size="small"
                             onClick={() => setHistoryTender({ id: x.id, label: x.tender_name })}
                             title={t("comm_history")}
                             aria-label={t("comm_history")}
-                            className="grid h-6 w-6 place-items-center rounded border border-border/70 text-muted-foreground hover:text-foreground"
-                          >
-                            <History className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
+                            icon={<History className="h-3 w-3" />}
+                          />
+                          <Button
+                            size="small"
                             onClick={() => setRiskTender({ id: x.id, label: x.tender_name })}
                             title={lang === "ar" ? "تقييم المخاطر" : "Risk Assessment"}
                             aria-label={lang === "ar" ? "تقييم المخاطر" : "Risk Assessment"}
-                            className="grid h-6 w-6 place-items-center rounded border border-border/70 text-muted-foreground hover:text-foreground"
-                          >
-                            <Sparkles className="h-3 w-3" />
-                          </button>
+                            icon={<Sparkles className="h-3 w-3" />}
+                          />
                           <CommunicationActions
                             size="xs"
                             linked={{
@@ -326,17 +309,14 @@ function TenderMonitor() {
                             }}
                           />
                           {stage === "awarded_to_contractor" ? (
-                            <button
-                              onClick={() => setConvertReview(x)}
-                              className="rounded border border-won/30 bg-won/10 px-1.5 py-0.5 text-2xs text-won hover:bg-won/20"
-                            >
+                            <Button size="small" color="green" variant="outlined" onClick={() => setConvertReview(x)}>
                               {t("wf_request_conversion")}
-                            </button>
+                            </Button>
                           ) : null}
                           {nextTenderStages(stage).map((ns) => (
-                            <button key={ns} onClick={() => setAdvance({ tender: x, toStage: ns })} className="rounded border border-border px-1.5 py-0.5 text-2xs text-muted-foreground hover:text-foreground">
+                            <Button key={ns} size="small" onClick={() => setAdvance({ tender: x, toStage: ns })}>
                               → {tstageLabel(ns)}
-                            </button>
+                            </Button>
                           ))}
                         </div>
                       </div>
@@ -344,50 +324,49 @@ function TenderMonitor() {
                   })}
                   {items.length === 0 ? <div className="text-xs text-muted-foreground">—</div> : null}
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>
       ) : (
-        <div className="rounded-xl border border-border/70 bg-surface/60">
-          <Table>
-            <TableCaption>{t("nav_tenders")}</TableCaption>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tender</TableHead>
-                <TableHead>Contractor</TableHead>
-                <TableHead>Stage</TableHead>
-                <TableHead>Class</TableHead>
-                <TableHead className="text-end">Value</TableHead>
-                <TableHead className="text-end">Deadline</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.map((x: any) => {
+        <Table<any>
+          aria-label={t("nav_tenders")}
+          rowKey="id"
+          dataSource={filtered}
+          pagination={false}
+          scroll={{ x: "max-content" }}
+          columns={[
+            {
+              key: "tender", title: "Tender",
+              render: (_: unknown, x: any) => <Button type="link" size="small" onClick={() => openTender(x)} className="!px-0 text-start font-medium">{x.tender_name}</Button>,
+            },
+            { key: "contractor", title: "Contractor", render: (_: unknown, x: any) => <span className="text-muted-foreground">{x.main_contractor?.name ?? "—"}</span> },
+            { key: "stage", title: "Stage", render: (_: unknown, x: any) => <StatusPill tone={stageTone(x.tender_stage)}>{tstageLabel(x.tender_stage)}</StatusPill> },
+            { key: "class", title: "Class", render: (_: unknown, x: any) => <span className="text-muted-foreground">{x.tender_priority_classification ?? "—"}</span> },
+            {
+              key: "value", title: "Value", align: "end" as const,
+              render: (_: unknown, x: any) => <span className="text-foreground num" data-tabular="true">{formatCurrency(x.estimated_project_value, lang, "SAR")}</span>,
+            },
+            {
+              key: "deadline", title: "Deadline", align: "end" as const,
+              render: (_: unknown, x: any) => {
                 const d = daysUntil(x.expected_award_date);
                 const overdue = d != null && d < 0;
                 const urgent = d != null && d <= 14 && d >= 0;
                 return (
-                  <TableRow key={x.id}>
-                    <TableCell className="text-foreground"><button type="button" onClick={() => openTender(x)} className="text-start font-medium hover:text-primary hover:underline">{x.tender_name}</button></TableCell>
-                    <TableCell className="text-muted-foreground">{x.main_contractor?.name ?? "—"}</TableCell>
-                    <TableCell><StatusPill tone={stageTone(x.tender_stage)}>{tstageLabel(x.tender_stage)}</StatusPill></TableCell>
-                    <TableCell className="text-muted-foreground">{x.tender_priority_classification ?? "—"}</TableCell>
-                    <TableCell className="text-end text-foreground num" data-tabular="true">{formatCurrency(x.estimated_project_value, lang, "SAR")}</TableCell>
-                    <TableCell className={`text-end num ${overdue ? "text-destructive" : urgent ? "text-amber-light" : "text-muted-foreground"}`} data-tabular="true">
-                      {d == null ? "—" : (
-                        <span className="inline-flex items-center justify-end gap-1">
-                          {(overdue || urgent) ? <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}
-                          {overdue ? `${t("urgency_overdue")} ${Math.abs(d)}d` : urgent ? `${t("urgency_due_soon")} · ${d}d` : `${d}d`}
-                        </span>
-                      )}
-                    </TableCell>
-                  </TableRow>
+                  <span className={`num ${overdue ? "text-destructive" : urgent ? "text-amber-light" : "text-muted-foreground"}`} data-tabular="true">
+                    {d == null ? "—" : (
+                      <span className="inline-flex items-center justify-end gap-1">
+                        {(overdue || urgent) ? <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" /> : null}
+                        {overdue ? `${t("urgency_overdue")} ${Math.abs(d)}d` : urgent ? `${t("urgency_due_soon")} · ${d}d` : `${d}d`}
+                      </span>
+                    )}
+                  </span>
                 );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+              },
+            },
+          ]}
+        />
       )}
 
       <ActionDialog
@@ -440,9 +419,7 @@ function TenderMonitor() {
         }}
       />
 
-      <Dialog open={!!detail} onOpenChange={(o) => !o && setDetail(null)}>
-        <DialogContent className="sm:max-w-2xl">
-          <DialogHeader><DialogTitle>{detail?.tender_name ?? ""}</DialogTitle></DialogHeader>
+      <Modal open={!!detail} onCancel={() => setDetail(null)} title={detail?.tender_name ?? ""} footer={null} width={672} destroyOnHidden>
           {detail ? (
             <div className="grid gap-4">
               <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -472,18 +449,17 @@ function TenderMonitor() {
               ) : null}
               <div className="flex flex-wrap gap-2">
                 {canEditTender(detail) && !detail.converted_opportunity_id ? (
-                  <button type="button" onClick={() => { setToDeal(detail); setDetail(null); }} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">{lang === "ar" ? "متابعة كفرصة (صفحة كاملة)" : "Follow up as a deal (full page)"}</button>
+                  <Button type="primary" onClick={() => { setToDeal(detail); setDetail(null); }}>{lang === "ar" ? "متابعة كفرصة (صفحة كاملة)" : "Follow up as a deal (full page)"}</Button>
                 ) : null}
                 {canEditTender(detail) ? (
-                  <button type="button" onClick={() => { setEditing(detail); setDetail(null); }} className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90">{lang === "ar" ? "تعديل / إكمال البيانات" : "Edit / complete details"}</button>
+                  <Button type="primary" onClick={() => { setEditing(detail); setDetail(null); }}>{lang === "ar" ? "تعديل / إكمال البيانات" : "Edit / complete details"}</Button>
                 ) : null}
-                <button type="button" onClick={() => { setHistoryTender({ id: detail.id, label: detail.tender_name }); setDetail(null); }} className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">{t("comm_history")}</button>
-                <button type="button" onClick={() => { setRiskTender({ id: detail.id, label: detail.tender_name }); setDetail(null); }} className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">{lang === "ar" ? "تقييم المخاطر" : "Risk assessment"}</button>
+                <Button onClick={() => { setHistoryTender({ id: detail.id, label: detail.tender_name }); setDetail(null); }}>{t("comm_history")}</Button>
+                <Button onClick={() => { setRiskTender({ id: detail.id, label: detail.tender_name }); setDetail(null); }}>{lang === "ar" ? "تقييم المخاطر" : "Risk assessment"}</Button>
               </div>
             </div>
           ) : null}
-        </DialogContent>
-      </Dialog>
+      </Modal>
 
       <ActionDialog
         recordId={toDeal?.id}
@@ -584,20 +560,12 @@ function TenderMonitor() {
         }}
       />
 
-      <Dialog open={!!historyTender} onOpenChange={(o) => !o && setHistoryTender(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{historyTender ? `${t("comm_history")} — ${historyTender.label}` : t("comm_history")}</DialogTitle>
-          </DialogHeader>
-          {historyTender ? <CommunicationTimeline filter={{ tenderId: historyTender.id }} /> : null}
-        </DialogContent>
-      </Dialog>
+      <Modal open={!!historyTender} onCancel={() => setHistoryTender(null)} footer={null} width={512} destroyOnHidden
+        title={historyTender ? `${t("comm_history")} — ${historyTender.label}` : t("comm_history")}>
+        {historyTender ? <CommunicationTimeline filter={{ tenderId: historyTender.id }} /> : null}
+      </Modal>
 
-      <Dialog open={!!riskTender} onOpenChange={(o) => !o && setRiskTender(null)}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>{riskTender?.label ?? ""}</DialogTitle>
-          </DialogHeader>
+      <Modal open={!!riskTender} onCancel={() => setRiskTender(null)} footer={null} width={512} destroyOnHidden title={riskTender?.label ?? ""}>
           {riskTender ? (
             <AiRiskAssessment
               entityType="tenders"
@@ -606,8 +574,7 @@ function TenderMonitor() {
               title={lang === "ar" ? "تقييم المخاطر" : "Risk Assessment"}
             />
           ) : null}
-        </DialogContent>
-      </Dialog>
+      </Modal>
 
     </div>
   );

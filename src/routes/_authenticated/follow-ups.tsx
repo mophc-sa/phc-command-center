@@ -3,6 +3,7 @@ import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarClock, CheckCheck } from "lucide-react";
+import { Button, Card } from "antd";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { KpiRow } from "@/components/phc/KpiRow";
@@ -86,44 +87,26 @@ function FollowUpsPage() {
 
       <div className="mb-4 flex flex-wrap gap-1.5">
         {(["mine", "all"] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={scope === s}
-            onClick={() => setScope(s)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-              scope === s
-                ? "border-amber/40 bg-amber/10 text-amber-light"
-                : "border-border/70 bg-surface/60 text-muted-foreground hover:text-foreground"
-            }`}
-          >
+          // Toggle buttons, not Segmented: they stay role=button with aria-pressed (e2e finds them that way).
+          <Button key={s} size="small" shape="round" type={scope === s ? "primary" : "default"} aria-pressed={scope === s} onClick={() => setScope(s)}>
             {t(`ac_scope_${s}` as never)}
-          </button>
+          </Button>
         ))}
         <span className="mx-1 h-4 w-px self-center bg-border/70" aria-hidden="true" />
         {(["all", "overdue", "today", "upcoming"] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={bucket === k}
-            onClick={() => setBucket(k)}
-            className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-              bucket === k
-                ? "border-amber/40 bg-amber/10 text-amber-light"
-                : "border-border/70 bg-surface/60 text-muted-foreground hover:text-foreground"
-            }`}
-          >
+          <Button key={k} size="small" shape="round" type={bucket === k ? "primary" : "default"} aria-pressed={bucket === k} onClick={() => setBucket(k)}>
             {t((k === "all" ? "ac_tab_all" : k === "today" ? "ac_urgency_due_today" : `ac_urgency_${k}`) as never)}
-          </button>
+          </Button>
         ))}
       </div>
 
       {visible.length === 0 ? (
-        <div className="rounded-xl border border-border/70 bg-surface/60 py-10">
+        <Card styles={{ body: { paddingBlock: 40 } }}>
           <EmptyState message={t("empty_follow_ups")} />
-        </div>
+        </Card>
       ) : (
-        <ul className="overflow-hidden rounded-xl border border-border/70 bg-surface/60">
+        <Card styles={{ body: { padding: 0, overflow: "hidden" } }}>
+        <ul>
           {visible.map((f: any) => {
             const dd = f.due_date as string | null;
             const isOverdue = f.status === "overdue" || (dd && dd < today);
@@ -188,24 +171,21 @@ function FollowUpsPage() {
                           : null
                       }
                     />
-                    <button
-                      type="button"
+                    <Button
+                      size="small"
+                      icon={<CalendarClock className="h-3.5 w-3.5" />}
                       onClick={() => setRescheduleFor({ id: f.id, oppId: f.opportunity_id, currentDate: dd ?? "" })}
                       title={lang === "ar" ? "إعادة الجدولة" : "Reschedule"}
                       aria-label={lang === "ar" ? "إعادة الجدولة" : "Reschedule"}
-                      className="grid h-7 w-7 place-items-center rounded-md border border-border/70 text-muted-foreground transition-colors hover:border-border-strong hover:text-foreground"
-                    >
-                      <CalendarClock className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
+                    />
+                    <Button
+                      size="small"
+                      type="primary"
+                      icon={<CheckCheck className="h-3.5 w-3.5" />}
                       onClick={() => setCompleteFor({ id: f.id, oppId: f.opportunity_id })}
                       title={lang === "ar" ? "تمت" : "Mark complete"}
                       aria-label={lang === "ar" ? "تمت" : "Mark complete"}
-                      className="grid h-7 w-7 place-items-center rounded-md border border-amber/40 bg-amber/10 text-amber-light transition-colors hover:bg-amber/20"
-                    >
-                      <CheckCheck className="h-3.5 w-3.5" />
-                    </button>
+                    />
                     {/* follow_ups is DELETABLE, but nothing mounted the menu, so
                         a follow-up raised in error could only be rescheduled
                         forever or completed with a fictional outcome. The menu
@@ -227,6 +207,7 @@ function FollowUpsPage() {
             );
           })}
         </ul>
+        </Card>
       )}
 
       <ActionDialog

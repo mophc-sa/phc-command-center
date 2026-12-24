@@ -22,7 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { createContact, createCompany, type ContactAuthority, type ContactLocation, type ContactConfidenceLevel } from "@/lib/crm-actions";
 import { CommunicationActions } from "@/components/phc/CommunicationActions";
 import { ArchivedBadge, RecordLifecycleMenu } from "@/components/phc/RecordLifecycleMenu";
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button, Flex, Input, Table, Tag } from "antd";
 
 export const Route = createFileRoute("/_authenticated/contacts")({
   // `?q=` lets the command palette deep-link straight to a named contact.
@@ -134,13 +134,9 @@ function ContactsPage() {
               <Wrench className="h-3.5 w-3.5" />
               {t("nav_contacts") === "Contacts" ? "Repair imported data" : "إصلاح بيانات الاستيراد"}
             </Link>
-            <button
-              onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-amber/40 bg-amber/10 px-3 py-1.5 text-xs font-medium text-amber-light hover:bg-amber/20"
-            >
-              <Plus className="h-3.5 w-3.5" />
+            <Button type="primary" icon={<Plus size={14} />} onClick={() => setCreateOpen(true)}>
               {t("crm_new_contact")}
-            </button>
+            </Button>
           </div>
         }
       />
@@ -153,39 +149,28 @@ function ContactsPage() {
       </KpiRow>
 
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="relative w-full md:max-w-xs">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
+        <div className="w-full md:max-w-xs">
+          <Input
+            prefix={<Search size={14} aria-hidden="true" />}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("crm_search_contacts" as never) || "Search"}
             aria-label={t("crm_search_contacts" as never) || "Search"}
-            className="w-full rounded-md border border-border bg-surface/60 py-2 ps-9 pe-3 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            onClick={() => setAuthFilter("all")}
-            className={`rounded-full border px-3 py-1.5 text-xs ${authFilter === "all" ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}
-          >
+        <Flex wrap gap={6}>
+          <Tag.CheckableTag checked={authFilter === "all"} onChange={() => setAuthFilter("all")}>
             {t("crm_filter_all_types")}
-          </button>
+          </Tag.CheckableTag>
           {AUTHORITIES.map((a) => (
-            <button
-              key={a}
-              onClick={() => setAuthFilter(a)}
-              className={`rounded-full border px-3 py-1.5 text-xs ${authFilter === a ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}
-            >
+            <Tag.CheckableTag key={a} checked={authFilter === a} onChange={() => setAuthFilter(a)}>
               {authorityLabel(a)}
-            </button>
+            </Tag.CheckableTag>
           ))}
-          <button
-            onClick={() => setShowArchived((v) => !v)}
-            className={`rounded-full border px-3 py-1.5 text-xs ${showArchived ? "border-amber/40 bg-amber/10 text-amber-light" : "border-border text-muted-foreground hover:text-foreground"}`}
-          >
+          <Tag.CheckableTag checked={showArchived} onChange={() => setShowArchived((v) => !v)}>
             {t("lifecycle_include_archived")}
-          </button>
-        </div>
+          </Tag.CheckableTag>
+        </Flex>
       </div>
 
       {isError ? <QueryFailure retry={refetch} /> : isLoading ? (
@@ -206,116 +191,105 @@ function ContactsPage() {
         />
       ) : (
         <>
-        <div className="rounded-xl border border-border/70 bg-surface/60">
-          {/* `table-fixed` so one 90-character imported name cannot set the
-                width of every column. Without it the table measured 1076px
-                inside a 719px pane and scrolled sideways — the complaint that
-                started this. */}
-            <Table className="table-fixed">
-            <TableCaption>{t("nav_contacts")}</TableCaption>
-            <TableHeader>
-              <TableRow>
-                {/* Five columns, not ten. Website and confidence are empty on
-                    every row in this book and location on all but one, so they
-                    cost width and told the reader nothing; they now sit under
-                    the name where they appear only when filled. Ten columns
-                    could not fit any screen without sideways scrolling. */}
-                <TableHead className="w-[22%]">{t("ibx_contact_name" as never)}</TableHead>
-                <TableHead className="w-[16%]">{t("crm_company")}</TableHead>
-                <TableHead className="w-[13%]">{t("crm_phone")}</TableHead>
-                <TableHead className="w-[19%]">{t("crm_email")}</TableHead>
-                <TableHead className="w-[10%]">{t("crm_authority")}</TableHead>
-                <TableHead className="w-[20%] text-end">{t("comm_log_activity")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {win.visible.map((c: any) => (
-                <TableRow key={c.id} className="text-foreground">
-                  {/* Name carries what used to be its own columns. Title,
-                      location and website are filled on almost no row in this
-                      book, so as columns they bought width and told the reader
-                      nothing; here they appear only when there is something to
-                      show. */}
-                  <TableCell className="align-top">
-                    <div className="flex items-center gap-1.5">
-                      {/* Truncated, with the full value on hover. An imported
-                          name can run to ninety characters; wrapping it made
-                          rows 122px tall and only two fit a screen. */}
-                      <span className="min-w-0 truncate font-medium" title={c.name}>{c.name}</span>
-                      <ArchivedBadge archived={!!c.archived_at} />
+        {/* `tableLayout="fixed"` so one 90-character imported name cannot set the
+              width of every column (the table once measured 1076px inside a 719px pane).
+              Five columns, not ten: website, confidence and location sit under the name
+              and appear only when filled. */}
+        <Table<any>
+          aria-label={t("nav_contacts")}
+          rowKey="id"
+          dataSource={win.visible}
+          pagination={false}
+          tableLayout="fixed"
+          columns={[
+            {
+              key: "name", title: t("ibx_contact_name" as never), width: "22%",
+              render: (_: unknown, c: any) => (
+                <>
+                  <div className="flex items-center gap-1.5">
+                    {/* Truncated, with the full value on hover: wrapping a ninety-character
+                        imported name made rows 122px tall. */}
+                    <span className="min-w-0 truncate font-medium" title={c.name}>{c.name}</span>
+                    <ArchivedBadge archived={!!c.archived_at} />
+                  </div>
+                  {(c.title || (c.location && c.location !== "unknown") || c.companies?.website) ? (
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-muted-foreground">
+                      {c.title ? <span>{c.title}</span> : null}
+                      {c.location && c.location !== "unknown" ? <span>{locationLabel(c.location)}</span> : null}
+                      {c.companies?.website ? (
+                        <a
+                          href={c.companies.website}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="max-w-[180px] truncate hover:text-foreground"
+                        >
+                          {c.companies.website.replace(/^https?:\/\//, "")}
+                        </a>
+                      ) : null}
+                      {c.confidence_level ? (
+                        <StatusPill tone={confidenceTone(c.confidence_level)}>
+                          {confidenceLevelLabel(c.confidence_level)}
+                        </StatusPill>
+                      ) : null}
                     </div>
-                    {(c.title || (c.location && c.location !== "unknown") || c.companies?.website) ? (
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-2xs text-muted-foreground">
-                        {c.title ? <span>{c.title}</span> : null}
-                        {c.location && c.location !== "unknown" ? <span>{locationLabel(c.location)}</span> : null}
-                        {c.companies?.website ? (
-                          <a
-                            href={c.companies.website}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="max-w-[180px] truncate hover:text-foreground"
-                          >
-                            {c.companies.website.replace(/^https?:\/\//, "")}
-                          </a>
-                        ) : null}
-                        {c.confidence_level ? (
-                          <StatusPill tone={confidenceTone(c.confidence_level)}>
-                            {confidenceLevelLabel(c.confidence_level)}
-                          </StatusPill>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </TableCell>
-                  <TableCell className="align-top text-muted-foreground">
-                    <span className="block truncate" title={c.companies?.name ?? ""}>{c.companies?.name ?? "—"}</span>
-                  </TableCell>
-                  <TableCell className="align-top text-muted-foreground">
-                    {c.phone ? <a href={`tel:${c.phone}`} className="hover:text-foreground">{c.phone}</a> : "—"}
-                  </TableCell>
-                  <TableCell className="align-top text-muted-foreground">
-                    {c.email
-                      ? <a href={`mailto:${c.email}`} className="block truncate hover:text-foreground transition-colors">{c.email}</a>
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="align-top">
-                    <StatusPill tone={authorityTone(c.authority)}>{authorityLabel(c.authority)}</StatusPill>
-                  </TableCell>
-                  <TableCell className="align-top text-end">
-                    <div className="flex flex-nowrap items-center justify-end gap-0.5">
-                      <CommunicationActions
-                        size="xs"
-                        linked={{
-                          type: "contact",
-                          id: c.id,
-                          label: c.name,
-                          contactId: c.id,
-                          companyId: c.companies?.id ?? c.company_id ?? null,
-                        }}
-                        recipientName={c.name}
-                        recipientEmail={c.email}
-                        recipientPhone={c.phone}
-                        emailTemplate="contractor_introduction"
-                        emailContext={{ companyName: c.companies?.name ?? null }}
-                        iconOnly
-                      />
-                      {/* Archive, unarchive and mark-duplicate. The machinery
-                          already supported contacts; this page was the only one
-                          of eight that never rendered the menu, so a contact
-                          could be created and never removed from view. */}
-                      <RecordLifecycleMenu
-                        entityType="contacts"
-                        entityId={c.id}
-                        roles={roles}
-                        archived={!!c.archived_at}
-                        onDone={() => qc.invalidateQueries({ queryKey: ["contacts"] })}
-                      />
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                  ) : null}
+                </>
+              ),
+            },
+            {
+              key: "company", title: t("crm_company"), width: "16%",
+              render: (_: unknown, c: any) => <span className="block truncate text-muted-foreground" title={c.companies?.name ?? ""}>{c.companies?.name ?? "—"}</span>,
+            },
+            {
+              key: "phone", title: t("crm_phone"), width: "13%",
+              render: (_: unknown, c: any) => <span className="text-muted-foreground">{c.phone ? <a href={`tel:${c.phone}`} className="hover:text-foreground">{c.phone}</a> : "—"}</span>,
+            },
+            {
+              key: "email", title: t("crm_email"), width: "19%",
+              render: (_: unknown, c: any) => (
+                <span className="text-muted-foreground">
+                  {c.email ? <a href={`mailto:${c.email}`} className="block truncate hover:text-foreground transition-colors">{c.email}</a> : "—"}
+                </span>
+              ),
+            },
+            {
+              key: "authority", title: t("crm_authority"), width: "10%",
+              render: (_: unknown, c: any) => <StatusPill tone={authorityTone(c.authority)}>{authorityLabel(c.authority)}</StatusPill>,
+            },
+            {
+              key: "actions", title: t("comm_log_activity"), width: "20%", align: "end" as const,
+              render: (_: unknown, c: any) => (
+                <div className="flex flex-nowrap items-center justify-end gap-0.5">
+                  <CommunicationActions
+                    size="xs"
+                    linked={{
+                      type: "contact",
+                      id: c.id,
+                      label: c.name,
+                      contactId: c.id,
+                      companyId: c.companies?.id ?? c.company_id ?? null,
+                    }}
+                    recipientName={c.name}
+                    recipientEmail={c.email}
+                    recipientPhone={c.phone}
+                    emailTemplate="contractor_introduction"
+                    emailContext={{ companyName: c.companies?.name ?? null }}
+                    iconOnly
+                  />
+                  {/* Archive, unarchive and mark-duplicate: without the menu a contact
+                      could be created and never removed from view. */}
+                  <RecordLifecycleMenu
+                    entityType="contacts"
+                    entityId={c.id}
+                    roles={roles}
+                    archived={!!c.archived_at}
+                    onDone={() => qc.invalidateQueries({ queryKey: ["contacts"] })}
+                  />
+                </div>
+              ),
+            },
+          ]}
+        />
           <ListWindowFooter win={win} />
         </>
       )}
