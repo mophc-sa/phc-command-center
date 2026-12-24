@@ -4,9 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Button, Card, Flex, Input, Select, Space, Table as AntTable, Tag, Typography } from "antd";
 import { DeleteOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
-import { AntdScope } from "@/components/phc/finance/AntdScope";
 import { BudgetBars } from "@/components/phc/finance/charts";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -64,7 +63,7 @@ type Version = { id: string; fiscal_year: number; kind: "original" | "revised"; 
 type Cmp = { category: string; line_item: string; budget: number; actual: number | null; variance: number | null; variance_pct: number | null };
 
 function BudgetPage() {
-  return <AntdScope><BudgetInner /></AntdScope>;
+  return <BudgetInner />;
 }
 
 function BudgetInner() {

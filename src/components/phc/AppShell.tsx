@@ -20,19 +20,7 @@ import { FontSizeControl } from "@/components/phc/FontSizeControl";
 import { BackButton } from "@/components/phc/BackButton";
 import { StatusPill } from "@/components/phc/StatusPill";
 import { SectionNav } from "@/components/phc/SectionNav";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Avatar, Badge, Button, Drawer, Dropdown, Menu as AntMenu, type MenuProps } from "antd";
 import {
   Gauge,
   LayoutDashboard,
@@ -67,7 +55,6 @@ import {
   CalendarClock,
   Search,
   Plus,
-  ChevronDown,
   Pin,
   Calculator,
   FileText,
@@ -78,6 +65,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { brand } from "@/components/phc/antd/theme";
 
 const phcLogo = { url: "/phc-logo.png" };
 
@@ -394,66 +382,92 @@ export function AppShell({ children }: { children: ReactNode }) {
     [t],
   );
 
-  // ── Nav item renderers ───────────────────────────────────────────────────
+  // ── Nav items (Ant Design Menu) ─────────────────────────────────────────
 
-  function renderNavItem(n: NavItem) {
-    if (n.kind === "button") {
-      // Notification trigger button styled as a nav item
-      return (
-        <button
-          key={n.key}
-          onClick={() => { setNotifOpen(true); setMobileOpen(false); }}
-          className="group relative flex w-full items-center gap-3 rounded-lg px-3 py-[7px] text-base text-muted-foreground transition-all duration-150 hover:bg-sidebar-accent/40 hover:text-foreground"
-        >
-          <n.icon
-            className="h-[15px] w-[15px] shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
-            strokeWidth={1.75}
-          />
-          <span className="truncate">{t(n.key as never)}</span>
-        </button>
-      );
-    }
-
-    // Regular link.
-    // Two entries can share a path when one of them is a filtered view of the
-    // other (Opportunities and Awarded Projects both live on /opportunities).
-    // The React key therefore comes from n.key, and a filtered entry is only
-    // "active" when its filter is the one currently applied — otherwise both
-    // rows would highlight together.
+  // Two entries can share a path when one of them is a filtered view of the
+  // other (Opportunities and Awarded Projects both live on /opportunities).
+  // A filtered entry is only "active" when its filter is the one applied, and
+  // a link is not lit when a longer sidebar path under it is.
+  function isItemActive(n: NavLink) {
     const filterMatches = n.search
       ? currentStage === (n.search.stage ?? "")
       : currentStage === "" || currentStage === "all";
     const deeper = NAV_LINK_PATHS.some(
       (p) => p !== String(n.to) && p.startsWith(String(n.to) + "/") && isActive(p),
     );
-    const active = isActive(n.to ?? "") && filterMatches && !deeper;
-    return (
-      <Link
-        key={n.key}
-        to={n.to}
-        search={n.search as never}
-        onClick={() => setMobileOpen(false)}
-        className={cn(
-          "group relative flex items-center gap-3 rounded-xl px-3 py-[7px] text-base transition-all duration-150",
-          // Selected = peach tile, orange label and icon (images 21–28).
-          active
-            ? "bg-sidebar-active font-semibold text-sidebar-active-foreground"
-            : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground",
-        )}
-      >
-        <n.icon
-          className={cn(
-            "h-[15px] w-[15px] shrink-0 transition-colors",
-            active
-              ? "text-sidebar-active-foreground"
-              : "text-muted-foreground group-hover:text-foreground",
-          )}
-          strokeWidth={1.75}
-        />
-        <span className="truncate">{t(n.key as never)}</span>
-      </Link>
-    );
+    return isActive(n.to ?? "") && filterMatches && !deeper;
   }
+
+  const navIcon = (Icon: LucideIcon) => <Icon size={16} strokeWidth={1.75} aria-hidden="true" />;
+
+  function toMenuItem(n: NavItem): NonNullable<MenuProps["items"]>[number] {
+    if (n.kind === "button") {
+      return {
+        key: n.key,
+        icon: navIcon(n.icon),
+        label: t(n.key as never),
+        onClick: () => { setNotifOpen(true); setMobileOpen(false); },
+      };
+    }
+    return {
+      key: n.key,
+      icon: navIcon(n.icon),
+      label: (
+        <Link to={n.to} search={n.search as never} onClick={() => setMobileOpen(false)}>
+          {t(n.key as never)}
+        </Link>
+      ),
+    };
+  }
+
+  const visibleGroups = groups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(
+        (n) =>
+          (!(n.kind === "link" && n.requireAdmin) || canAdmin) &&
+          !(n.kind === "link" && n.showIf && !n.showIf(roles as AppRole[])),
+      ),
+    }))
+    .filter((g) => g.items.length > 0);
+
+  // A group with no heading that is not flat (Settings) is pinned to the bottom of the sidebar.
+  const bottomGroups = visibleGroups.filter((g) => !g.fallback && !g.flat);
+  const mainGroups = visibleGroups.filter((g) => g.fallback || g.flat);
+
+  const selectedKeys = visibleGroups.flatMap((g) =>
+    g.items.flatMap((n) => (n.kind === "link" && isItemActive(n) ? [n.key] : [])),
+  );
+
+  const mainItems: MenuProps["items"] = [
+    ...(pinned.length > 0
+      ? [
+          {
+            type: "group" as const,
+            key: "pinned",
+            label: t("cmd_pinned"),
+            children: pinned.map((r) => ({
+              key: `pin:${r.id}`,
+              icon: navIcon(RECORD_TYPE_ICONS[r.type] ?? Pin),
+              label: (
+                <Link to={r.to as never} onClick={() => setMobileOpen(false)}>
+                  {r.label}
+                </Link>
+              ),
+            })),
+          },
+          { type: "divider" as const, key: "pinned-divider" },
+        ]
+      : []),
+    ...mainGroups.map((g) =>
+      g.collapsible
+        ? { key: g.key, label: tSafe(g.key, g.fallback), children: g.items.map(toMenuItem) }
+        : { type: "group" as const, key: g.key, label: g.fallback ? tSafe(g.key, g.fallback) : undefined, children: g.items.map(toMenuItem) },
+    ),
+  ];
+
+  const collapsibleKeys = mainGroups.filter((g) => g.collapsible).map((g) => g.key);
+  const menuStyle = { borderInlineEnd: 0, background: "transparent" };
 
   // ── Sidebar content ──────────────────────────────────────────────────────
 
@@ -470,112 +484,51 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
       </div>
 
-      <div className="mx-4 h-px bg-border/55" />
-
       {/* Search trigger */}
-      <div className="px-3 pt-3 pb-1">
-        <button
+      <div className="px-3 pb-2">
+        <Button
+          block
+          shape="round"
+          icon={<Search size={14} aria-hidden="true" />}
           onClick={() => { setPaletteOpen(true); setMobileOpen(false); }}
-          className="flex w-full items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-start text-sm text-muted-foreground shadow-card transition-all duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={t("cmd_placeholder")}
+          style={{ justifyContent: "flex-start", color: "var(--muted-foreground)" }}
         >
-          <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span className="flex-1 truncate">{t("cmd_placeholder")}</span>
+          <span className="flex-1 truncate text-start">{t("cmd_placeholder")}</span>
           <kbd className="hidden select-none rounded bg-surface-2 px-1 py-0.5 font-mono text-2xs text-muted-foreground sm:inline">
             {typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}
           </kbd>
-        </button>
+        </Button>
       </div>
 
       {/* Navigation */}
-      <nav className="flex flex-1 flex-col overflow-y-auto px-3 py-3" aria-label="Main navigation">
-
-        {/* Pinned records */}
-        {pinned.length > 0 && (
-          <div className="mb-4">
-            <div className="px-3 pb-1.5 text-2xs font-semibold tracking-[0.02em] text-muted-foreground">
-              {t("cmd_pinned")}
-            </div>
-            <div className="flex flex-col gap-0.5">
-              {pinned.map((r) => {
-                const Icon = RECORD_TYPE_ICONS[r.type] ?? Pin;
-                return (
-                  <Link
-                    key={r.id}
-                    to={r.to as never}
-                    onClick={() => setMobileOpen(false)}
-                    className="group flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-sidebar-accent/50 hover:text-foreground"
-                  >
-                    <Icon className="h-[14px] w-[14px] shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-                    <span className="truncate">{r.label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+      <nav className="flex flex-1 flex-col overflow-y-auto px-1 pb-2" aria-label="Main navigation">
+        <AntMenu
+          mode="inline"
+          items={mainItems}
+          selectedKeys={selectedKeys}
+          openKeys={adminOpen ? collapsibleKeys : []}
+          onOpenChange={(keys) => setAdminOpen(collapsibleKeys.some((k) => keys.includes(k)))}
+          style={menuStyle}
+        />
+        {bottomGroups.length > 0 ? (
+          <div className="mt-auto border-t border-border/60 pt-1">
+            <AntMenu
+              mode="inline"
+              items={bottomGroups.flatMap((g) => g.items.map(toMenuItem))}
+              selectedKeys={selectedKeys}
+              style={menuStyle}
+            />
           </div>
-        )}
-
-        {/* Divider if pinned present */}
-        {pinned.length > 0 && (
-          <div className="mx-3 mb-4 h-px bg-border/50" />
-        )}
-
-        {/* Main nav groups */}
-        {groups.map((g) => {
-          const visibleItems = g.items.filter(
-            (n) =>
-              (!(n.kind === "link" && n.requireAdmin) || canAdmin) &&
-              !(n.kind === "link" && n.showIf && !n.showIf(roles as AppRole[])),
-          );
-          if (visibleItems.length === 0) return null;
-
-          if (g.collapsible) {
-            return (
-              <Collapsible
-                key={g.key}
-                open={adminOpen}
-                onOpenChange={setAdminOpen}
-                className="mb-5 last:mb-0"
-              >
-                <CollapsibleTrigger asChild>
-                  <button className="flex w-full items-center gap-1 px-3 pb-2 text-2xs font-semibold tracking-[0.02em] text-muted-foreground hover:text-muted-foreground">
-                    <span className="flex-1 text-start">{tSafe(g.key, g.fallback)}</span>
-                    <ChevronDown
-                      className={cn("h-3 w-3 transition-transform", adminOpen && "rotate-180")}
-                      aria-hidden="true"
-                    />
-                  </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <div className="flex flex-col gap-0.5">
-                    {visibleItems.map(renderNavItem)}
-                  </div>
-                </CollapsibleContent>
-              </Collapsible>
-            );
-          }
-
-          return (
-            <div key={g.key} className={g.fallback || g.flat ? "mb-5 last:mb-0" : "mt-auto border-t border-border/60 pt-3"}>
-              {g.fallback ? (
-                <div className="px-3 pb-2 text-2xs font-semibold tracking-[0.02em] text-muted-foreground">
-                  {tSafe(g.key, g.fallback)}
-                </div>
-              ) : null}
-              <div className="flex flex-col gap-0.5">
-                {visibleItems.map(renderNavItem)}
-              </div>
-            </div>
-          );
-        })}
+        ) : null}
       </nav>
 
       {/* Footer identity */}
       <div className="border-t border-border/60 px-3 py-3">
-        <div className="flex items-center gap-2.5 rounded-lg px-2 py-2 transition-colors hover:bg-sidebar-accent/30">
-          <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-structural/60 text-xs font-semibold text-foreground ring-1 ring-border/60">
+        <div className="flex items-center gap-2.5 px-1">
+          <Avatar size={32} style={{ background: brand.goldSoft, color: brand.bronze, fontWeight: 600 }}>
             {(user?.email ?? "?").slice(0, 1).toUpperCase()}
-          </div>
+          </Avatar>
           <div className="min-w-0 flex-1">
             <div className="truncate text-sm font-medium text-foreground leading-tight">
               {user?.email ?? ""}
@@ -584,16 +537,17 @@ export function AppShell({ children }: { children: ReactNode }) {
               {topRole ? t(`role_${topRole}` as never) : "—"}
             </div>
           </div>
-          <button
+          <Button
+            type="text"
+            shape="circle"
+            icon={<LogOut size={15} />}
+            aria-label={t("sign_out")}
+            title={t("sign_out")}
             onClick={async () => {
               await signOut();
               nav_({ to: "/auth", search: { next: "" } });
             }}
-            aria-label={t("sign_out")}
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-          </button>
+          />
         </div>
       </div>
     </div>
@@ -642,38 +596,30 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 md:hidden">
-          <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={() => setMobileOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            className={cn(
-              "absolute inset-y-0 w-[min(18rem,85vw)] bg-sidebar",
-              dir === "rtl"
-                ? "right-0 border-l border-sidebar-border"
-                : "left-0 border-r border-sidebar-border",
-            )}
-          >
-            {sidebar}
-          </div>
-        </div>
-      )}
+      <Drawer
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        placement={dir === "rtl" ? "right" : "left"}
+        size="min(18rem, 85vw)"
+        closable={false}
+        rootClassName="md:hidden"
+        styles={{ body: { padding: 0 } }}
+      >
+        {sidebar}
+      </Drawer>
 
       {/* Main column */}
       <div className={cn("flex min-h-screen flex-col", dir === "rtl" ? "md:mr-[15.5rem]" : "md:ml-[15.5rem]")}>
         <header className="sticky top-0 z-30 border-b border-border/60 bg-background/85 backdrop-blur-2xl backdrop-saturate-150">
           <div className="flex h-12 items-center gap-3 px-4 md:px-8">
             {/* Mobile hamburger */}
-            <button
-              className="grid h-9 w-9 place-items-center rounded-full border border-border bg-surface shadow-card text-muted-foreground transition-all duration-150 hover:border-border hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+            <Button
+              shape="circle"
+              className="md:hidden"
+              icon={<Menu size={16} />}
               onClick={() => setMobileOpen(true)}
               aria-label={lang === "ar" ? "فتح القائمة" : "Open navigation"}
-            >
-              <Menu className="h-4 w-4" />
-            </button>
+            />
 
             <BackButton />
 
@@ -699,101 +645,60 @@ export function AppShell({ children }: { children: ReactNode }) {
                   "/" is the right target rather than any one page: it lands
                   each role where their day starts, which is what home means
                   here. Labelled on desktop, icon-only where the bar is tight. */}
-              <Link
-                to="/"
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 text-xs font-medium text-muted-foreground shadow-card transition-all duration-150 hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              <Button
+                shape="round"
+                icon={<Home size={14} />}
+                onClick={() => nav_({ to: "/" })}
                 aria-label={t("nav_home")}
                 title={t("nav_home")}
               >
-                <Home className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{t("nav_home")}</span>
-              </Link>
+              </Button>
 
               <FontSizeControl />
 
               {/* Language toggle */}
-              <button
-                onClick={() => setLang(lang === "en" ? "ar" : "en")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-surface shadow-card px-2.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:border-border hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label={t("language")}
-              >
-                <Globe className="h-3.5 w-3.5" />
+              <Button shape="round" icon={<Globe size={14} />} onClick={() => setLang(lang === "en" ? "ar" : "en")} aria-label={t("language")}>
                 {lang === "en" ? "AR" : "EN"}
-              </button>
+              </Button>
 
-              {/* The single entry form. Spec §6 wants a creation entry point
-                  "visible or easily accessible throughout the application";
-                  mounting the one intake form in the shell header satisfies
-                  that without a second form beside it (see D11). Collapses to
-                  the quick-actions menu below on narrow screens. */}
+              {/* The single entry form (spec §6, D11), mounted in the shell header so it is reachable from every page.
+                  Collapses to the quick-actions menu below on narrow screens. */}
               {canCreate ? (
-                <button
-                  onClick={() => setNewIntakeOpen(true)}
-                  className="hidden h-8 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-card transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 sm:inline-flex"
-                >
-                  <Plus className="h-3.5 w-3.5" />
+                <Button type="primary" shape="round" className="hidden sm:inline-flex" icon={<Plus size={14} />} onClick={() => setNewIntakeOpen(true)}>
                   {t("nav_new_intake")}
-                </button>
+                </Button>
               ) : null}
 
               {/* Quick Actions "+" */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    className="grid h-8 w-8 place-items-center rounded-full border border-border bg-surface shadow-card text-muted-foreground transition-all duration-150 hover:border-border hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label={t("nav_quick_actions")}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48">
-                  <DropdownMenuLabel className="text-2xs tracking-[0.02em] text-muted-foreground">
-                    {t("nav_quick_actions")}
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {canCreate ? (
-                    <DropdownMenuItem onClick={() => setNewIntakeOpen(true)}>
-                      <Plus className="h-3.5 w-3.5" />
-                      {t("nav_new_intake")}
-                    </DropdownMenuItem>
-                  ) : null}
-                  {/* Goes to the inbox list itself. The form is the item above;
-                      this is "show me the queue", not "create something". */}
-                  <DropdownMenuItem onClick={() => nav_({ to: "/lead-tender-inbox" })}>
-                    <Mailbox className="h-3.5 w-3.5" />
-                    {t("nav_intake")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => nav_({ to: "/my-workspace" })}>
-                    <Activity className="h-3.5 w-3.5" />
-                    {t("qa_log_activity")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => nav_({ to: "/follow-ups" })}>
-                    <CalendarClock className="h-3.5 w-3.5" />
-                    {t("qa_new_follow_up")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => nav_({ to: "/opportunities", search: { q: "", stage: "all", tier: "all", view: "cards" } })}>
-                    <FolderKanban className="h-3.5 w-3.5" />
-                    {t("qa_new_opportunity")}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-
-              {/* Notification bell */}
-              <button
-                className="relative grid h-8 w-8 place-items-center rounded-full border border-border bg-surface shadow-card text-muted-foreground transition-all duration-150 hover:border-border hover:bg-surface hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => setNotifOpen(true)}
-                aria-label={`${t("notif_title")}${notifCount > 0 ? ` (${notifCount})` : ""}`}
+              <Dropdown
+                trigger={["click"]}
+                placement={dir === "rtl" ? "bottomLeft" : "bottomRight"}
+                menu={{
+                  items: [
+                    { type: "group", key: "qa", label: t("nav_quick_actions"), children: [
+                      ...(canCreate ? [{ key: "intake", icon: <Plus size={14} />, label: t("nav_new_intake"), onClick: () => setNewIntakeOpen(true) }] : []),
+                      // Goes to the inbox list itself: "show me the queue", not "create something".
+                      { key: "inbox", icon: <Mailbox size={14} />, label: t("nav_intake"), onClick: () => nav_({ to: "/lead-tender-inbox" }) },
+                      { key: "activity", icon: <Activity size={14} />, label: t("qa_log_activity"), onClick: () => nav_({ to: "/my-workspace" }) },
+                      { key: "follow", icon: <CalendarClock size={14} />, label: t("qa_new_follow_up"), onClick: () => nav_({ to: "/follow-ups" }) },
+                      { key: "opp", icon: <FolderKanban size={14} />, label: t("qa_new_opportunity"), onClick: () => nav_({ to: "/opportunities", search: { q: "", stage: "all", tier: "all", view: "cards" } }) },
+                    ] },
+                  ],
+                }}
               >
-                <Bell className="h-3.5 w-3.5" />
-                {notifCount > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="num absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-2xs font-semibold leading-none text-primary-foreground"
-                  >
-                    {badgeLabel(notifCount)}
-                  </span>
-                )}
-              </button>
+                <Button shape="circle" icon={<Plus size={14} />} aria-label={t("nav_quick_actions")} />
+              </Dropdown>
+
+              {/* Notification bell: badge on UNREAD, not on total. */}
+              <Badge count={notifCount > 0 ? badgeLabel(notifCount) : 0} size="small" offset={dir === "rtl" ? [4, 2] : [-4, 2]}>
+                <Button
+                  shape="circle"
+                  icon={<Bell size={14} />}
+                  onClick={() => setNotifOpen(true)}
+                  aria-label={`${t("notif_title")}${notifCount > 0 ? ` (${notifCount})` : ""}`}
+                />
+              </Badge>
             </div>
           </div>
         </header>

@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, Empty } from "antd";
 
 type Action = { label: string; onClick: () => void; icon?: LucideIcon };
 
@@ -45,44 +45,40 @@ export function EmptyState({
     <div
       role={variant === "error" ? "alert" : undefined}
       className={cn(
-        "flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-center",
-        compact ? "px-4 py-5" : "px-5 py-8",
-        variant === "error"
-          ? "border-destructive/30 bg-destructive/5"
-          : "border-border bg-surface/40",
+        "rounded-lg border border-dashed",
+        compact ? "px-4 py-4" : "px-5 py-6",
+        variant === "error" ? "border-destructive/30 bg-destructive/5" : "border-border bg-surface/40",
         className,
       )}
     >
-      {Icon ? (
-        <Icon
-          className="mb-1 h-7 w-7 text-muted-foreground"
-          strokeWidth={1.5}
-          aria-hidden="true"
-        />
-      ) : null}
-      {displayTitle ? (
-        <p className="text-sm font-medium text-foreground">{displayTitle}</p>
-      ) : null}
-      {displayDesc ? (
-        <p className="mt-0.5 max-w-xs text-xs text-muted-foreground">{displayDesc}</p>
-      ) : null}
-      {primaryAction || secondaryAction ? (
-        <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-          {primaryAction ? (
-            <Button size="sm" onClick={primaryAction.onClick}>
-              {PrimaryIcon ? (
-                <PrimaryIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : null}
-              {primaryAction.label}
-            </Button>
-          ) : null}
-          {secondaryAction ? (
-            <Button variant="ghost" size="sm" onClick={secondaryAction.onClick}>
-              {secondaryAction.label}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+      <Empty
+        image={Icon ? <Icon className="mx-auto h-8 w-8 text-muted-foreground" strokeWidth={1.5} aria-hidden="true" /> : Empty.PRESENTED_IMAGE_SIMPLE}
+        styles={{ image: { height: compact ? 32 : 40, marginBottom: 8 } }}
+        style={{ margin: 0 }}
+        description={
+          displayTitle || displayDesc ? (
+            <>
+              {displayTitle ? <p className="text-sm font-medium text-foreground">{displayTitle}</p> : null}
+              {displayDesc ? <p className="mx-auto mt-0.5 max-w-xs text-xs text-muted-foreground">{displayDesc}</p> : null}
+            </>
+          ) : null
+        }
+      >
+        {primaryAction || secondaryAction ? (
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            {primaryAction ? (
+              <Button type="primary" size="small" onClick={primaryAction.onClick} icon={PrimaryIcon ? <PrimaryIcon className="h-3.5 w-3.5" aria-hidden="true" /> : undefined}>
+                {primaryAction.label}
+              </Button>
+            ) : null}
+            {secondaryAction ? (
+              <Button type="text" size="small" onClick={secondaryAction.onClick}>
+                {secondaryAction.label}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </Empty>
     </div>
   );
 }

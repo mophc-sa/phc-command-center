@@ -3,9 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Alert, Button, Card, Checkbox, Flex, Input, Select, Space, Table as AntTable, Tag, Typography } from "antd";
 import { PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { AntdScope } from "@/components/phc/finance/AntdScope";
 import { useFinanceUi } from "@/components/phc/finance/useFinanceUi";
-import { brand } from "@/components/phc/finance/theme";
+import { brand } from "@/components/phc/antd/theme";
 import { EmptyState } from "@/components/phc/EmptyState";
 import { PageHeader } from "@/components/phc/PageHeader";
 import { QueryFailure } from "@/components/phc/QueryFailure";
@@ -101,7 +100,7 @@ type MapRow = { account_code: string; mgmt_class: MgmtClass; line_item: string |
 type Lock = { month: string; locked: boolean; reopen_reason: string | null };
 
 function LedgerSyncPage() {
-  return <AntdScope><SyncInner /></AntdScope>;
+  return <SyncInner />;
 }
 
 const filterBox = (v: string, set: (x: string) => void, ph: string) => <Input allowClear prefix={<SearchOutlined />} value={v} onChange={(e) => set(e.target.value)} placeholder={ph} aria-label={ph} style={{ width: 260 }} />;
