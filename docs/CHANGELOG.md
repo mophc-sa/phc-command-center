@@ -1,7 +1,7 @@
 # CHANGELOG — PHC Command Center
 
-## 2026-12-24 — Ant Design across the app, phases 1-3b (#496 #497 #498 merged; #499 draft; frontend only, not deployed)
-Shell, home, command center, sales lists, the shared action dialog and record menu use Ant Design with the PHC theme. In dialogs a single Escape now closes the form right after picking from a list.
+## 2026-12-24 — Ant Design across the app, phases 1-4a (#496-#500 merged; #501 draft; frontend only, not deployed)
+Shell, home, command center, sales lists, the opportunity and account pages, pricing controls and dialogs, the shared action dialog and record menu use Ant Design with the PHC theme. In dialogs a single Escape now closes the form right after picking from a list.
 
 ## 2026-12-24 — Release: finance ledger mirror and Ant Design redesign (production)
 Migrations `20261223100000`..`160000`, `ai-orchestrator`, and the frontend (Worker `21dbb323-8da9-4898-a2ad-63e01bfd90f9`). See AI_HANDOFF for rollback and what is untested.
